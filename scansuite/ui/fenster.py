@@ -74,13 +74,15 @@ class Tastenseite(QWidget):
         aufbau.addWidget(Fliesstext(
             "Jede Taste am Gerät lässt sich frei belegen. "
             "Die Vorgabe richtet sich nach der Aufschrift — was "
-            "<i>COPY</i> heißt, kopiert."))
+            "<i>COPY</i> heißt, kopiert.<br><br>"
+            "<b>Die Tasten stehen in der Reihenfolge, in der sie am "
+            "Gerät sitzen: von links nach rechts.</b>"))
 
         kasten = QGroupBox("Die Tasten von %s" % scanner.name)
         formular = QFormLayout(kasten)
         formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
 
-        for taste in scanner.profil.tasten:
+        for nummer, taste in enumerate(scanner.profil.tasten, 1):
             feld = auswahlfeld()
             for aktion in aktionen_modul.ALLE:
                 feld.addItem(aktion.name, aktion.kennung)
@@ -93,7 +95,7 @@ class Tastenseite(QWidget):
                 lambda _, f=feld: f.setToolTip(
                     aktionen_modul.aktion_fuer(f.currentData()).erklaerung))
             self.felder[taste.code] = feld
-            formular.addRow("%s" % taste.name, feld)
+            formular.addRow("%d.  %s" % (nummer, taste.name), feld)
 
         aufbau.addWidget(kasten)
 
@@ -293,6 +295,12 @@ class Hauptfenster(QMainWindow):
 
         self.setWindowTitle("SCANSuite")
 
+        # Werden von `ui/app.py` gesetzt, sobald es einen Dienst gibt.
+        # Ohne Dienst bleiben sie wirkungslos - dann hält auch niemand
+        # den Scanner fest.
+        self.dienst_anhalten = lambda: None
+        self.dienst_starten = lambda: None
+
         mitte = QWidget()
         aufbau = QVBoxLayout(mitte)
         aufbau.setContentsMargins(0, 0, 0, 0)
@@ -372,7 +380,10 @@ class Hauptfenster(QMainWindow):
     def _einrichten(self):
         from .assistent import Einrichtungsassistent
 
-        assistent = Einrichtungsassistent(self.einstellungen, self)
+        assistent = Einrichtungsassistent(
+            self.einstellungen, self,
+            dienst_anhalten=self.dienst_anhalten,
+            dienst_starten=self.dienst_starten)
         if assistent.exec():
             self.statusBar().showMessage(
                 "Einrichtung gespeichert. Für die neue Tastenbelegung "

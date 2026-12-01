@@ -63,12 +63,23 @@ class Anwendung(QObject):
             logger.info("Keine Ablage für Symbole in dieser "
                         "Arbeitsumgebung — SCANSuite läuft ohne Tray.")
 
+        # Der Assistent braucht den Scanner für seinen Testscan, und
+        # der Dienst hält ihn fest. Hier hängen die beiden zusammen.
+        self.fenster.dienst_anhalten = self._dienst_anhalten
+        self.fenster.dienst_starten = self._dienst_starten
+
         if mit_dienst and scanner is not None:
             self._dienst_starten()
 
     # ------------------------------------------------------------ Dienst
 
     def _dienst_starten(self):
+        if self.scanner is None:
+            return
+        if self.tray is not None and self.tray.pause.isChecked():
+            # Wer von Hand angehalten hat, soll nicht durch einen
+            # beendeten Assistenten wieder gestartet bekommen.
+            return
         if self.faden is not None and self.faden.isRunning():
             return
         self.faden = DienstFaden(self.scanner, self.einstellungen)

@@ -819,3 +819,48 @@ Die Befehlstabelle stand doppelt — einmal in `texterkennung.py`, einmal
 als Paketnamen in `nachruesten.py`. Die erste nannte noch
 `sudo pacman -S ocrmypdf` und ist entfernt. *Zwei Stellen über dieselbe
 Sache laufen auseinander*, und hier war die eine schon falsch.
+
+## 2026-12-01, 13:15 — Der Testscan scheiterte am eigenen Dienst
+
+Im Assistenten, letzte Seite:
+
+```
+Der Scan ist gescheitert: Der Scan ist gescheitert: Gerät
+'pixma:04A91912_A1B2C3' öffnen: Invalid argument — Ungültige Angabe.
+Oft heißt das in Wahrheit: Das Gerät wurde nicht gefunden oder ist
+bereits belegt.
+```
+
+**Der Tastendienst lief und hielt das USB-Interface.** Genau der
+Konflikt, der am selben Vormittag gemessen und für den der
+Abgabe-Zyklus gebaut wurde — nur steckte der im Dienst und nicht im
+Assistenten.
+
+*Dieselbe Sache an zwei Stellen, eine nachgezogen, die andere nicht* —
+in MailBurg die häufigste Fehlerklasse überhaupt, hier zum ersten Mal.
+
+Behoben: Der Assistent bekommt Rückrufe zum Anhalten und Starten des
+Dienstes. Vor dem Testscan wird freigegeben, nach dem Verlassen des
+Assistenten wieder gelauscht — auch beim Abbrechen. Wer den Dienst
+über das Tray von Hand angehalten hat, behält das; eine bewusste
+Entscheidung darf nicht stillschweigend überschrieben werden.
+
+**Nebenbefund aus demselben Bild:** »Der Scan ist gescheitert: Der
+Scan ist gescheitert: …«. Die Meldung trug ihren Satzanfang schon und
+wurde noch einmal eingepackt.
+
+## Die Tastenreihenfolge war nirgends zugesichert
+
+Stephans Hinweis: »Hier muss noch irgendwie rein, dass das die Tasten
+von links nach rechts sind!«
+
+Die Profile führen die Tasten in der physischen Reihenfolge — aber das
+stand nirgends, weder in der Oberfläche noch als Zusage im Code. Wer
+fünf gleich aussehende Knöpfe vor sich hat, findet den gemeinten nur
+über seine Lage.
+
+Jetzt steht es im Docstring von `Profil.tasten` als ausdrückliche
+Zusage, die Oberfläche nummeriert durch (»1. PDF«, »2. PDF-Abschluss«)
+und sagt dazu, was die Nummer bedeutet. Und der Anlernassistent bittet
+ausdrücklich, von links nach rechts zu drücken — sonst stimmt die
+zugesicherte Reihenfolge für ein angelerntes Profil nicht.

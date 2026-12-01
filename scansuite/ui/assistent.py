@@ -306,11 +306,15 @@ class TastenSeite(Seite):
         self.text.setText(
             "Dieses Gerät ist bekannt. SCANSuite hat diese Tasten "
             "hinterlegt — im nächsten Schritt legen Sie fest, was "
-            "jede davon tun soll.")
+            "jede davon tun soll.<br><br>"
+            "<b>Die Tasten stehen in der Reihenfolge, in der sie am "
+            "Gerät sitzen: von links nach rechts.</b> Stimmt das bei "
+            "Ihnen nicht, melden Sie es bitte — dann ist das Profil "
+            "falsch herum.")
         self.text.setStyleSheet("")
-        for taste in scanner.profil.tasten:
-            self.liste.addItem("%s  (Code 0x%02x)"
-                               % (taste.name, taste.code))
+        for nummer, taste in enumerate(scanner.profil.tasten, 1):
+            self.liste.addItem("%d.  %s  (Code 0x%02x)"
+                               % (nummer, taste.name, taste.code))
         auf_inhalt_begrenzen(self.liste)
         self.namensfeld.setVisible(False)
         self.lernknopf.setVisible(False)
@@ -324,7 +328,12 @@ class TastenSeite(Seite):
             "Aufschrift einer Taste ein, klicken Sie auf "
             "<i>Taste aufnehmen</i> und drücken Sie diese Taste am "
             "Gerät. Wiederholen Sie das für jede Taste. Zwei genügen, "
-            "damit SCANSuite sie auseinanderhalten kann.")
+            "damit SCANSuite sie auseinanderhalten kann.<br><br>"
+            "<b>Bitte der Reihe nach von links nach rechts.</b> "
+            "SCANSuite nummeriert die Tasten später in dieser "
+            "Reihenfolge durch — das ist die einzige Hilfe, die ein "
+            "Benutzer hat, um unter mehreren gleich aussehenden "
+            "Knöpfen den gemeinten zu finden.")
         self.text.setStyleSheet("")
         self.namensfeld.setVisible(True)
         self.lernknopf.setVisible(True)
@@ -357,8 +366,9 @@ class TastenSeite(Seite):
 
         self.proben.append(anlern_modul.Probe(self._offener_name,
                                               list(pakete)))
-        self.liste.addItem("%s  (%d Paket(e) empfangen)"
-                           % (self._offener_name, len(pakete)))
+        self.liste.addItem("%d.  %s  (%d Paket(e) empfangen)"
+                           % (len(self.proben), self._offener_name,
+                              len(pakete)))
         self.namensfeld.clear()
         self._auswerten()
 
@@ -417,7 +427,9 @@ class ZuordnungsSeite(Seite):
         self.aufbau.addWidget(Fliesstext(
             "Die Vorgabe richtet sich nach der Aufschrift — was "
             "<i>COPY</i> heißt, kopiert. Ändern lässt sich das hier "
-            "und später jederzeit in den Einstellungen."))
+            "und später jederzeit in den Einstellungen.<br><br>"
+            "Die Nummern sind die Lage am Gerät, von links nach "
+            "rechts."))
         self.kasten = None
         self.felder = {}
 
@@ -436,7 +448,7 @@ class ZuordnungsSeite(Seite):
         formular = QFormLayout(self.kasten)
         formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
 
-        for taste in scanner.profil.tasten:
+        for nummer, taste in enumerate(scanner.profil.tasten, 1):
             feld = auswahlfeld()
             for aktion in aktionen_modul.ALLE:
                 feld.addItem(aktion.name, aktion.kennung)
@@ -445,7 +457,7 @@ class ZuordnungsSeite(Seite):
             stelle = feld.findData(einstellungen.aktion_fuer(taste.code))
             feld.setCurrentIndex(stelle if stelle >= 0 else 0)
             self.felder[taste.code] = feld
-            formular.addRow(taste.name, feld)
+            formular.addRow("%d.  %s" % (nummer, taste.name), feld)
 
         self.aufbau.insertWidget(1, self.kasten)
 
@@ -619,6 +631,9 @@ class TestscanSeite(Seite):
 
     def _scannen(self):
         self.knopf.setEnabled(False)
+        # Erst das Gerät freigeben - siehe Einrichtungsassistent.
+        self._sage("Scanner wird freigegeben …")
+        self.assistent.dienst_anhalten()
         self._sage("Wird gescannt … bitte warten.")
         self.faden = Scanfaden(self.assistent.scanner,
                                self.assistent.einstellungen, self)
@@ -648,7 +663,10 @@ class TestscanSeite(Seite):
 
     def _fehler(self, text):
         self.knopf.setEnabled(True)
-        self._sage("Der Scan ist gescheitert: %s" % text, False)
+        # Der Text trägt seinen eigenen Satzanfang schon; ihn noch
+        # einmal einzupacken ergab »Der Scan ist gescheitert: Der Scan
+        # ist gescheitert: …«.
+        self._sage(text, False)
 
     def _sage(self, text, gut=None):
         self.stand.setText(text)
@@ -670,8 +688,17 @@ class TestscanSeite(Seite):
 class Einrichtungsassistent(QWizard):
     """Die geführte Einrichtung von SCANSuite."""
 
-    def __init__(self, einstellungen=None, eltern=None):
+    def __init__(self, einstellungen=None, eltern=None,
+                 dienst_anhalten=None, dienst_starten=None):
         super().__init__(eltern)
+        # **Ohne das scheitert der Testscan.** Solange der Tastendienst
+        # lauscht, hält er das USB-Interface, und SANE kann das Gerät
+        # nicht öffnen - mit der irreführenden Meldung »Invalid
+        # argument«. Am 01.12.2026 im Betrieb aufgefallen: Der Zyklus
+        # abgeben/scannen/zurücknehmen war im Dienst gebaut und im
+        # Assistenten vergessen.
+        self.dienst_anhalten = dienst_anhalten or (lambda: None)
+        self.dienst_starten = dienst_starten or (lambda: None)
         self.setWindowTitle("SCANSuite einrichten")
         self.setWizardStyle(QWizard.ModernStyle)
         self.setOption(QWizard.NoBackButtonOnStartPage, True)
@@ -731,7 +758,14 @@ class Einrichtungsassistent(QWizard):
     def accept(self):
         einstellungen_modul.speichere(self.einstellungen)
         self._profil_sichern()
+        self.dienst_starten()
         super().accept()
+
+    def reject(self):
+        # Auch beim Abbrechen: Wer den Assistenten wegklickt, soll
+        # keinen stummen Scanner zurückbehalten.
+        self.dienst_starten()
+        super().reject()
 
     def _profil_sichern(self):
         """Ein angelerntes Profil aufbewahren.

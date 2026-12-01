@@ -51,7 +51,20 @@ class Profil:
     """USB-Produktkennungen, für die dieses Profil gilt."""
 
     tasten: tuple = ()
-    """Bekannte Tasten. Leer heißt: Codes werden durchgereicht."""
+    """Bekannte Tasten, **in der Reihenfolge, in der sie am Gerät
+    sitzen — von links nach rechts.**
+
+    Das ist eine Zusage, keine Nebensache: Die Oberfläche nummeriert
+    die Tasten danach durch, und wer fünf gleich aussehende Knöpfe vor
+    sich hat, findet die gemeinte nur über ihre Lage. Ein Profil, das
+    sie in anderer Reihenfolge führt, schickt den Benutzer zur
+    falschen Taste.
+
+    Bei angelernten Profilen entsteht die Reihenfolge dadurch, dass
+    der Assistent bittet, von links nach rechts zu drücken.
+
+    Leer heißt: Codes werden durchgereicht.
+    """
 
     endpunkt: int = 0x89
     """Interrupt-Endpunkt, an dem gelauscht wird."""
