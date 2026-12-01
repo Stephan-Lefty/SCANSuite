@@ -33,6 +33,24 @@ logger = logging.getLogger(__name__)
 WARTEZEIT_S = 60
 
 
+def _freigeben(bilder):
+    """Gescannte Bilder schließen.
+
+    **Pillow gibt den Puffer erst beim Schließen frei.** Ein
+    A4-Scan bei 300 dpi belegt rund 27 MB; ohne das wuchs SCANSuite
+    am 01.12.2026 von 25 auf 239 MB über fünf zweiseitige Durchgänge.
+    Wer einen Stapel Papier scannt, treibt das ins Unermessliche.
+
+    Ein Fehler beim Schließen bricht nichts ab: Die Datei ist zu dem
+    Zeitpunkt längst geschrieben.
+    """
+    for bild in bilder:
+        try:
+            bild.close()
+        except Exception:          # pragma: no cover
+            logger.debug("Bild ließ sich nicht schließen", exc_info=True)
+
+
 def _seiten(anzahl):
     """»1 Seite«, nicht »1 Seiten«.
 
@@ -152,7 +170,10 @@ class Werkstatt:
     def scan_datei(self):
         bild = self._seite_holen()
         ziel = self._dateiname(".png")
-        bild.save(ziel)
+        try:
+            bild.save(ziel)
+        finally:
+            bild.close()
         return Ergebnis("Gescannt nach %s" % ziel.name, ziel)
 
     def pdf_anhaengen(self):
@@ -175,23 +196,34 @@ class Werkstatt:
             # Anwender hat die Vorlagen schon weggeräumt.
             self.sammlung = seiten
             raise
+        anzahl = len(seiten)
+        # **Erst jetzt freigeben.** Vorher wären sie bei einem Fehler
+        # verloren; hinterher hält sie nichts mehr, und Pillow gibt
+        # den Puffer nur beim Schließen zurück.
+        _freigeben(seiten)
         return Ergebnis("%s gespeichert als %s%s"
-                        % (_seiten(len(seiten)), ziel.name,
+                        % (_seiten(anzahl), ziel.name,
                            _textvermerk(erkannt)), ziel)
 
     def kopie_drucken(self):
         bild = self._seite_holen()
-        with tempfile.TemporaryDirectory(prefix="scansuite-") as ordner:
-            zwischen = Path(ordner) / "kopie.pdf"
-            speichere_pdf([bild], zwischen,
-                          aufloesung=self.einstellungen.scan.aufloesung)
-            self._drucke(zwischen, self.einstellungen.drucker)
+        try:
+            with tempfile.TemporaryDirectory(prefix="scansuite-") as ordner:
+                zwischen = Path(ordner) / "kopie.pdf"
+                speichere_pdf([bild], zwischen,
+                              aufloesung=self.einstellungen.scan.aufloesung)
+                self._drucke(zwischen, self.einstellungen.drucker)
+        finally:
+            bild.close()
         return Ergebnis("Kopie an den Drucker geschickt.")
 
     def an_thunderbird(self):
         bild = self._seite_holen()
         ziel = self._dateiname(".pdf")
-        erkannt = self._pdf_schreiben([bild], ziel)
+        try:
+            erkannt = self._pdf_schreiben([bild], ziel)
+        finally:
+            bild.close()
         self._maile(ziel)
         return Ergebnis("Nachricht mit %s im Anhang geöffnet.%s"
                         % (ziel.name, _textvermerk(erkannt)), ziel)

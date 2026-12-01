@@ -109,14 +109,32 @@ def speichere_pdf(bilder, pfad, aufloesung=300, titel=None):
         raise BildFehler("Keine Seite zum Speichern vorhanden")
 
     # PDF kennt keine Palettenbilder und kein 1-Bit-RGB.
-    umgewandelt = [b if b.mode in ("RGB", "L", "1") else b.convert("RGB")
-                   for b in bilder]
+    umgewandelt = []
+    #: Was hier *neu* entstanden ist, gehört uns - und muss hinterher
+    #: geschlossen werden. Die hereingereichten Bilder nicht: Sie
+    #: gehören dem Aufrufer.
+    eigene = []
+    for bild in bilder:
+        if bild.mode in ("RGB", "L", "1"):
+            umgewandelt.append(bild)
+        else:
+            neu = bild.convert("RGB")
+            umgewandelt.append(neu)
+            eigene.append(neu)
 
     zusatz = {}
     if titel:
         zusatz["title"] = titel
 
-    umgewandelt[0].save(
-        pfad, "PDF", resolution=float(aufloesung),
-        save_all=True, append_images=umgewandelt[1:], **zusatz)
+    try:
+        umgewandelt[0].save(
+            pfad, "PDF", resolution=float(aufloesung),
+            save_all=True, append_images=umgewandelt[1:], **zusatz)
+    finally:
+        # **Pillow gibt den Puffer erst beim Schließen frei.** Ohne
+        # das wuchs SCANSuite am 01.12.2026 um rund 34 MB je
+        # Durchgang - nach fünf zweiseitigen Scans von 25 auf 239 MB.
+        # Wer einen Stapel scannt, treibt das ins Unermessliche.
+        for bild in eigene:
+            bild.close()
     return pfad

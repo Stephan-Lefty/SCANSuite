@@ -1128,3 +1128,64 @@ Ich habe mit `python -m unittest … | tail -3 && git commit` committet.
 Der Rückgabewert kommt von `tail`, nicht von den Tests — ein roter
 Lauf ging durch und wurde gepusht. Derselbe Pipe-Fehler steht dreimal
 in MailBurgs Regelsammlung; ich habe ihn trotzdem gemacht.
+
+## 2026-12-01, 15:00 — Ein Speicherleck, gefunden durch eine Nebenbemerkung
+
+In Stephans `systemctl status` stand eine Zeile, die nicht zur Sache
+gehörte:
+
+```
+scansuite.service: Consumed 9.029s CPU time over 2min 6.899s wall
+clock time, 299.8M memory peak.
+```
+
+**299,8 MB für einen Dienst, der lauscht.** Nachgemessen, fünf
+zweiseitige Durchgänge bei 300 dpi:
+
+```
+Start:              25.4 MB
+nach Durchgang 1:   67.7 MB
+nach Durchgang 2:  136.3 MB
+nach Durchgang 5:  238.9 MB
+```
+
+Linear wachsend, rund 34 MB je Durchgang. **Pillow gibt den Puffer
+eines Bildes erst beim Schließen frei**, und die gescannten Seiten
+wurden nie geschlossen. Ein A4-Scan bei 300 dpi belegt 27 MB; wer
+einen Stapel Papier scannt, treibt das ins Unermessliche.
+
+Behoben: `_freigeben()` schließt die Seiten, nachdem das PDF
+geschrieben ist — und erst dann, denn vorher wären sie bei einem
+Fehler verloren. Dasselbe für `scan_datei`, `kopie_drucken` und
+`an_thunderbird`.
+
+```
+nach Durchgang 1:   33.5 MB
+nach Durchgang 5:   33.5 MB
+```
+
+### Der Test war erst falsch, und die Gegenprobe hat es gezeigt
+
+Der erste Entwurf rief `gc.collect()` — und blieb grün, auch nachdem
+die Korrektur entfernt war. Nachgemessen:
+
+| | mit `gc.collect()` | ohne |
+|---|---|---|
+| mit Korrektur | +0,0 MB | +0,0 MB |
+| ohne Korrektur | +0,0 MB | **+205,2 MB** |
+
+Der Sammler räumt den Speicher irgendwann ohnehin ein; im Betrieb
+läuft er nur nicht auf Zuruf, und »irgendwann« ist zu spät. *Eine
+Prüfung, die die fragliche Umgebung nicht nachstellt, misst etwas
+anderes* — hier in ihrer unangenehmsten Form: Sie hätte die
+Korrektur bestätigt und das Leck durchgelassen.
+
+Ohne `gc.collect()` ist der Test rot, sobald die Freigabe fehlt
+(51,2 MB Zuwachs). Die Gegenprobe gehört dazu: *Ein Test, der nicht
+rot werden kann, ist keiner.*
+
+### Und warum es niemand vorher sah
+
+Es gab keinen Speichertest. Gefunden wurde es nur, weil systemd die
+Spitze im Status ausweist und Stephan diesen Status zeigte. **Das war
+Zufall**, und deshalb gibt es jetzt `tests/test_speicher.py`.
