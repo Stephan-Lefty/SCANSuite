@@ -93,10 +93,37 @@ jobs:
           path: ausgabe
 
       - name: An das Release hängen
+        # **Auf das Release warten, statt daran zu scheitern.** Der Tag
+        # wird gepusht, bevor das Release angelegt ist — der Lauf
+        # startet also, wenn es die Stelle zum Anhängen noch gar nicht
+        # gibt. Am 01.12.2026 bei 0.1.1 genau so passiert: Das Paket
+        # war gebaut, installiert, geprüft und wieder entfernt, alles
+        # grün, und der letzte Schritt sagte »release not found«.
+        #
+        # Angelegt wird es hier **nicht**. Ein Release ist eine
+        # Veröffentlichung mit einem Text, den ein Mensch schreibt;
+        # eine CI, die das nebenbei tut, erzeugt leere Releases.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -l ausgabe/
+          for versuch in $(seq 1 20); do
+            if gh release view "${GITHUB_REF_NAME}" \
+                 --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+              break
+            fi
+            echo "Das Release ${GITHUB_REF_NAME} gibt es noch nicht " \
+                 "(Versuch ${versuch}/20) — es wird gewartet."
+            sleep 30
+          done
+          if ! gh release view "${GITHUB_REF_NAME}" \
+                 --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            echo "::error::Das Release ${GITHUB_REF_NAME} wurde nach " \
+                 "zehn Minuten nicht angelegt. Das Paket liegt als " \
+                 "Artefakt bereit; nach dem Anlegen genügt ein " \
+                 "»gh run rerun <id> --failed«."
+            exit 1
+          fi
           gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite_*.deb \
             --clobber --repo "${GITHUB_REPOSITORY}"
 

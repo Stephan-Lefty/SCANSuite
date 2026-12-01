@@ -4,7 +4,7 @@ SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung,
 optionaler Texterkennung und Scans in die Cloud.
 
-Stand: 01.12.2026
+Stand: 01.12.2026, nach Fassung 0.1.1
 
 ---
 
@@ -106,6 +106,7 @@ Stand: 01.12.2026
       debian:trixie-Container, nicht auf Ubuntu
 - [x] PKGBUILD für Arch
 - [x] Release 0.1.0 mit Paket
+- [x] **Release 0.1.1 mit Paket** (01.12.2026) — Scans in die Cloud
 - [x] Texterkennung am Gerät belegt: 144 Wörter aus einem echten Scan
 - [x] Start, sobald der Scanner angesteckt wird (`--nur-mit-scanner`)
 - [x] udev-Regel mitgeliefert
