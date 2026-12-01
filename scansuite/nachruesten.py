@@ -47,6 +47,15 @@ class Baustein:
     """Paketverwaltung auf Paketnamen — dieselbe Sache heißt überall
     anders."""
 
+    pypi: str = ""
+    """Name auf PyPI, falls es sich auch ohne Verwalterrechte in die
+    eigene Umgebung holen lässt.
+
+    **Das ist nicht nur Bequemlichkeit.** Auf Arch und Manjaro ist
+    `ocrmypdf` gar nicht paketiert — es liegt im AUR. Am 01.12.2026 im
+    Betrieb: `sudo pacman -S ocrmypdf` endete mit »Ziel nicht
+    gefunden«. Über PyPI geht es, und zwar ohne sudo."""
+
 
 OCRMYPDF = Baustein(
     kennung="ocrmypdf",
@@ -58,6 +67,7 @@ OCRMYPDF = Baustein(
         "dnf": "ocrmypdf",
         "zypper": "ocrmypdf",
     },
+    pypi="ocrmypdf",
 )
 
 SPRACHDATEN = Baustein(
@@ -154,6 +164,45 @@ def warum_nicht():
     return ""
 
 
+def paket_bekannt(name, verwaltung=None):
+    """Kennt die Paketverwaltung dieses Paket überhaupt?
+
+    **Ohne diese Prüfung scheitert die ganze Installation an einem
+    falschen Namen.** `pacman` und `apt` brechen ab, sobald *ein*
+    Paket der Liste unauffindbar ist — auch die übrigen werden dann
+    nicht installiert, obwohl sie es gäbe.
+    """
+    verwaltung = verwaltung or paketverwaltung()
+    befehle = {
+        "apt": ["apt-cache", "show", name],
+        "pacman": ["pacman", "-Si", name],
+        "dnf": ["dnf", "info", name],
+        "zypper": ["zypper", "--non-interactive", "info", name],
+    }
+    befehl_ = befehle.get(verwaltung)
+    if not befehl_ or shutil.which(befehl_[0]) is None:
+        return False
+    try:
+        fertig = subprocess.run(befehl_, capture_output=True, timeout=30,
+                                check=False)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return fertig.returncode == 0
+
+
+def ueber_pip(bausteine):
+    """Welche Bausteine sich ohne Verwalterrechte holen lassen."""
+    return [b for b in bausteine if b.pypi]
+
+
+def pip_befehl(bausteine):
+    """Der pip-Aufruf in die eigene Umgebung — ohne sudo, ohne Terminal."""
+    namen = [b.pypi for b in ueber_pip(bausteine)]
+    if not namen:
+        return []
+    return [sys.executable, "-m", "pip", "install", "--upgrade"] + namen
+
+
 def paketnamen(bausteine, verwaltung=None):
     """Die Paketnamen für diese Bausteine auf diesem System."""
     verwaltung = verwaltung or paketverwaltung()
@@ -242,15 +291,28 @@ def im_terminal(bausteine, fertigmarke, position=None):
     Gibt den Prozess zurück, oder None, wenn es nicht geht.
     """
     gefunden = terminal()
-    if gefunden is None or not befehl(bausteine):
+    if gefunden is None:
         return None
     programm, schalter = gefunden
 
-    innen = " ".join(befehl(bausteine))
+    # Zwei Wege, nacheinander im selben Terminal: Was die
+    # Paketverwaltung kennt, kommt von dort; der Rest aus PyPI in die
+    # eigene Umgebung. Auf Arch betrifft das ocrmypdf, das es als
+    # Systempaket nicht gibt.
+    systempaket, pip, _nichts = plan(bausteine)
+    teile = []
+    if systempaket:
+        teile.append(" ".join(befehl(systempaket)))
+    if pip:
+        teile.append(" ".join(pip_befehl(pip)))
+    if not teile:
+        return None
+    innen = " && ".join(teile)
     # Nach der Installation stehenbleiben, damit man die Ausgabe lesen
     # kann - und erst dann die Marke setzen.
     skript = (
         "echo '== SCANSuite rüstet nach =='; echo; "
+        "echo '%s'; echo; " % innen.replace("'", "'\\''") +
         "%s; ergebnis=$?; echo; "
         "if [ $ergebnis -eq 0 ]; then echo 'Fertig.'; "
         "else echo 'Das hat nicht geklappt.'; fi; "
@@ -274,6 +336,49 @@ def im_terminal(bausteine, fertigmarke, position=None):
         return subprocess.Popen(aufruf)
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def plan(bausteine, verwaltung=None):
+    """Wie sich diese Bausteine hier beschaffen lassen.
+
+    Gibt (ueber_systempaket, ueber_pip, aussichtslos) zurück.
+
+    **Geprüft wird, ob es das Paket gibt — nicht, ob wir einen Namen
+    dafür hinterlegt haben.** Am 01.12.2026 stand `ocrmypdf` als
+    pacman-Paket in der Tabelle; es existiert dort aber nicht, und
+    `pacman` brach mit »Ziel nicht gefunden« ab, ohne irgendetwas zu
+    installieren.
+    """
+    verwaltung = verwaltung or paketverwaltung()
+    systempaket, pip, nichts = [], [], []
+    for baustein in bausteine:
+        name = baustein.pakete.get(verwaltung)
+        if name and paket_bekannt(name, verwaltung):
+            systempaket.append(baustein)
+        elif baustein.pypi:
+            pip.append(baustein)
+        else:
+            nichts.append(baustein)
+    return systempaket, pip, nichts
+
+
+def erklaere_plan(systempaket, pip, nichts, verwaltung=None):
+    """Was passieren wird, in Sätzen für die Oberfläche."""
+    verwaltung = verwaltung or paketverwaltung()
+    zeilen = []
+    if systempaket:
+        zeilen.append(
+            "Über die Paketverwaltung (fragt nach dem Verwalterpasswort): "
+            + ", ".join(b.name for b in systempaket))
+    if pip:
+        zeilen.append(
+            "In die eigene Umgebung von SCANSuite, ohne Verwalterrechte: "
+            + ", ".join(b.name for b in pip))
+    if nichts:
+        zeilen.append(
+            "Dafür gibt es hier keinen Weg: "
+            + ", ".join(b.name for b in nichts))
+    return zeilen
 
 
 def ergebnis(bausteine):

@@ -51,9 +51,15 @@ class Nachruestdialog(QDialog):
 
         aufbau.addWidget(Fliesstext(self._einleitung()))
 
-        kasten = QGroupBox("Dieser Befehl wird ausgeführt")
+        self.systempaket, self.pip, self.aussichtslos = kern.plan(
+            self.bausteine)
+
+        kasten = QGroupBox("Das wird ausgeführt")
         innen = QVBoxLayout(kasten)
-        self.befehlsfeld = QLineEdit(kern.zum_abtippen(self.bausteine))
+        for zeile in kern.erklaere_plan(self.systempaket, self.pip,
+                                        self.aussichtslos):
+            innen.addWidget(Fliesstext(zeile))
+        self.befehlsfeld = QLineEdit(self._befehlszeile())
         self.befehlsfeld.setReadOnly(True)
         self.befehlsfeld.setFont(
             QFontDatabase.systemFont(QFontDatabase.FixedFont))
@@ -77,15 +83,31 @@ class Nachruestdialog(QDialog):
         self.schliessen.clicked.connect(self.reject)
 
         grund = kern.warum_nicht()
-        if grund or not kern.befehl(self.bausteine):
+        if grund or not self._befehlszeile():
             self.starten.setEnabled(False)
             self._sage(grund or
-                       "Für dieses System ist kein Paketname hinterlegt.",
+                       "Für dieses System gibt es keinen Weg dafür. "
+                       "Bitte von Hand installieren.",
                        gut=False)
-        else:
+        elif self.systempaket:
             self._sage("Dabei wird nach dem Verwalterpasswort gefragt. "
                        "Das Terminal bleibt sichtbar, damit Sie "
                        "mitlesen können.")
+        else:
+            # Ohne Systempakete braucht es kein Passwort - das gehört
+            # gesagt, sonst rechnet man damit und stutzt.
+            self._sage("Dafür ist kein Verwalterpasswort nötig: Es wird "
+                       "nur in die eigene Umgebung von SCANSuite "
+                       "installiert. Das Terminal bleibt sichtbar.")
+
+    def _befehlszeile(self):
+        """Was tatsächlich laufen wird, als eine Zeile."""
+        teile = []
+        if self.systempaket:
+            teile.append(" ".join(kern.befehl(self.systempaket)))
+        if self.pip:
+            teile.append(" ".join(kern.pip_befehl(self.pip)))
+        return " && ".join(teile)
 
     def _einleitung(self):
         zeilen = ["Dafür fehlt noch etwas:", "<ul>"]

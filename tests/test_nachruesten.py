@@ -150,23 +150,27 @@ class TestTerminal(unittest.TestCase):
 class TestTerminalaufruf(unittest.TestCase):
     """Was aufgerufen *würde* — nichts wird gestartet."""
 
-    def _starte(self, **mocks):
+    def _starte(self, ueber="systempaket", **mocks):
         gemerkt = {}
 
         def merke(aufruf, *rest, **kwargs):
             gemerkt["aufruf"] = aufruf
             return mock.Mock()
 
+        bausteine = [nachruesten.OCRMYPDF]
+        plan = ((bausteine, [], []) if ueber == "systempaket"
+                else ([], bausteine, []))
+
         with mock.patch("subprocess.Popen", merke), \
              mock.patch("scansuite.nachruesten.terminal",
                         return_value=("/usr/bin/konsole", "-e")), \
              mock.patch("scansuite.nachruesten.paketverwaltung",
                         return_value="apt"), \
+             mock.patch("scansuite.nachruesten.plan", return_value=plan), \
              mock.patch("scansuite.nachruesten.geometrieschalter",
                         return_value=mocks.get("schalter")):
             nachruesten.im_terminal(
-                [nachruesten.OCRMYPDF], "/tmp/marke",
-                position=mocks.get("position"))
+                bausteine, "/tmp/marke", position=mocks.get("position"))
         return gemerkt.get("aufruf", [])
 
     def test_der_befehl_steckt_im_aufruf(self):
@@ -195,6 +199,63 @@ class TestTerminalaufruf(unittest.TestCase):
     def test_hochkomma_im_pfad_wird_geschuetzt(self):
         self.assertIn("'\\''",
                       nachruesten._geschuetzt("/tmp/Stephan's/marke"))
+
+
+class TestBeschaffungsweg(unittest.TestCase):
+    """Am 01.12.2026 im Betrieb: `sudo pacman -S ocrmypdf` endete mit
+    »Ziel nicht gefunden«. Das Paket gibt es in Arch nicht."""
+
+    def test_unbekanntes_paket_geht_ueber_pip(self):
+        with mock.patch("scansuite.nachruesten.paket_bekannt",
+                        return_value=False), \
+             mock.patch("scansuite.nachruesten.paketverwaltung",
+                        return_value="pacman"):
+            system, pip, nichts = nachruesten.plan([nachruesten.OCRMYPDF])
+        self.assertEqual(system, [])
+        self.assertEqual(pip, [nachruesten.OCRMYPDF])
+        self.assertEqual(nichts, [])
+
+    def test_bekanntes_paket_kommt_von_der_paketverwaltung(self):
+        with mock.patch("scansuite.nachruesten.paket_bekannt",
+                        return_value=True), \
+             mock.patch("scansuite.nachruesten.paketverwaltung",
+                        return_value="pacman"):
+            system, pip, nichts = nachruesten.plan([nachruesten.OCRMYPDF])
+        self.assertEqual(system, [nachruesten.OCRMYPDF])
+        self.assertEqual(pip, [])
+
+    def test_ohne_pypi_und_ohne_paket_bleibt_nichts(self):
+        """Die Sprachdaten gibt es nur als Systempaket."""
+        with mock.patch("scansuite.nachruesten.paket_bekannt",
+                        return_value=False), \
+             mock.patch("scansuite.nachruesten.paketverwaltung",
+                        return_value="pacman"):
+            system, pip, nichts = nachruesten.plan([nachruesten.SPRACHDATEN])
+        self.assertEqual(nichts, [nachruesten.SPRACHDATEN])
+
+    def test_pip_befehl_braucht_kein_sudo(self):
+        befehl = nachruesten.pip_befehl([nachruesten.OCRMYPDF])
+        self.assertNotIn("sudo", befehl)
+        self.assertIn("ocrmypdf", befehl)
+        self.assertIn("install", befehl)
+
+    def test_pip_befehl_nimmt_die_eigene_umgebung(self):
+        """Nicht irgendein python3 im Suchpfad."""
+        import sys
+        self.assertEqual(
+            nachruesten.pip_befehl([nachruesten.OCRMYPDF])[0],
+            sys.executable)
+
+    def test_ohne_pypi_kein_pip_befehl(self):
+        self.assertEqual(
+            nachruesten.pip_befehl([nachruesten.SPRACHDATEN]), [])
+
+    def test_der_plan_wird_in_worten_erklaert(self):
+        zeilen = nachruesten.erklaere_plan(
+            [nachruesten.SPRACHDATEN], [nachruesten.OCRMYPDF], [])
+        self.assertEqual(len(zeilen), 2)
+        self.assertIn("Verwalterpasswort", zeilen[0])
+        self.assertIn("ohne Verwalterrechte", zeilen[1])
 
 
 class TestErgebnis(unittest.TestCase):

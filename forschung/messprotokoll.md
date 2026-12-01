@@ -761,3 +761,61 @@ wie ein kaputtes. Listen bekommen jetzt die Höhe ihrer Einträge.
 
 Das Hauptfenster war nicht betroffen — dort stand
 `QLayout.SetMinimumSize` von Anfang an.
+
+## 2026-12-01, 12:10 — »Ziel nicht gefunden: ocrmypdf«
+
+Der Nachrüstknopf lief, das Terminal ging auf, das Passwort wurde
+abgefragt — und dann:
+
+```
+Fehler: Ziel nicht gefunden: ocrmypdf
+```
+
+**Mein Paketname war geraten, nicht nachgesehen.** `ocrmypdf` ist in
+den offiziellen Arch-Repos nicht enthalten; es liegt im AUR.
+Nachgeprüft:
+
+```
+pacman -Si ocrmypdf   -> Paket »ocrmypdf« wurde nicht gefunden
+pacman -Ss tesseract-data-deu -> extra/... [Installiert]
+```
+
+Genau die Regel, die seit Wochen gilt: *Befehle nachsehen, nicht
+erinnern.* Sie hat für die Paketnamen nicht gegriffen.
+
+### Drei Befunde daraus
+
+**Ein falscher Name lässt die ganze Installation scheitern.** `pacman`
+und `apt` brechen ab, sobald *ein* Paket der Liste unauffindbar ist —
+die übrigen werden dann auch nicht installiert, obwohl es sie gibt.
+Deshalb prüft SCANSuite jetzt mit `pacman -Si` beziehungsweise
+`apt-cache show`, ob ein Paket überhaupt existiert, bevor es angeboten
+wird.
+
+**Die deutschen Sprachdaten waren längst installiert.** Der Befehl
+hätte sie gar nicht gebraucht; nur der falsche zweite Name brachte den
+Aufruf zu Fall.
+
+**Es gibt einen Weg ohne Verwalterrechte, und er ist der bessere.**
+`ocrmypdf` ist ein Python-Programm und liegt auf PyPI (17.14.2).
+SCANSuite kann es in seine eigene venv holen — kein AUR, kein `sudo`.
+Die Systemprogramme, die ocrmypdf braucht, sind auf diesem Rechner da:
+ghostscript, tesseract, qpdf.
+
+Damit sucht `texterkennung.finde()` ein Programm jetzt zuerst in
+`sys.prefix/bin` und erst danach im Suchpfad der Shell.
+
+Der Plan für dieses System:
+
+```
+Fehlt: ['Texterkennung']
+  In die eigene Umgebung von SCANSuite, ohne Verwalterrechte: Texterkennung
+Befehl: ~/.local/share/scansuite/venv/bin/python -m pip install --upgrade ocrmypdf
+```
+
+### Nebenbei aufgeräumt
+
+Die Befehlstabelle stand doppelt — einmal in `texterkennung.py`, einmal
+als Paketnamen in `nachruesten.py`. Die erste nannte noch
+`sudo pacman -S ocrmypdf` und ist entfernt. *Zwei Stellen über dieselbe
+Sache laufen auseinander*, und hier war die eine schon falsch.

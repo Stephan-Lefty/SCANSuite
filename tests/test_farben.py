@@ -10,7 +10,7 @@ WCAG 2.1 AA verlangt 4,5 für Fließtext und 3,0 für große Schrift.
 import unittest
 
 from scansuite import farben
-from scansuite.texterkennung import NACHRUESTEN
+from scansuite import nachruesten
 
 #: Die Hintergründe, gegen die gerechnet wird.
 HELL = farben.WEISS
@@ -107,23 +107,23 @@ class TestNachruestbefehle(unittest.TestCase):
     tesseract-ocr-deu, unter Arch: …«, das Komma wurde mitkopiert und
     die Installation scheiterte an einem Paket, das es nicht gibt."""
 
-    def test_kein_satzzeichen_am_ende(self):
-        for system, befehl in NACHRUESTEN:
-            with self.subTest(system=system):
-                self.assertFalse(
-                    befehl.rstrip().endswith((",", ".", ";", ":")),
-                    "Befehl endet mit einem Satzzeichen: %r" % befehl)
+    def test_kein_paketname_traegt_ein_satzzeichen(self):
+        for baustein in nachruesten.ALLE:
+            for verwaltung, name in baustein.pakete.items():
+                with self.subTest(baustein=baustein.kennung,
+                                  verwaltung=verwaltung):
+                    self.assertFalse(
+                        name.rstrip().endswith((",", ".", ";", ":")),
+                        "Paketname endet mit einem Satzzeichen: %r" % name)
 
-    def test_kein_zeilenumbruch_im_befehl(self):
-        """Ein Umbruch würde in der Oberfläche zu einem Leerzeichen."""
-        for system, befehl in NACHRUESTEN:
-            with self.subTest(system=system):
-                self.assertNotIn("\n", befehl)
-
-    def test_jeder_befehl_nennt_ocrmypdf(self):
-        for system, befehl in NACHRUESTEN:
-            with self.subTest(system=system):
-                self.assertIn("ocrmypdf", befehl)
+    def test_kein_leerzeichen_im_paketnamen(self):
+        """Ein Leerzeichen zerlegte den Namen in zwei Pakete."""
+        for baustein in nachruesten.ALLE:
+            for verwaltung, name in baustein.pakete.items():
+                with self.subTest(baustein=baustein.kennung,
+                                  verwaltung=verwaltung):
+                    self.assertNotIn(" ", name)
+                    self.assertNotIn("\n", name)
 
 
 if __name__ == "__main__":

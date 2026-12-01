@@ -10,9 +10,13 @@ tesseract ohne deutsche Sprachdaten liest deutsche Rechnungen mit dem
 englischen Modell, und der Unsinn landet unbemerkt im PDF.
 """
 
+import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, field
+
+from pathlib import Path
 
 #: Klarnamen der Sprachen, die praktisch vorkommen. Was hier fehlt,
 #: wird mit seinem Kürzel angezeigt — besser als gar nicht.
@@ -37,24 +41,6 @@ SPRACHNAMEN = {
 
 #: Keine Sprache, sondern die Seitenausrichtungserkennung.
 KEINE_SPRACHE = {"osd"}
-
-#: Paare aus Distribution und Befehl.
-#:
-#: **Der Befehl steht für sich, ohne Satzzeichen dahinter.** In MailBurg
-#: ist genau das einmal schiefgegangen: In der Meldung stand »…
-#: tesseract-ocr-deu, unter Arch: …«, Stephan kopierte das Komma mit und
-#: die Installation scheiterte an einem Paket namens »tesseract-ocr-deu,«.
-#: Wenn derjenige danebengreift, der das Programm gebaut hat, greift
-#: jeder Anwender daneben.
-NACHRUESTEN = (
-    ("Debian, Ubuntu und GuideOS",
-     "sudo apt install ocrmypdf tesseract-ocr-deu"),
-    ("Arch und Manjaro",
-     "sudo pacman -S ocrmypdf tesseract-data-deu"),
-    ("Fedora",
-     "sudo dnf install ocrmypdf tesseract-langpack-deu"),
-)
-
 
 @dataclass
 class Lage:
@@ -104,9 +90,12 @@ class Lage:
 
 
 def _sprachen_von_tesseract():
+    programm = finde("tesseract")
+    if programm is None:
+        return []
     try:
         fertig = subprocess.run(
-            ["tesseract", "--list-langs"],
+            [programm, "--list-langs"],
             capture_output=True, timeout=20, check=False)
     except (OSError, subprocess.SubprocessError):
         return []
@@ -121,11 +110,28 @@ def _sprachen_von_tesseract():
     return sorted(gefunden, key=lambda p: p[1])
 
 
+def finde(programm):
+    """Ein Programm suchen — **auch in der eigenen Umgebung.**
+
+    Auf Arch und Manjaro ist `ocrmypdf` nicht paketiert; es liegt im
+    AUR. Weil es aber ein Python-Programm ist, kann SCANSuite es in
+    seine eigene venv holen — ohne Verwalterrechte, ohne AUR. Dann
+    liegt es in `venv/bin` und nicht im Suchpfad der Shell.
+
+    Am 01.12.2026 im Betrieb aufgefallen: `sudo pacman -S ocrmypdf`
+    endete mit »Ziel nicht gefunden«.
+    """
+    eigenes = Path(sys.prefix) / "bin" / programm
+    if eigenes.is_file() and os.access(eigenes, os.X_OK):
+        return str(eigenes)
+    return shutil.which(programm)
+
+
 def pruefe():
     """Nachsehen, was vorhanden ist."""
     lage = Lage(
-        ocrmypdf=shutil.which("ocrmypdf") is not None,
-        tesseract=shutil.which("tesseract") is not None,
+        ocrmypdf=finde("ocrmypdf") is not None,
+        tesseract=finde("tesseract") is not None,
     )
     if lage.tesseract:
         lage.sprachen = _sprachen_von_tesseract()
