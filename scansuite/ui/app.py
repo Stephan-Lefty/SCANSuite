@@ -21,6 +21,7 @@ from . import farben
 from .arbeit import DienstFaden
 from .einmalstart import Einmalwache
 from .fenster import Hauptfenster
+from .sendefrage import Sendefrage
 from .tray import Trayicon, symbol
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,11 @@ class Anwendung(QObject):
         self.fenster = Hauptfenster(scanner, einstellungen,
                                     texterkennung.pruefe())
 
+        # **Hier erzeugt, nicht im Dienstfaden.** Qt stellt das Signal
+        # dieses Objekts dem Faden zu, in dem es entstanden ist - und
+        # nur im Hauptfaden darf ein Dialog aufgehen.
+        self.sendefrage = Sendefrage(einstellungen, eltern=self.fenster)
+
         self.tray = None
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.tray = Trayicon(self.fenster)
@@ -84,7 +90,8 @@ class Anwendung(QObject):
             return
         if self.faden is not None and self.faden.isRunning():
             return
-        self.faden = DienstFaden(self.scanner, self.einstellungen)
+        self.faden = DienstFaden(self.scanner, self.einstellungen,
+                                 frage_senden=self.sendefrage.frage)
         self.faden.gemeldet.connect(self._auf_meldung)
         self.faden.beendet.connect(self._auf_dienstende)
         self.faden.start()

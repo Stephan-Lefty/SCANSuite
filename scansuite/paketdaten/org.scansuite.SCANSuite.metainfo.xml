@@ -12,8 +12,8 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
 
-  <name>SCANSuite</name>
-  <name xml:lang="en">SCANSuite</name>
+  <name>SCANSuite für Linux</name>
+  <name xml:lang="en">SCANSuite for Linux</name>
 
   <summary>Die Tasten des Scanners mit eigenen Funktionen belegen</summary>
   <summary xml:lang="en">Assign your own functions to the scanner buttons</summary>
@@ -31,6 +31,10 @@
       <li>Das PDF abschließen und speichern</li>
       <li>Eine Kopie an den Drucker schicken</li>
       <li>Den Scan als Anhang an Thunderbird übergeben</li>
+      <li>Den Scan in eine Cloud hochladen — Nextcloud, WebDAV,
+          rclone oder einen synchronisierten Ordner</li>
+      <li>Beim Druck fragen, ob die Datei ans Mailprogramm oder in
+          die Cloud geht</li>
     </ul>
     <p>
       Die Texterkennung ist freiwillig. Ist ocrmypdf vorhanden, legt

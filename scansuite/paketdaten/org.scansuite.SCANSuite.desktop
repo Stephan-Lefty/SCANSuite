@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=SCANSuite
+Name=SCANSuite für Linux
+Name[en]=SCANSuite for Linux
 GenericName=Scansuite
 GenericName[en]=Scan suite
 Comment=Die Tasten des Scanners mit eigenen Funktionen belegen

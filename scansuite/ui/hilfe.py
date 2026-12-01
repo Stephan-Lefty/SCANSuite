@@ -71,6 +71,14 @@ Seiten passiert nichts.</dd>
 <dd>Scannt und schickt es an den Drucker.</dd>
 <dt><b>Als Anhang an Thunderbird</b></dt>
 <dd>Scannt, macht ein PDF daraus und öffnet eine neue Nachricht.</dd>
+<dt><b>In die Cloud hochladen</b></dt>
+<dd>Scannt, legt das PDF im Zielordner ab und lädt es zusätzlich
+hoch. Dafür muss die Cloud eingerichtet sein — siehe das Kapitel
+<i>Scans in die Cloud</i>.</dd>
+<dt><b>Verschicken — nachfragen, wohin</b></dt>
+<dd>Scannt und fragt dann, ob die Datei ans Mailprogramm oder in die
+Cloud geht. Bleibt die Frage unbeantwortet, liegt der Scan im
+Zielordner.</dd>
 <dt><b>Nichts tun</b></dt>
 <dd>Die Taste wird gemeldet, löst aber nichts aus.</dd>
 </dl>
@@ -118,9 +126,10 @@ Fahrt des Schlittens drauf.</p>
 unsichtbare Ebene in das PDF. <b>Das Bild bleibt unverändert</b> — das
 Dokument wird nur durchsuchbar.</p>
 
-<p><b>Sie wirkt nur bei PDF</b>, also bei <i>PDF abschließen</i> und
-<i>Als Anhang an Thunderbird</i>. <i>Scannen und ablegen</i> erzeugt
-eine Bilddatei, und ein Bild kann keinen Text tragen.</p>
+<p><b>Sie wirkt nur bei PDF</b> — also bei <i>PDF abschließen</i>,
+<i>Als Anhang an Thunderbird</i>, <i>In die Cloud hochladen</i> und
+<i>Verschicken — nachfragen, wohin</i>. <i>Scannen und ablegen</i>
+erzeugt eine Bilddatei, und ein Bild kann keinen Text tragen.</p>
 
 <p>Der Abschluss dauert mit Texterkennung spürbar länger — rechnen Sie
 mit einer Sekunde je Seite obendrauf, bei hoher Auflösung mehr.</p>
@@ -141,6 +150,81 @@ Sonderrechte.</p>
 SCANSuite selbst geholt hat. <b>Pakete, die zu Ihrem System gehören,
 bleiben unangetastet</b> — die können andere Programme brauchen. Wollen
 Sie die auch loswerden, tun Sie das über Ihre Paketverwaltung.</p>
+"""),
+
+        ("Scans in die Cloud", """
+<h2>Scans in die Cloud</h2>
+<p>Im Reiter <i>Cloud</i> legen Sie fest, wohin ein Scan hochgeladen
+wird. Zwei Aktionen benutzen das: <i>In die Cloud hochladen</i> lädt
+immer hoch, <i>Verschicken — nachfragen, wohin</i> fragt bei jedem
+Tastendruck.</p>
+
+<p><b>Hochgeladen wird zusätzlich, nicht stattdessen.</b> Die Datei
+liegt in jedem Fall im Zielordner. Geht das Hochladen schief, sagt
+SCANSuite das — und nennt dabei den Dateinamen, damit niemand ein
+zweites Mal scannt.</p>
+
+<h3>Die drei Wege</h3>
+<dl>
+<dt><b>In einen Ordner legen</b></dt>
+<dd>Der einfachste und verlässlichste Weg. Wer Nextcloud, Dropbox oder
+Seafile benutzt, hat einen Ordner, den ein Client ohnehin hochlädt. Die
+Datei dorthin zu legen kann an keinem Netzwerkfehler scheitern,
+braucht keine Zugangsdaten und geht auch offline — der Client holt es
+nach.</dd>
+<dt><b>Nextcloud oder WebDAV</b></dt>
+<dd>SCANSuite kennt den Zugang selbst und lädt direkt hoch. Dafür
+braucht es Serveradresse, Benutzer und Passwort — und eine
+Verbindung.</dd>
+<dt><b>Mit rclone hochladen</b></dt>
+<dd>Für Ziele ohne Client. Verlangt ein mit <tt>rclone config</tt>
+eingerichtetes Ziel; das kann SCANSuite nicht übernehmen, weil dabei
+eine Anmeldung im Browser stattfindet.</dd>
+</dl>
+
+<h3>Nextcloud einrichten</h3>
+<p>Bei <i>Server</i> genügt die Adresse Ihrer Cloud, also etwa
+<tt>https://wolke.beispiel.de</tt> — den WebDAV-Pfad baut SCANSuite
+selbst.</p>
+
+<p><b>Bitte ein App-Passwort, nicht Ihr eigenes.</b> In Nextcloud:
+<i>Einstellungen</i>, <i>Sicherheit</i>, <i>Neues App-Passwort
+erstellen</i>. Es lässt sich einzeln widerrufen, ohne dass Sie Ihr
+Hauptpasswort ändern müssen, und es taugt nicht zum Anmelden an der
+Weboberfläche.</p>
+
+<p><b>Das Passwort landet im Schlüsselbund Ihres Systems</b>, nicht in
+der Einstellungsdatei von SCANSuite. Die ist Klartext und landet in
+jeder Sicherung. Fehlt die Anbindung an den Schlüsselbund, bietet
+SCANSuite diesen Weg deshalb gar nicht erst an — und einen Knopf, sie
+nachzurüsten.</p>
+
+<p><i>Zugang prüfen</i> probiert die Verbindung aus, ohne etwas
+hochzuladen.</p>
+
+<h3>Den Ordner wählen und anlegen</h3>
+<p><i>Vom Server holen …</i> zeigt die Ordner, die es wirklich gibt.
+Ein Doppelklick geht hinein, <i>Eine Ebene höher</i> wieder heraus,
+und <i>Neuer Ordner …</i> legt einen an — im Ordner, der oben steht.
+Gewählt wird immer dieser angezeigte Ordner.</p>
+
+<p>Beim Anlegen entsteht <b>nur die unterste Ebene</b>. Für
+<tt>Dokumente/Scans</tt> gehen Sie also erst in <tt>Dokumente</tt> und
+legen dort <tt>Scans</tt> an. Das ist keine Einschränkung von
+SCANSuite, sondern von WebDAV — und es verhindert, dass ein vertippter
+Pfad eine ganze Kette von Ordnern hinterlässt.</p>
+
+<h3>Die Nachfrage beim Verschicken</h3>
+<p>Steht eine Taste auf <i>Verschicken — nachfragen, wohin</i>, wird
+zuerst gescannt und dann gefragt. <b>Erst scannen, dann fragen</b> ist
+Absicht: Wer die Taste am Gerät drückt, erwartet, dass der Scanner
+losfährt.</p>
+
+<p>Was nicht geht, wird nicht angeboten — fehlt Thunderbird oder ist
+keine Cloud eingerichtet, ist der Knopf grau, und darunter steht
+warum. <b>Bleibt die Frage zwei Minuten unbeantwortet</b>, legt
+SCANSuite die Datei einfach ab. Das muss so sein: Solange die Frage
+offen steht, hört SCANSuite auf keine Taste.</p>
 """),
 
         ("Mit anderen Programmen scannen", """

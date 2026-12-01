@@ -35,16 +35,29 @@ Depends: ${python3:Depends},
 Recommends: ocrmypdf,
             tesseract-ocr-deu,
             libnotify-bin
+# python3-keyring nur unter Suggests: Ohne Cloud-Zugang braucht es
+# niemand, und der Weg über einen synchronisierten Ordner kommt ganz
+# ohne Passwort aus. Fehlt es, bietet SCANSuite an, es per Klick
+# nachzurüsten - und sperrt den WebDAV-Weg solange, statt das
+# Passwort in eine Klartextdatei zu schreiben.
 Suggests: cups-client,
-          thunderbird
-Description: Scannertasten mit eigenen Funktionen belegen
+          thunderbird,
+          python3-keyring,
+          rclone
+Description: SCANSuite für Linux - Scannertasten mit eigenen Funktionen belegen
  Viele Flachbettscanner haben Tasten am Gerät - für PDF, Kopie oder
  E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf diese
  Tasten und führt aus, was ihnen zugeordnet wurde.
  .
  Eine Taste kann eine Seite scannen und ablegen, Seiten zu einem
- mehrseitigen PDF sammeln, eine Kopie an den Drucker schicken oder den
- Scan als Anhang an Thunderbird übergeben.
+ mehrseitigen PDF sammeln, eine Kopie an den Drucker schicken, den
+ Scan als Anhang an Thunderbird übergeben oder ihn in eine Cloud
+ hochladen - nach Nextcloud, auf eine WebDAV-Freigabe, über rclone
+ oder in einen synchronisierten Ordner.
+ .
+ Beim Verschicken kann SCANSuite auch fragen, wohin die Datei soll.
+ Das Passwort für den Cloud-Zugang liegt dabei im Schlüsselbund und
+ nicht in der Einstellungsdatei.
  .
  Die Texterkennung ist freiwillig. Ist ocrmypdf vorhanden, legt
  SCANSuite den erkannten Text als unsichtbare Ebene in das PDF - das

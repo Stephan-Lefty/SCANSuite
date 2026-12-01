@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=SCANSuite
+Name=SCANSuite für Linux
+Name[en]=SCANSuite for Linux
 Comment=Hört auf die Tasten des Scanners
 Exec=scansuite-fenster --versteckt
 Icon=scansuite

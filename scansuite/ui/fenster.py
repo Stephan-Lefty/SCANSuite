@@ -23,6 +23,7 @@ from .. import namen
 from .. import texterkennung
 from . import farben
 from . import hilfe as hilfe_modul
+from .cloudseite import Cloudseite
 from .fliesstext import Fliesstext
 
 #: Auflösungen, die jeder Flachbettscanner kann. Die Liste wird beim
@@ -350,9 +351,11 @@ class Hauptfenster(QMainWindow):
         self.reiter = QTabWidget()
         self.tastenseite = Tastenseite(scanner, einstellungen)
         self.scanseite = Scanseite(einstellungen)
+        self.cloudseite = Cloudseite(einstellungen)
         self.ocrseite = Texterkennungsseite(einstellungen, ocr_lage)
         self.reiter.addTab(self.tastenseite, "Tasten")
         self.reiter.addTab(self.scanseite, "Scannen")
+        self.reiter.addTab(self.cloudseite, "Cloud")
         self.reiter.addTab(self.ocrseite, "Texterkennung")
         innen.addWidget(self.reiter)
 
@@ -431,7 +434,7 @@ class Hauptfenster(QMainWindow):
         hilfe_modul.hilfe_zeigen(self, kapitel=self._kapitel_zum_reiter())
 
     def _kapitel_zum_reiter(self):
-        return {0: 1, 1: 2, 2: 3}.get(self.reiter.currentIndex(), 0)
+        return {0: 1, 1: 2, 2: 4, 3: 3}.get(self.reiter.currentIndex(), 0)
 
     def _einrichten(self):
         from .assistent import Einrichtungsassistent
@@ -479,7 +482,8 @@ class Hauptfenster(QMainWindow):
         super().closeEvent(ereignis)
 
     def _speichern(self):
-        for seite in (self.tastenseite, self.scanseite, self.ocrseite):
+        for seite in (self.tastenseite, self.scanseite, self.cloudseite,
+                      self.ocrseite):
             seite.uebernehmen()
         ziel = einstellungen_modul.speichere(self.einstellungen)
         self.statusBar().showMessage("Gespeichert in %s" % ziel, 5000)

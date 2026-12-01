@@ -1,8 +1,11 @@
 """Die geführte Einrichtung.
 
-Sieben Schritte, nach Stephans Vorgabe vom 01.12.2026:
-Voraussetzungen — Scanner suchen — Tasten erkennen — Tasten zuordnen —
-Ablage — Auflösung — Testscan.
+Acht Schritte: Voraussetzungen — Scanner suchen — Tasten erkennen —
+Tasten zuordnen — Ablage — Cloud — Auflösung — Testscan.
+
+Sieben davon sind Stephans Vorgabe vom 01.12.2026; die Cloud kam am
+02.12.2026 dazu und ist der einzige Schritt, den man ohne jede Eingabe
+überspringen kann.
 
 **Die Ersteinrichtung ist der Moment, in dem Vertrauen entsteht.**
 Deshalb hier lieber ausführlich als knapp, kein Fachjargon, und nichts
@@ -20,8 +23,8 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QGuiApplication, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWizard,
-    QWizardPage,
+    QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout,
+    QWizard, QWizardPage,
 )
 
 from .. import aktionen as aktionen_modul
@@ -35,6 +38,7 @@ from ..tasten.usb import UsbFehler
 from . import farben
 from . import hilfe as hilfe_modul
 from .arbeit import Scanfaden, Tastenfaenger
+from .cloudseite import Cloudseite
 from .fenster import AUFLOESUNGEN, MODI, auswahlfeld
 from .fliesstext import Fliesstext
 
@@ -553,7 +557,55 @@ class AblageSeite(Seite):
         return True
 
 
-# ------------------------------------------------------------ 6. Qualität
+# --------------------------------------------------------------- 6. Cloud
+
+
+class CloudSeite(Seite):
+    """Optional: ein Ziel in der Cloud.
+
+    **Überspringbar, und das steht auch da.** Wer keine Cloud benutzt,
+    soll nicht das Gefühl haben, hier etwas ausfüllen zu müssen — der
+    Weiter-Knopf führt ohne Eingabe zum nächsten Schritt.
+
+    Die Seite selbst wird nicht nachgebaut: Es ist dieselbe
+    `Cloudseite` wie im Hauptfenster. Zwei Formulare für dieselbe
+    Sache laufen über kurz oder lang auseinander.
+    """
+
+    def __init__(self, assistent):
+        super().__init__(
+            assistent, "Scans in die Cloud",
+            "Freiwillig — ohne Angabe geht es einfach weiter.")
+        aufbau = QVBoxLayout(self)
+        aufbau.addWidget(Fliesstext(
+            "Eine Taste kann einen Scan hochladen, und die Sendetaste "
+            "kann beim Druck fragen, ob die Datei ans Mailprogramm "
+            "oder in die Cloud geht. Wer das nicht braucht, geht "
+            "weiter — die übrigen Tasten sind davon nicht betroffen."))
+
+        self.seite = Cloudseite(assistent.einstellungen,
+                                mit_einleitung=False)
+        # **In eine Bildlaufleiste.** Der Assistent hat für alle
+        # Schritte dieselbe Höhe; der WebDAV-Zugang ist der längste
+        # Inhalt und passte bei normaler Schrift schon 141 Punkte
+        # nicht hinein — die Zeilen überlagen sich und der Hinweis zum
+        # App-Passwort war halb verdeckt. Mit Bildlauf stimmt es bei
+        # jeder Schriftgröße, statt bei einer bestimmten.
+        rolle = QScrollArea()
+        rolle.setWidget(self.seite)
+        rolle.setWidgetResizable(True)
+        rolle.setFrameShape(QScrollArea.NoFrame)
+        # Waagerecht nie: Text soll umbrechen, nicht seitlich
+        # weglaufen.
+        rolle.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        aufbau.addWidget(rolle, 1)
+
+    def validatePage(self):
+        self.seite.uebernehmen()
+        return True
+
+
+# ------------------------------------------------------------ 7. Qualität
 
 
 class QualitaetsSeite(Seite):
@@ -712,6 +764,7 @@ class Einrichtungsassistent(QWizard):
         self.addPage(TastenSeite(self))
         self.addPage(ZuordnungsSeite(self))
         self.addPage(AblageSeite(self))
+        self.addPage(CloudSeite(self))
         self.addPage(QualitaetsSeite(self))
         self.addPage(TestscanSeite(self))
 

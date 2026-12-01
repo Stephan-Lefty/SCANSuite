@@ -1,10 +1,10 @@
 # TODO — SCANSuite
 
-Scansuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
-sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung und
-optionaler Texterkennung.
+SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
+sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung,
+optionaler Texterkennung und Scans in die Cloud.
 
-Stand: 01.12.2026, 15:15 Uhr
+Stand: 02.12.2026
 
 ---
 
@@ -44,7 +44,19 @@ Stand: 01.12.2026, 15:15 Uhr
 - [x] Geführte Einrichtung am Gerät durchlaufen, Testscan inbegriffen
 - [x] Nachrüsten per Klick gelaufen — ocrmypdf aus PyPI, ohne sudo
 - [x] Einmalstart: SCANSuite lässt sich nicht mehr mehrfach starten
-- [x] 202 Tests, laufen ohne Scanner
+- [x] 359 Tests, laufen ohne Scanner
+
+### Gebaut, aber noch nicht am Gerät belegt
+
+- [x] **Sendetaste aufgeteilt**: Auswahl Mailprogramm oder Cloud, mit
+      Wartezeit — solange die Frage offen steht, hört SCANSuite auf keine
+      Taste
+- [x] Drei Wege in die Cloud: synchronisierter Ordner, Nextcloud/WebDAV,
+      rclone
+- [x] Nextcloud-Zugang in der Oberfläche, Passwort im Schlüsselbund
+- [x] Ordnerauswahl **vom Server**, mit Durchsteigen und Anlegen
+- [x] Achter Schritt in der geführten Einrichtung (überspringbar)
+- [x] Hilfekapitel *Scans in die Cloud*
 
 ## Als Nächstes
 
@@ -52,7 +64,13 @@ Stand: 01.12.2026, 15:15 Uhr
       greift es nicht, weil das Profil bekannt ist.
 - [x] Kopie an den Drucker: am Brother HL-L2350DW im WLAN belegt
 - [x] Anhang an Thunderbird: belegt, mit Textebene im PDF
-- [ ] Hilfe im Programm (nicht nur README)
+- [x] Hilfe im Programm (nicht nur README) — acht Kapitel, F1
+- [ ] **Hochladen an einer echten Nextcloud erproben.** Geprüft ist bisher
+      nur gegen nachgestellte Serverantworten; am eigenen Konto lassen sich
+      »voller Speicher« und »Server weg« nicht herbeiführen.
+- [ ] `keyring` ist auf dem Arbeitsrechner nicht installiert. Der
+      WebDAV-Weg war damit noch nie offen; der Nachrüst-Knopf ist gebaut,
+      aber nicht gedrückt worden.
 
 ## Noch offen
 
@@ -71,6 +89,11 @@ Stand: 01.12.2026, 15:15 Uhr
 - [x] Echte Gerätekennung aus allen Dateien entfernt (ersetzt durch `A1B2C3`)
 - [x] Commit-Adresse auf die öffentliche umgeschrieben, solange lokal
 - [x] Repo öffentlich, deutsche Beschreibung, englische Themen
+- [x] Überall klargestellt, dass es ein Linux-Programm ist: Repo-Beschreibung,
+      beide README, Startmenü, AppStream, Debian- und Arch-Paket
+- [ ] Offen: ob das Repo selbst von `SCANSuite` in `SCANSuite-fuer-Linux`
+      umbenannt wird. Das ändert die URL aller Release-Dateien; GitHub
+      leitet zwar um, aber der Strichcode im README zeigt dann ins Leere.
 - [x] CI: Tests auf Python 3.11 und 3.13
 - [x] `.deb` gebaut, installiert, geprüft und wieder entfernt — in einem
       debian:trixie-Container, nicht auf Ubuntu

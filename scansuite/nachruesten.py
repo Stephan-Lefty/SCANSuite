@@ -84,7 +84,27 @@ SPRACHDATEN = Baustein(
     },
 )
 
-ALLE = (OCRMYPDF, SPRACHDATEN)
+SCHLUESSELBUND = Baustein(
+    kennung="keyring",
+    name="Schlüsselbund-Anbindung",
+    wofuer="Ohne sie gibt es keinen Ort für das Cloud-Passwort — und in "
+           "die Einstellungsdatei gehört es nicht, die ist Klartext und "
+           "landet in jeder Sicherung.",
+    pakete={
+        "apt": "python3-keyring",
+        "pacman": "python-keyring",
+        "dnf": "python3-keyring",
+        "zypper": "python3-keyring",
+    },
+    pypi="keyring",
+)
+
+#: Was zur Texterkennung gehört — und **nur** das. Der Knopf
+#: »Texterkennung entfernen« arbeitet mit dieser Gruppe; stünde der
+#: Schlüsselbund darin, nähme er beim Entfernen den Cloud-Zugang mit.
+TEXTERKENNUNG = (OCRMYPDF, SPRACHDATEN)
+
+ALLE = TEXTERKENNUNG + (SCHLUESSELBUND,)
 
 #: Welches Terminal, und wie man ihm einen Befehl übergibt.
 TERMINALS = (
@@ -104,11 +124,15 @@ GEOMETRIESCHALTER = ("--geometry", "--qwindowgeometry", "-geometry")
 
 
 def fehlendes():
-    """Was gerade fehlt.
+    """Was für die Texterkennung gerade fehlt.
 
     Gefragt wird nach der *Sache*, nicht nach dem Paket: Ein
     installiertes tesseract ohne deutsche Sprachdaten ist nicht
     dasselbe wie ein vorhandenes tesseract.
+
+    **Der Schlüsselbund steht hier nicht mit drin.** Er wird nur für
+    den WebDAV-Weg gebraucht; wer die Cloud nicht benutzt, soll nicht
+    beim Start gefragt werden, ob er etwas nachrüsten will.
     """
     lage = texterkennung.pruefe()
     fehlt = []
@@ -120,6 +144,15 @@ def fehlendes():
     if not deutsch_da:
         fehlt.append(SPRACHDATEN)
     return fehlt
+
+
+def fehlender_schluesselbund():
+    """`[SCHLUESSELBUND]`, wenn er fehlt — sonst leer.
+
+    Als Liste, damit es direkt in den Nachrüstdialog passt.
+    """
+    from . import cloud
+    return [] if cloud.schluesselbund_da() else [SCHLUESSELBUND]
 
 
 def paketverwaltung():

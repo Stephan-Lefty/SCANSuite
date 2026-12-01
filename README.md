@@ -1,12 +1,18 @@
-# SCANSuite
+# SCANSuite für Linux
 
-**Die Tasten Ihres Scanners tun endlich etwas.**
+**Die Tasten Ihres Scanners tun endlich etwas — unter Linux.**
 
 [English](README.en.md) · [Änderungen](CHANGELOG.md)
 
 Viele Flachbettscanner haben Tasten am Gerät — für PDF, Kopie oder
 E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf diese
 Tasten und führt aus, was Sie ihnen zugeordnet haben.
+
+**SCANSuite ist ein reines Linux-Programm.** Es spricht den Scanner
+über libusb und SANE an und läuft als Nutzerdienst unter systemd; für
+Windows und macOS gibt es das nicht und ist es auch nicht geplant.
+Getestet auf Manjaro/KDE und Debian 13; die Pakete gibt es für Debian,
+Arch und als Installationsskript für alles andere.
 
 ![SCANSuite](grafik/scansuite.png)
 
@@ -19,6 +25,8 @@ Tasten und führt aus, was Sie ihnen zugeordnet haben.
 | PDF abschließen | Schreibt die gesammelten Seiten als ein PDF |
 | Kopie an den Drucker | Scannt und schickt es an CUPS |
 | Als Anhang an Thunderbird | Öffnet eine neue Nachricht mit dem PDF |
+| In die Cloud hochladen | Legt das PDF ab **und** lädt es hoch |
+| Verschicken — nachfragen, wohin | Scannt und fragt: Mail oder Cloud? |
 | Nichts tun | Die Taste bleibt unbelegt |
 
 Dazu eine **optionale Texterkennung**: Ist `ocrmypdf` vorhanden, legt
@@ -26,6 +34,25 @@ SCANSuite den erkannten Text als unsichtbare Ebene in das PDF. Das Bild
 bleibt unverändert, das Dokument wird durchsuchbar. Fehlt das Programm,
 arbeitet alles andere unverändert weiter — und SCANSuite bietet an, es
 per Klick nachzurüsten.
+
+## Scans in die Cloud
+
+Drei Wege, und der erste ist der bessere, wo es ihn gibt:
+
+| Weg | Wofür |
+|---|---|
+| **In einen Ordner legen** | Nextcloud, Dropbox, Seafile — alles mit Client. Ein Dateikopiervorgang: kann an keinem Netzwerkfehler scheitern und geht auch offline. |
+| **Nextcloud oder WebDAV** | SCANSuite kennt den Zugang selbst. Mit Ordnerauswahl vom Server — zum Durchsteigen und Anlegen. |
+| **rclone** | Für Ziele ohne Client. Verlangt ein mit `rclone config` eingerichtetes Ziel. |
+
+**Das Passwort liegt im Schlüsselbund, nie in der Einstellungsdatei.**
+Die ist Klartext und landet in jeder Sicherung. Fehlt `keyring`,
+bietet SCANSuite den WebDAV-Weg gar nicht erst an — und einen Knopf,
+es nachzurüsten. Für Nextcloud gehört dort ein **App-Passwort** hinein,
+nicht das eigene: Es lässt sich einzeln widerrufen.
+
+**Hochgeladen wird zusätzlich, nicht stattdessen.** Die Datei liegt in
+jedem Fall im Zielordner.
 
 ## Installieren
 
@@ -71,9 +98,9 @@ Soll SCANSuite mit der Anmeldung starten:
 ### Beim ersten Start
 
 Ein Assistent führt durch alles: Voraussetzungen prüfen, Scanner
-suchen, Tasten erkennen, Tasten zuordnen, Ablage, Auflösung und zum
-Schluss ein Testscan. Später erreichen Sie ihn über *Einrichtung
-wiederholen …*, die Hilfe über **F1**.
+suchen, Tasten erkennen, Tasten zuordnen, Ablage, Cloud (freiwillig),
+Auflösung und zum Schluss ein Testscan. Später erreichen Sie ihn über
+*Einrichtung wiederholen …*, die Hilfe über **F1**.
 
 ## Benutzen
 
@@ -147,6 +174,8 @@ Zum **Scannen** bleibt SANE die Grundlage.
 | libsane | für das Scannen |
 | ocrmypdf | freiwillig, für die Texterkennung |
 | CUPS, Thunderbird | freiwillig, für Kopie und Anhang |
+| keyring | freiwillig, für den Cloud-Zugang über WebDAV |
+| rclone | freiwillig, nur für den rclone-Weg |
 
 `libusb` und `libsane` werden über ctypes angesprochen, nicht über
 Python-Pakete — sie liegen ohnehin auf jedem System, auf dem gescannt

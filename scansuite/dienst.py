@@ -46,10 +46,15 @@ class _BisZumEreignis:
 class Dienst:
     """Verbindet Tastenerkennung, Scannen und Aktionen."""
 
-    def __init__(self, scanner, einstellungen, melde=None):
+    def __init__(self, scanner, einstellungen, melde=None,
+                 frage_senden=None):
         self.scanner = scanner
         self.einstellungen = einstellungen
         self.melde = melde or (lambda text, gut=True: None)
+        self.frage_senden = frage_senden
+        """Wie »Mail oder Cloud?« geklärt wird — siehe
+        `scansuite/ui/sendefrage.py`. Ohne Oberfläche gibt es das
+        nicht; dann wird abgelegt."""
         self.werkstatt = None
         self._sane_name = sane_modul.sane_name_aus_usb(
             scanner.geraet.hersteller_id,
@@ -120,7 +125,8 @@ class Dienst:
 
             self.werkstatt = Werkstatt(
                 self.einstellungen,
-                scanne=lambda: self._scanne_eine_seite(sitzung))
+                scanne=lambda: self._scanne_eine_seite(sitzung),
+                frage_senden=self.frage_senden)
 
             self.melde("Lausche an %s." % self.scanner.name)
 

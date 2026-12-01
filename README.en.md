@@ -1,12 +1,18 @@
-# SCANSuite
+# SCANSuite for Linux
 
-**Your scanner's buttons finally do something.**
+**Your scanner's buttons finally do something — on Linux.**
 
 [Deutsch](README.md) · [Changelog](CHANGELOG.md)
 
 Many flatbed scanners have buttons on the device — for PDF, copy or
 e-mail. Under Linux they usually do nothing. SCANSuite listens for
 those buttons and runs whatever you assigned to them.
+
+**SCANSuite is a Linux-only program.** It talks to the scanner through
+libusb and SANE and runs as a systemd user service; there is no
+Windows or macOS version, and none is planned. Tested on Manjaro/KDE
+and Debian 13; packages exist for Debian and Arch, plus an install
+script for everything else.
 
 ![SCANSuite](grafik/scansuite.png)
 
@@ -19,6 +25,8 @@ those buttons and runs whatever you assigned to them.
 | Finish PDF | Writes the collected pages as one PDF |
 | Copy to printer | Scans and sends it to CUPS |
 | Attach to Thunderbird | Opens a new message with the PDF attached |
+| Upload to the cloud | Files the PDF **and** uploads it |
+| Send — ask where to | Scans, then asks: mail or cloud? |
 | Do nothing | The button stays unassigned |
 
 Plus **optional text recognition**: if `ocrmypdf` is present, SCANSuite
@@ -26,6 +34,25 @@ puts the recognised text into the PDF as an invisible layer. The image
 stays untouched, the document becomes searchable. Without it everything
 else works unchanged — and SCANSuite offers to install it with one
 click.
+
+## Scans to the cloud
+
+Three ways, and the first one is better wherever it exists:
+
+| Way | What for |
+|---|---|
+| **Into a folder** | Nextcloud, Dropbox, Seafile — anything with a client. It is a file copy: it cannot fail on a network error and works offline too. |
+| **Nextcloud or WebDAV** | SCANSuite knows the account itself. With folder picking from the server — browse and create. |
+| **rclone** | For targets without a client. Needs a remote set up with `rclone config`. |
+
+**The password lives in the keyring, never in the settings file.**
+That file is plain text and ends up in every backup. Without
+`keyring`, SCANSuite does not offer the WebDAV way at all — and gives
+you a button to install it. For Nextcloud use an **app password**, not
+your own: it can be revoked individually.
+
+**Uploading happens in addition, not instead.** The file is in the
+target folder either way.
 
 ## Installing
 
@@ -69,7 +96,8 @@ To start SCANSuite when you log in:
 
 A wizard walks you through everything: check prerequisites, find the
 scanner, detect the buttons, assign them, choose folder and naming,
-pick a resolution, and finally a test scan. Later you reach it through
+set up a cloud (optional), pick a resolution, and finally a test
+scan. Later you reach it through
 *Einrichtung wiederholen …*, and the manual with **F1**.
 
 ## Using it
@@ -142,6 +170,8 @@ endpoint. For **scanning**, SANE remains the foundation.
 | libsane | for scanning |
 | ocrmypdf | optional, for text recognition |
 | CUPS, Thunderbird | optional, for copy and attach |
+| keyring | optional, for the WebDAV cloud account |
+| rclone | optional, only for the rclone way |
 
 `libusb` and `libsane` are called through ctypes rather than Python
 packages — they are present on any system that scans at all.

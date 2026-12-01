@@ -6,6 +6,32 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Neu: Scans in die Cloud
+
+- **Die Sendetaste fragt jetzt, wohin.** Neue Aktion *Verschicken —
+  nachfragen, wohin*: Gescannt wird sofort, danach erscheint die Frage
+  *Mailprogramm oder Cloud?*. Was nicht geht, wird nicht angeboten —
+  und darunter steht, warum. Bleibt die Frage zwei Minuten
+  unbeantwortet, liegt der Scan im Zielordner. Das muss so sein:
+  Solange die Frage offen steht, hört SCANSuite auf keine Taste.
+- Neue Aktion **In die Cloud hochladen** — ohne Rückfrage.
+- **Drei Wege in die Cloud**: in einen synchronisierten Ordner (der
+  verlässlichste — er kann an keinem Netzwerkfehler scheitern), direkt
+  über **Nextcloud/WebDAV**, oder mit **rclone**.
+- **Der Ordner auf dem Server wird geholt, nicht getippt** — mit
+  Durchsteigen und einem Knopf zum **Anlegen**. Wer einen Pfad tippt,
+  vertippt sich und merkt es erst beim ersten Scan.
+- **Das Passwort liegt im Schlüsselbund, nie in der
+  Einstellungsdatei.** Die ist Klartext und landet in jeder Sicherung.
+  Fehlt die Anbindung (`keyring`), bietet SCANSuite den WebDAV-Weg gar
+  nicht erst an — und einen Knopf, sie nachzurüsten.
+- Die geführte Einrichtung hat einen **achten Schritt** dafür. Er ist
+  der einzige, den man ohne jede Eingabe überspringen kann.
+- **Hochgeladen wird zusätzlich, nicht stattdessen.** Die Datei liegt
+  in jedem Fall im Zielordner; scheitert das Hochladen, nennt die
+  Meldung den Dateinamen — damit niemand ein zweites Mal scannt.
+- Neues Hilfekapitel *Scans in die Cloud* (F1).
+
 ### Behoben
 
 - **Die Texterkennung lief nie.** `ocrmypdf` wurde im Suchpfad gesucht
@@ -22,13 +48,19 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   schmaler als sein Inhalt.
 - Der Testscan im Assistenten gab den Scanner nicht frei.
 - Im Dienstbetrieb stand **nichts im Protokoll**.
+- Eine Anmeldeseite statt einer WebDAV-Antwort lief als »keine Ordner
+  vorhanden« durch — gültiges XML ist sie ja. Jetzt sagt SCANSuite,
+  dass die Adresse nicht stimmt.
+- Fehlerantworten des Servers blieben als offener Datenstrom liegen.
+- Der Ordnerwähler konnte das Programm mit einem Speicherauszug
+  beenden, wenn er geschlossen wurde, während eine Abfrage lief.
 
 ### Neu
 
 - **Start, sobald der Scanner angesteckt wird** —
   `./install.sh --nur-mit-scanner`. Ein Tastendruck kann SCANSuite
   nicht starten: Wer nicht läuft, lauscht nicht.
-- Hilfe im Programm mit **F1**, sieben Kapitel
+- Hilfe im Programm mit **F1**, acht Kapitel
 - Die Texterkennung lässt sich **wieder entfernen** — nur das, was
   SCANSuite selbst geholt hat; Systempakete bleiben unangetastet
 - udev-Regel und systemd-Unit liegen bei
@@ -38,6 +70,11 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 Alle fünf Tasten der LiDE 400 am Gerät: Bilddatei, mehrseitiges PDF,
 Texterkennung, Kopie an einen Netzwerkdrucker, Anhang an Thunderbird.
+
+**Noch nicht am Gerät belegt:** das Hochladen in eine Cloud. Geprüft
+sind die Abläufe mit nachgestellten Serverantworten, auch die Fälle,
+die man am eigenen Konto nicht herbeiführen möchte — falsches
+Passwort, voller Speicher, Server weg.
 
 ## [0.1.0] – 2026-12-01
 

@@ -31,6 +31,7 @@ class WerkstattTest(unittest.TestCase):
         self.gedruckt = []
         self.gemailt = []
         self.erkannt = []
+        self.hochgeladen = []
         logging.disable(logging.CRITICAL)
 
     def tearDown(self):
@@ -41,7 +42,7 @@ class WerkstattTest(unittest.TestCase):
         self.gescannt += 1
         return seite()
 
-    def werkstatt(self, scanne=None):
+    def werkstatt(self, scanne=None, lade_hoch=None, frage_senden=None):
         return Werkstatt(
             self.einstellungen,
             scanne=scanne or self._scanne,
@@ -50,7 +51,13 @@ class WerkstattTest(unittest.TestCase):
             maile=lambda pfad: self.gemailt.append(Path(pfad).name),
             texterkennung=lambda pfad, sprache: self.erkannt.append(
                 (Path(pfad).name, sprache)) or True,
+            lade_hoch=lade_hoch or self._lade_hoch,
+            frage_senden=frage_senden,
         )
+
+    def _lade_hoch(self, datei, art, ziel):
+        self.hochgeladen.append((Path(datei).name, art, ziel))
+        return "wolke:/%s" % Path(datei).name
 
     @property
     def dateien(self):
@@ -343,3 +350,137 @@ class TestTexterkennungMeldetScheitern(WerkstattTest):
         import scansuite.ausfuehrung as a
         from scansuite.texterkennung import finde
         self.assertIs(a.finde, finde)
+
+
+class TestInCloud(WerkstattTest):
+    """Hochladen — und was passiert, wenn es nicht geht."""
+
+    def setUp(self):
+        super().setUp()
+        from scansuite import cloud
+        self.cloud = cloud
+        self.einstellungen.cloud_art = cloud.ORDNER
+        self.einstellungen.cloud_ordner = "/irgendwo/Wolke"
+
+    def test_die_datei_geht_hoch(self):
+        ergebnis = self.werkstatt().fuehre_aus("in_cloud")
+        self.assertEqual(len(self.hochgeladen), 1)
+        name, art, ziel = self.hochgeladen[0]
+        self.assertEqual((art, ziel), (self.cloud.ORDNER, "/irgendwo/Wolke"))
+        self.assertIn("wolke:", str(ergebnis))
+
+    def test_sie_liegt_auch_im_zielordner(self):
+        """**Beides.** Wer die Cloud später aufräumt, hat sonst nichts
+        mehr — und der Zielordner ist der Ort, an dem man sucht."""
+        self.werkstatt().fuehre_aus("in_cloud")
+        self.assertEqual(len(self.dateien), 1)
+        self.assertTrue(self.dateien[0].endswith(".pdf"))
+
+    def test_ohne_eingerichtete_cloud_wird_das_gesagt(self):
+        self.einstellungen.cloud_art = ""
+        with self.assertRaises(AktionGescheitert) as gefangen:
+            self.werkstatt().fuehre_aus("in_cloud")
+        self.assertIn("keine Cloud eingerichtet", str(gefangen.exception))
+
+    def test_ein_gescheiterter_upload_nennt_die_liegende_datei(self):
+        """Sonst scannt der Anwender ein zweites Mal — das Blatt liegt
+        ja noch im Gerät."""
+        def kaputt(_datei, _art, _ziel):
+            raise self.cloud.CloudFehler("Server weg")
+
+        with self.assertRaises(AktionGescheitert) as gefangen:
+            self.werkstatt(lade_hoch=kaputt).fuehre_aus("in_cloud")
+        text = str(gefangen.exception)
+        self.assertIn("Server weg", text)
+        self.assertIn("nicht verloren", text)
+        # Und sie liegt wirklich da.
+        self.assertEqual(len(self.dateien), 1)
+
+    def test_texterkennung_wirkt_vor_dem_hochladen(self):
+        """Ein PDF ohne Textebene in der Cloud lässt sich dort nicht
+        nachbessern."""
+        self.einstellungen.texterkennung = True
+        self.werkstatt().fuehre_aus("in_cloud")
+        self.assertEqual(len(self.erkannt), 1)
+
+
+class TestSendenFragen(WerkstattTest):
+    """Die aufgeteilte Sendetaste."""
+
+    def _mit_antwort(self, antwort):
+        self.gefragt = []
+
+        def fragen(datei):
+            self.gefragt.append(Path(datei).name)
+            return antwort
+
+        return self.werkstatt(frage_senden=fragen)
+
+    def test_mail_gewaehlt(self):
+        from scansuite.ausfuehrung import PER_MAIL
+        ergebnis = self._mit_antwort(PER_MAIL).fuehre_aus("senden_fragen")
+        self.assertEqual(len(self.gemailt), 1)
+        self.assertEqual(self.hochgeladen, [])
+        self.assertIn("Anhang", str(ergebnis))
+
+    def test_cloud_gewaehlt(self):
+        from scansuite.ausfuehrung import IN_DIE_CLOUD
+        from scansuite import cloud
+        self.einstellungen.cloud_art = cloud.ORDNER
+        self.einstellungen.cloud_ordner = "/w"
+        ergebnis = self._mit_antwort(IN_DIE_CLOUD).fuehre_aus("senden_fragen")
+        self.assertEqual(len(self.hochgeladen), 1)
+        self.assertEqual(self.gemailt, [])
+        self.assertIn("Cloud", str(ergebnis))
+
+    def test_abgelegt_gewaehlt(self):
+        from scansuite.ausfuehrung import NUR_ABLEGEN
+        ergebnis = self._mit_antwort(NUR_ABLEGEN).fuehre_aus("senden_fragen")
+        self.assertEqual((self.gemailt, self.hochgeladen), ([], []))
+        self.assertIn("Zielordner", str(ergebnis))
+
+    def test_gefragt_wird_mit_dem_dateinamen(self):
+        """Der Dialog muss sagen können, um welchen Scan es geht."""
+        from scansuite.ausfuehrung import NUR_ABLEGEN
+        self._mit_antwort(NUR_ABLEGEN).fuehre_aus("senden_fragen")
+        self.assertEqual(len(self.gefragt), 1)
+        self.assertTrue(self.gefragt[0].endswith(".pdf"))
+
+    def test_gescannt_wird_vor_der_frage(self):
+        """Wer am Gerät drückt, erwartet, dass der Scanner losfährt —
+        ein stillstehendes Gerät sieht nach einem Defekt aus."""
+        stand = []
+
+        def fragen(datei):
+            stand.append((self.gescannt, Path(datei).is_file()))
+            return None
+
+        self.werkstatt(frage_senden=fragen).fuehre_aus("senden_fragen")
+        self.assertEqual(stand, [(1, True)])
+
+    def test_ohne_oberflaeche_wird_abgelegt(self):
+        """Läuft SCANSuite ohne Fenster, kann niemand fragen."""
+        ergebnis = self.werkstatt().fuehre_aus("senden_fragen")
+        self.assertEqual((self.gemailt, self.hochgeladen), ([], []))
+        self.assertIn("Zielordner", str(ergebnis))
+
+    def test_eine_klemmende_nachfrage_nimmt_den_scan_nicht_mit(self):
+        """Die Datei liegt zu dem Zeitpunkt längst im Zielordner."""
+        def kaputt(_datei):
+            raise RuntimeError("Dialog zerbrochen")
+
+        ergebnis = self.werkstatt(frage_senden=kaputt).fuehre_aus(
+            "senden_fragen")
+        self.assertIn("Zielordner", str(ergebnis))
+        self.assertEqual(len(self.dateien), 1)
+
+    def test_keine_antwort_heisst_ablegen(self):
+        """`None` ist das, was bei Zeitablauf zurückkommt."""
+        ergebnis = self._mit_antwort(None).fuehre_aus("senden_fragen")
+        self.assertIn("Zielordner", str(ergebnis))
+
+    def test_thunderbird_ist_keine_voraussetzung(self):
+        """**Sonst scheitert die Taste, bevor gefragt wurde** — auch
+        bei jemandem, der die Cloud wählen wollte."""
+        from scansuite import aktionen
+        self.assertEqual(aktionen.SENDEN_FRAGEN.braucht, ())

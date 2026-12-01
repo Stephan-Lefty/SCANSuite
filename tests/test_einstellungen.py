@@ -88,7 +88,8 @@ class TestBelegung(unittest.TestCase):
     def test_standardbelegung_richtet_sich_nach_der_aufschrift(self):
         belegung = e.standardbelegung(profile.LIDE400)
         self.assertEqual(belegung["0x01"], "kopie_drucken")      # COPY
-        self.assertEqual(belegung["0x03"], "an_thunderbird")     # SEND
+        # SEND sagt nicht, wohin — also wird gefragt.
+        self.assertEqual(belegung["0x03"], "senden_fragen")
         self.assertEqual(belegung["0x05"], "pdf_anhaengen")      # PDF
         self.assertEqual(belegung["0x06"], "pdf_abschliessen")
         self.assertEqual(belegung["0x02"], "scan_datei")         # AUTO SCAN

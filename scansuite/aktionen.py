@@ -79,6 +79,22 @@ AN_THUNDERBIRD = Aktion(
     braucht=("thunderbird",),
 )
 
+IN_CLOUD = Aktion(
+    kennung="in_cloud",
+    name="In die Cloud hochladen",
+    erklaerung="Scannt eine Seite, legt sie im Zielordner ab und lädt "
+               "sie zusätzlich in die eingerichtete Cloud. Dafür muss "
+               "die Cloud in den Einstellungen eingerichtet sein.",
+)
+
+SENDEN_FRAGEN = Aktion(
+    kennung="senden_fragen",
+    name="Verschicken — nachfragen, wohin",
+    erklaerung="Scannt eine Seite und fragt dann, ob sie an das "
+               "Mailprogramm oder in die Cloud geht. Bleibt die Frage "
+               "unbeantwortet, liegt der Scan im Zielordner.",
+)
+
 
 ALLE = (
     NICHTS,
@@ -87,6 +103,8 @@ ALLE = (
     PDF_ABSCHLIESSEN,
     KOPIE_DRUCKEN,
     AN_THUNDERBIRD,
+    IN_CLOUD,
+    SENDEN_FRAGEN,
 )
 
 NACH_KENNUNG = {a.kennung: a for a in ALLE}

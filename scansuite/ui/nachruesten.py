@@ -256,12 +256,15 @@ class Entfernendialog(QDialog):
 
 def texterkennung_entfernen(eltern=None):
     """Den Entfernen-Dialog zeigen. Gibt True zurück, wenn es weg ist."""
-    weg = kern.entfernbar(kern.ALLE)
+    # **Nur die Texterkennung.** Der Schlüsselbund steht auch in
+    # kern.ALLE, gehört aber zum Cloud-Zugang - ihn hier mit zu
+    # entfernen würde den Zugang unbrauchbar machen.
+    weg = kern.entfernbar(kern.TEXTERKENNUNG)
     if not weg:
         return False
     dialog = Entfernendialog(weg, eltern)
     dialog.exec()
-    return not kern.entfernbar(kern.ALLE)
+    return not kern.entfernbar(kern.TEXTERKENNUNG)
 
 
 def fehlendes_nachruesten(eltern=None):
@@ -275,3 +278,18 @@ def fehlendes_nachruesten(eltern=None):
     dialog = Nachruestdialog(fehlt, eltern)
     dialog.exec()
     return not kern.fehlendes()
+
+
+def schluesselbund_nachruesten(eltern=None):
+    """Den Dialog für den Schlüsselbund zeigen.
+
+    Gibt True zurück, wenn er hinterher da ist. Fehlt er weiter, muss
+    die Oberfläche den WebDAV-Weg abgeschaltet lassen - und sagen,
+    warum.
+    """
+    fehlt = kern.fehlender_schluesselbund()
+    if not fehlt:
+        return True
+    dialog = Nachruestdialog(fehlt, eltern)
+    dialog.exec()
+    return not kern.fehlender_schluesselbund()

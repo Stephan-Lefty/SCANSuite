@@ -30,10 +30,15 @@ class DienstFaden(QThread):
     #: Der Dienst hat sich beendet — abgezogenes Gerät, Fehler, Abbruch.
     beendet = Signal()
 
-    def __init__(self, scanner, einstellungen, eltern=None):
+    def __init__(self, scanner, einstellungen, frage_senden=None,
+                 eltern=None):
         super().__init__(eltern)
         self.scanner = scanner
         self.einstellungen = einstellungen
+        self.frage_senden = frage_senden
+        """Eine Funktion, die »Mail oder Cloud?« klärt. Sie wird *aus
+        diesem Faden* gerufen und sorgt selbst dafür, dass ihr Dialog
+        im Hauptfaden entsteht — siehe `sendefrage.py`."""
         self._soll_enden = False
         self.letzte_meldung = ""
 
@@ -58,7 +63,8 @@ class DienstFaden(QThread):
         self._soll_enden = False
         try:
             Dienst(self.scanner, self.einstellungen,
-                   melde=self._melde).laufe(self)
+                   melde=self._melde,
+                   frage_senden=self.frage_senden).laufe(self)
         except Exception as fehler:
             logger.exception("Der Dienst ist abgestürzt")
             self._melde("Der Dienst ist abgestürzt: %s" % fehler, False)

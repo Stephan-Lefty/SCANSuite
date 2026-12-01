@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 from . import aktionen as aktionen_modul
+from . import cloud as cloud_modul
 from . import namen
 from .texterkennung import finde
 from .scannen.bild import speichere_pdf
@@ -31,6 +32,11 @@ logger = logging.getLogger(__name__)
 #: sofort zurück, lp ebenfalls; mehr als eine Minute heißt, dass etwas
 #: klemmt.
 WARTEZEIT_S = 60
+
+#: Die Antworten auf die Frage »wohin damit?«.
+PER_MAIL = "mail"
+IN_DIE_CLOUD = "cloud"
+NUR_ABLEGEN = "ablegen"
 
 
 def _freigeben(bilder):
@@ -98,12 +104,18 @@ class Werkstatt:
     """Führt die Aktionen hinter den Tasten aus."""
 
     def __init__(self, einstellungen, scanne, drucke=None, maile=None,
-                 texterkennung=None):
+                 texterkennung=None, lade_hoch=None, frage_senden=None):
         self.einstellungen = einstellungen
         self._scanne = scanne
         self._drucke = drucke or _an_drucker
         self._maile = maile or _an_thunderbird
         self._texterkennung = texterkennung or _texterkennung
+        self._lade_hoch = lade_hoch or cloud_modul.lade_hoch
+        self._frage_senden = frage_senden
+        """Wird gerufen, um »Mail oder Cloud?« zu klären.
+
+        `None` heißt: Es gibt niemanden, der fragen könnte — SCANSuite
+        läuft ohne Oberfläche. Dann wird abgelegt statt verschickt."""
         self.sammlung = []
         """Die noch nicht abgeschlossenen PDF-Seiten."""
 
@@ -217,16 +229,90 @@ class Werkstatt:
             bild.close()
         return Ergebnis("Kopie an den Drucker geschickt.")
 
-    def an_thunderbird(self):
+    def _seite_als_pdf(self):
+        """Eine Seite scannen und als PDF in den Zielordner legen.
+
+        **Die Datei entsteht immer**, auch wenn das Verschicken danach
+        scheitert. Ein Scan, der nur im Arbeitsspeicher lebte und mit
+        einem Netzwerkfehler verschwindet, wäre der schlechtere Tausch:
+        Das Blatt ist dann längst weggeräumt.
+        """
         bild = self._seite_holen()
         ziel = self._dateiname(".pdf")
         try:
             erkannt = self._pdf_schreiben([bild], ziel)
         finally:
             bild.close()
+        return ziel, erkannt
+
+    def _in_die_cloud(self, datei):
+        """Eine fertige Datei hochladen. Gibt zurück, wo sie liegt."""
+        art = self.einstellungen.cloud_art
+        if not art:
+            raise cloud_modul.CloudFehler(
+                "Es ist keine Cloud eingerichtet — das geht in den "
+                "Einstellungen unter »Cloud«.")
+        return self._lade_hoch(datei, art, self.einstellungen.cloud_ziel)
+
+    def an_thunderbird(self):
+        ziel, erkannt = self._seite_als_pdf()
         self._maile(ziel)
         return Ergebnis("Nachricht mit %s im Anhang geöffnet.%s"
                         % (ziel.name, _textvermerk(erkannt)), ziel)
+
+    def in_cloud(self):
+        ziel, erkannt = self._seite_als_pdf()
+        try:
+            wo = self._in_die_cloud(ziel)
+        except cloud_modul.CloudFehler as fehler:
+            # **Mit dem Hinweis, dass der Scan da ist.** Ohne ihn legt
+            # der Anwender das Blatt wieder ein und scannt ein zweites
+            # Mal - obwohl die Datei schon im Zielordner liegt.
+            raise AktionGescheitert(
+                "Hochladen gescheitert: %s — der Scan liegt als %s im "
+                "Zielordner und ist nicht verloren."
+                % (fehler, ziel.name)) from fehler
+        return Ergebnis("%s ist in der Cloud: %s%s"
+                        % (ziel.name, wo, _textvermerk(erkannt)), ziel)
+
+    def senden_fragen(self):
+        """Scannen und dann fragen, wohin.
+
+        Gescannt wird **vor** der Frage: Wer am Gerät die Taste drückt,
+        erwartet, dass der Scanner losfährt. Stünde er erst still, bis
+        am Rechner jemand geklickt hat, sähe das nach einem Defekt aus.
+        """
+        ziel, erkannt = self._seite_als_pdf()
+        vermerk = _textvermerk(erkannt)
+
+        antwort = NUR_ABLEGEN
+        if self._frage_senden is not None:
+            try:
+                antwort = self._frage_senden(ziel) or NUR_ABLEGEN
+            except Exception:
+                # Eine klemmende Nachfrage darf den Scan nicht
+                # mitnehmen. Er liegt bereits im Zielordner.
+                logger.exception("Die Nachfrage ist gescheitert")
+                antwort = NUR_ABLEGEN
+
+        if antwort == PER_MAIL:
+            self._maile(ziel)
+            return Ergebnis("Nachricht mit %s im Anhang geöffnet.%s"
+                            % (ziel.name, vermerk), ziel)
+
+        if antwort == IN_DIE_CLOUD:
+            try:
+                wo = self._in_die_cloud(ziel)
+            except cloud_modul.CloudFehler as fehler:
+                raise AktionGescheitert(
+                    "Hochladen gescheitert: %s — der Scan liegt als %s "
+                    "im Zielordner und ist nicht verloren."
+                    % (fehler, ziel.name)) from fehler
+            return Ergebnis("%s ist in der Cloud: %s%s"
+                            % (ziel.name, wo, vermerk), ziel)
+
+        return Ergebnis("%s liegt im Zielordner.%s" % (ziel.name, vermerk),
+                        ziel)
 
     def nichts(self):
         return Ergebnis("Keine Aktion zugeordnet.")

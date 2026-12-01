@@ -81,6 +81,31 @@ class Einstellungen:
     drucker: str = ""
     """Leer heißt: der Standarddrucker von CUPS."""
 
+    # ------------------------------------------------------------- Cloud
+    #
+    # **Hier steht kein Passwort.** Diese Datei ist Klartext und landet
+    # in jeder Sicherung; das Passwort liegt im Schlüsselbund und wird
+    # über Server und Benutzer wiedergefunden.
+
+    cloud_art: str = ""
+    """Welcher Weg — "ordner", "webdav", "rclone". Leer heißt: nicht
+    eingerichtet. Dann führt die Cloud-Aktion ins Leere und sagt das."""
+
+    cloud_ordner: str = ""
+    """Der synchronisierte Ordner, bei `cloud_art == "ordner"`."""
+
+    cloud_rclone: str = ""
+    """Das rclone-Ziel in der Form "fern:Pfad"."""
+
+    cloud_server: str = ""
+    """Serveradresse bei WebDAV, etwa https://wolke.beispiel.de."""
+
+    cloud_benutzer: str = ""
+
+    cloud_unterordner: str = ""
+    """Der Ordner *auf dem Server*, in den gelegt wird. Leer heißt:
+    der Hauptordner."""
+
     schliesshinweis_gezeigt: bool = False
     """Ob schon erklärt wurde, dass Schließen nicht beendet.
 
@@ -91,6 +116,26 @@ class Einstellungen:
     @property
     def ziel_pfad(self):
         return Path(self.zielordner) if self.zielordner else standardziel()
+
+    @property
+    def cloud_ziel(self):
+        """Das Ziel in der Form, die `cloud.lade_hoch()` erwartet.
+
+        Je Weg ein anderer Typ: ein Pfad, eine rclone-Adresse oder ein
+        Wörterbuch mit den Zugangsdaten. Die Umsetzung gehört an eine
+        Stelle, sonst baut sie jeder Aufrufer neu — und einer davon
+        falsch.
+        """
+        from . import cloud
+        if self.cloud_art == cloud.WEBDAV:
+            return {"server": self.cloud_server,
+                    "benutzer": self.cloud_benutzer,
+                    "ordner": self.cloud_unterordner}
+        if self.cloud_art == cloud.RCLONE:
+            return self.cloud_rclone
+        if self.cloud_art == cloud.ORDNER:
+            return self.cloud_ordner
+        return ""
 
     def aktion_fuer(self, code):
         """Welche Aktion zu einem Tastencode gehört."""
@@ -117,7 +162,10 @@ def standardbelegung(profil):
         "AUTO SCAN": "scan_datei",
         "SCAN": "scan_datei",
         "COPY": "kopie_drucken",
-        "SEND": "an_thunderbird",
+        # **Fragen statt festlegen.** »SEND« sagt nicht, wohin — und
+        # beides ist plausibel. Wer die Frage nicht will, stellt die
+        # Taste im Reiter »Tasten« auf einen festen Weg.
+        "SEND": "senden_fragen",
     }
     belegung = {}
     for taste in profil.tasten:
