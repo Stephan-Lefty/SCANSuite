@@ -4,7 +4,7 @@ Acht Schritte: Voraussetzungen — Scanner suchen — Tasten erkennen —
 Tasten zuordnen — Ablage — Cloud — Auflösung — Testscan.
 
 Sieben davon sind Stephans Vorgabe vom 01.12.2026; die Cloud kam am
-02.12.2026 dazu und ist der einzige Schritt, den man ohne jede Eingabe
+selben Tag dazu und ist der einzige Schritt, den man ohne jede Eingabe
 überspringen kann.
 
 **Die Ersteinrichtung ist der Moment, in dem Vertrauen entsteht.**

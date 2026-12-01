@@ -1,3 +1,17 @@
+scansuite (0.1.1) unstable; urgency=medium
+
+  * Scans in die Cloud: synchronisierter Ordner, Nextcloud/WebDAV oder
+    rclone. Die Sendetaste fragt beim Druck, wohin die Datei soll.
+  * Ordnerauswahl vom Server, mit Anlegen. Das Passwort liegt im
+    Schluesselbund, nie in der Einstellungsdatei.
+  * Die geführte Einrichtung hat einen Cloud-Schritt (ueberspringbar).
+  * Desktop-Benachrichtigungen auch im Dienstbetrieb mit Fenster.
+  * Behoben: Anmeldeseite statt WebDAV-Antwort lief als "keine Ordner"
+    durch; Fehlerantworten blieben als offener Datenstrom liegen; der
+    Ordnerwaehler konnte das Programm mit einem Speicherauszug beenden.
+
+ -- Stephan Roesner <noreply@github.com>  Tue, 01 Dec 2026 17:15:00 +0100
+
 scansuite (0.1.0) unstable; urgency=medium
 
   * Erste Fassung.

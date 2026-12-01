@@ -139,7 +139,7 @@ class Anwendung(QObject):
         Benachrichtigung ist die einzige Rückmeldung für den Fall,
         der der Normalfall ist — Fenster zu, Taste am Gerät gedrückt.
 
-        **Am 02.12.2026 von Stephan gefunden:** Der erste echte
+        **Am 01.12.2026 von Stephan gefunden:** Der erste echte
         Upload lief sauber durch, mit Textebene, in die Cloud. »Aber
         es kam keine Rückmeldung.« Der `Benachrichtiger` war gebaut,
         wurde aber nur vom Dienst *ohne* Oberfläche gerufen — und
@@ -156,7 +156,7 @@ class Anwendung(QObject):
         # **Immer, auch bei offenem Fenster.** Hier stand eine
         # Bedingung — keine Blase, wenn das Fenster vorn ist —, und
         # sie war der nächste Fehlschlag: Stephan drückte am
-        # 02.12.2026 SEND, das Fenster stand zufällig im Vordergrund,
+        # 01.12.2026 SEND, das Fenster stand zufällig im Vordergrund,
         # und wieder kam nichts auf den Bildschirm.
         #
         # Der Denkfehler: Wer eine Taste **am Gerät** drückt, schaut
@@ -177,7 +177,7 @@ class Anwendung(QObject):
             # `logger.debug`, und der Dienst protokolliert auf INFO:
             # Wäre hier etwas schiefgegangen, hätte es im `journalctl`
             # nicht eine Zeile gegeben. Genau diese Blindheit hat am
-            # 02.12.2026 die Suche nach der ausbleibenden Blase
+            # 01.12.2026 die Suche nach der ausbleibenden Blase
             # aufgehalten.
             logger.warning("Die Benachrichtigung ließ sich nicht "
                            "abschicken", exc_info=True)

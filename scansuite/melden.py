@@ -34,7 +34,7 @@ ANWENDUNG = "SCANSuite"
 #:
 #: **Nicht »scanner« aus dem Symbolthema.** Das haben nicht alle
 #: Themen; wo es fehlt, greift der Notdienst zu irgendeinem fremden
-#: Symbol, und in der Blase stand am 02.12.2026 ein generisches
+#: Symbol, und in der Blase stand am 01.12.2026 ein generisches
 #: Fenster. Ein Symbol, das man wiedererkennt, ist die halbe
 #: Zuordnung.
 SYMBOL = "scansuite"
@@ -43,7 +43,7 @@ SYMBOL = "scansuite"
 #:
 #: **Ohne diesen Hinweis weiß die Arbeitsumgebung nicht, von wem die
 #: Meldung kommt.** Unter KDE taucht SCANSuite dann nicht in der Liste
-#: der Anwendungen unter »Benachrichtigungen« auf — am 02.12.2026
+#: der Anwendungen unter »Benachrichtigungen« auf — am 01.12.2026
 #: geprüft: In `plasmanotifyrc` stand jede andere Anwendung, SCANSuite
 #: nicht. Wer die Meldungen dort einstellen will, findet sie so nie.
 DESKTOPDATEI = "org.scansuite.SCANSuite"

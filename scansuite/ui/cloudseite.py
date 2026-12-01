@@ -259,7 +259,7 @@ class Ordnerwaehler(QDialog):
 
         **Sonst stürzt das Programm ab.** Stirbt das QThread-Objekt
         unter einem laufenden Faden, beendet Qt den Prozess — am
-        02.12.2026 im Test als Speicherauszug aufgetreten, ohne jede
+        01.12.2026 im Test als Speicherauszug aufgetreten, ohne jede
         Fehlermeldung. Zwei Sekunden sind großzügig: Die Abfrage läuft
         dann schon, es fehlt nur noch die Antwort.
         """

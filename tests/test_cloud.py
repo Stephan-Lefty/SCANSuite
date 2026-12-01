@@ -323,7 +323,7 @@ class TestVorschlaege(unittest.TestCase):
             self.assertTrue(pfad.is_dir())
 
     def test_die_clientkonfiguration_schlaegt_den_namen(self):
-        """**Der Befund vom 02.12.2026.** Auf Stephans Rechner lag im
+        """**Der Befund vom 01.12.2026.** Auf Stephans Rechner lag im
         Home ein Ordner »Nextcloud«, synchronisiert wurde aber
         »/mnt/raid/Nextcloud GuideOS«. Wer nach dem Namen rät, schickt
         die Scans in einen Ordner, der nie hochgeladen wird — und das
@@ -589,7 +589,7 @@ class TestSchluesselbund(unittest.TestCase):
     def test_kwallet_heisst_kwallet(self):
         """»kwallet DBusKeyring« sagt niemandem etwas, der nur wissen
         will, wo sein Passwort landet. Auf Stephans Manjaro/KDE ist
-        das am 02.12.2026 genau der gemeldete Name."""
+        das am 01.12.2026 genau der gemeldete Name."""
         class Kwallet:
             name = "kwallet DBusKeyring"
 
@@ -649,7 +649,7 @@ class TestSchluesselbund(unittest.TestCase):
 class TestKurzform(unittest.TestCase):
     """Eine WebDAV-Adresse passt in keine Meldung.
 
-    **Am 02.12.2026 im Betrieb gesehen:** Die Kopfzeile zeigte die
+    **Am 01.12.2026 im Betrieb gesehen:** Die Kopfzeile zeigte die
     volle Adresse, und der Gerätename daneben war an den Rand
     gedrängt. Die vollständige Adresse steht im Protokoll.
     """

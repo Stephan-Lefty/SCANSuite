@@ -75,7 +75,7 @@ class TestSperreOhneSchluesselbund(CloudseiteTest):
     def test_der_satz_sagt_nicht_dass_ein_schluesselbund_fehlt(self):
         """**KDE hat KWallet, GNOME seine Passwortverwaltung.** Was
         fehlt, ist die Anbindung — wer das verwechselt, sucht an der
-        falschen Stelle. Stephan hat am 02.12.2026 genau danach
+        falschen Stelle. Stephan hat am 01.12.2026 genau danach
         gefragt: »habe ich bei KDE Plasma keinen Schlüsselbund?«"""
         # Die Seite festhalten: Ohne Verweis räumt Qt sie samt Kindern
         # ab, bevor der Text gelesen ist.
@@ -241,7 +241,7 @@ class TestImAssistenten(unittest.TestCase):
         return CloudSeite(Attrappe())
 
     def test_die_seite_rollt(self):
-        """**Ohne das überlagern sich die Zeilen.** Am 02.12.2026
+        """**Ohne das überlagern sich die Zeilen.** Am 01.12.2026
         gemessen: Der WebDAV-Zugang passte 141 Punkte nicht in den
         Assistenten, und der Hinweis zum App-Passwort war halb
         verdeckt. Eine feste Höhe stimmt immer nur für eine

@@ -3,7 +3,7 @@
 **Warum das einen Test wert ist:** Zweimal ist genau das schiefgegangen.
 Am 01.12.2026 schrieb der Dienst nur auf die Standardausgabe — Stephans
 Rückmeldung war »habe Auto Scan gedrückt, passiert nix«, obwohl zwölf
-Sekunden lang gescannt worden war. Am 02.12.2026 lief der erste echte
+Sekunden lang gescannt worden war. Am 01.12.2026 lief der erste echte
 Upload in die Cloud sauber durch, mit Textebene: »Aber es kam keine
 Rückmeldung.« Der `Benachrichtiger` war gebaut — nur rief ihn
 ausgerechnet die Fassung nicht, die als Dienst läuft.
@@ -97,7 +97,7 @@ class TestRueckmeldung(unittest.TestCase):
     # --------------------------------------------------- Auch bei Fokus
 
     def test_auch_bei_offenem_fenster_kommt_eine_blase(self):
-        """**Der zweite Anlauf am 02.12.2026.** Hier stand erst das
+        """**Der zweite Anlauf am 01.12.2026.** Hier stand erst das
         Gegenteil: keine Blase, wenn das Fenster vorn ist. Stephan
         drückte SEND, das Fenster stand zufällig im Vordergrund — und
         wieder kam nichts auf den Bildschirm.
@@ -137,7 +137,7 @@ class TestRueckmeldung(unittest.TestCase):
     # ---------------------------------------------------- Der Anschluss
 
     def test_die_anwendung_hat_einen_benachrichtiger(self):
-        """**Der Befund vom 02.12.2026.** Er war gebaut und wurde nur
+        """**Der Befund vom 01.12.2026.** Er war gebaut und wurde nur
         vom Dienst ohne Oberfläche gerufen — gerade die Fassung mit
         Fenster läuft aber als Dienst."""
         with mock.patch.object(modul.QSystemTrayIcon,
@@ -199,7 +199,7 @@ class TestBefehl(unittest.TestCase):
     def test_die_desktopdatei_wird_mitgeschickt(self):
         """**Sonst weiß die Arbeitsumgebung nicht, von wem es kommt.**
         Unter KDE taucht SCANSuite dann nicht in der Liste unter
-        »Benachrichtigungen« auf — am 02.12.2026 geprüft: In
+        »Benachrichtigungen« auf — am 01.12.2026 geprüft: In
         plasmanotifyrc stand jede andere Anwendung, SCANSuite nicht."""
         _erfolg, befehl, _b = self._gerufen()
         self.assertIn("string:desktop-entry:org.scansuite.SCANSuite", befehl)

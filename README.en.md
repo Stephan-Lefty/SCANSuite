@@ -62,7 +62,7 @@ The built package is attached to the
 [releases](https://github.com/Stephan-Lefty/SCANSuite/releases):
 
 ```
-sudo apt install ./scansuite_0.1.0_all.deb
+sudo apt install ./scansuite_0.1.1_all.deb
 ```
 
 ### Arch, Manjaro, EndeavourOS

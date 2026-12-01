@@ -83,7 +83,7 @@ CLIENT_KONFIGURATIONEN = (
 def _aus_clientkonfiguration():
     """Was die Clients selbst als Sync-Ordner eingetragen haben.
 
-    **Der verlässliche Weg.** Am 02.12.2026 auf Stephans Rechner: Im
+    **Der verlässliche Weg.** Am 01.12.2026 auf Stephans Rechner: Im
     Home lag ein Ordner »Nextcloud«, synchronisiert wurde aber
     »/mnt/raid/Nextcloud GuideOS«. Wer nach dem Namen rät, schickt
     die Scans in einen Ordner, der nie hochgeladen wird — und das
@@ -650,7 +650,7 @@ def kurzform(ort):
     """Der Ordner, in dem die Datei gelandet ist — kurz und lesbar.
 
     **Eine WebDAV-Adresse ist 120 Zeichen lang.** In einer Meldung
-    drängt sie alles andere weg: Am 02.12.2026 zeigte die Kopfzeile
+    drängt sie alles andere weg: Am 01.12.2026 zeigte die Kopfzeile
     die volle Adresse, und der Gerätename daneben war nur noch ein
     Rest. Die vollständige Adresse steht im Protokoll.
 

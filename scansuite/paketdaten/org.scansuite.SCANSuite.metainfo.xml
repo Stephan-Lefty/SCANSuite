@@ -46,8 +46,9 @@
       Many flatbed scanners have buttons on the device, but under Linux
       they usually do nothing. SCANSuite listens for those buttons and
       runs whatever you assigned to them: scan to file, append a page to
-      a multi-page PDF, send a copy to the printer, or attach the scan
-      to a new mail.
+      a multi-page PDF, send a copy to the printer, attach the scan to a
+      new mail, or upload it to the cloud. When sending, SCANSuite can
+      ask where the file should go.
     </p>
   </description>
 
@@ -88,6 +89,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.1" date="2026-12-01">
+      <description>
+        <p>
+          Scans in die Cloud: in einen synchronisierten Ordner, direkt
+          nach Nextcloud oder über eine WebDAV-Freigabe, oder mit
+          rclone. Die Sendetaste fragt beim Druck, ob die Datei ans
+          Mailprogramm oder in die Cloud geht.
+        </p>
+        <p>
+          Der Ordner auf dem Server lässt sich auswählen und anlegen;
+          das Passwort liegt im Schlüsselbund und nicht in der
+          Einstellungsdatei. Die geführte Einrichtung hat dafür einen
+          eigenen Schritt, den man überspringen kann.
+        </p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-01">
       <description>
         <p>
