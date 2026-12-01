@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import aktionen as aktionen_modul
 from . import namen
+from .texterkennung import finde
 from .scannen.bild import speichere_pdf
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,21 @@ def _seiten(anzahl):
     wenn sie nicht an einer Stelle steht.
     """
     return "1 Seite" if anzahl == 1 else "%d Seiten" % anzahl
+
+
+def _textvermerk(erkannt):
+    """Was zur Texterkennung in der Meldung steht.
+
+    `None` heißt »war nicht verlangt« — dann schweigt die Meldung.
+    Gescheitert wird dagegen gesagt: Ein PDF ohne Textebene sieht
+    genauso aus wie eines mit, und wer es nicht erfährt, sucht Monate
+    später vergeblich darin.
+    """
+    if erkannt is None:
+        return ""
+    if erkannt:
+        return " (durchsuchbar)"
+    return " — ABER die Texterkennung ist gescheitert, siehe Protokoll"
 
 
 class AktionGescheitert(Exception):
@@ -114,12 +130,22 @@ class Werkstatt:
         return bild
 
     def _pdf_schreiben(self, bilder, ziel):
+        """Das PDF schreiben und, falls gewünscht, Text erkennen.
+
+        Gibt zurück, ob die Texterkennung gelaufen ist — **oder None**,
+        wenn sie gar nicht verlangt war.
+
+        **Das Ergebnis wird nicht weggeworfen.** Am 01.12.2026 wurde
+        es das, und die Folge war ein PDF ohne Textebene, das wie ein
+        Erfolg aussah: »2 Seiten gespeichert«. Der Anwender hätte es
+        erst gemerkt, wenn er Monate später vergeblich darin sucht.
+        """
         speichere_pdf(bilder, ziel,
                       aufloesung=self.einstellungen.scan.aufloesung)
-        if self.einstellungen.texterkennung:
-            self._texterkennung(
-                ziel, self.einstellungen.texterkennung_sprache)
-        return ziel
+        if not self.einstellungen.texterkennung:
+            return None
+        return bool(self._texterkennung(
+            ziel, self.einstellungen.texterkennung_sprache))
 
     # ----------------------------------------------------------- Aktionen
 
@@ -143,14 +169,15 @@ class Werkstatt:
         ziel = self._dateiname(".pdf")
         seiten, self.sammlung = self.sammlung, []
         try:
-            self._pdf_schreiben(seiten, ziel)
+            erkannt = self._pdf_schreiben(seiten, ziel)
         except Exception:
             # Die Seiten zurücklegen, sonst sind sie verloren und der
             # Anwender hat die Vorlagen schon weggeräumt.
             self.sammlung = seiten
             raise
-        return Ergebnis("%s gespeichert als %s"
-                        % (_seiten(len(seiten)), ziel.name), ziel)
+        return Ergebnis("%s gespeichert als %s%s"
+                        % (_seiten(len(seiten)), ziel.name,
+                           _textvermerk(erkannt)), ziel)
 
     def kopie_drucken(self):
         bild = self._seite_holen()
@@ -164,10 +191,10 @@ class Werkstatt:
     def an_thunderbird(self):
         bild = self._seite_holen()
         ziel = self._dateiname(".pdf")
-        self._pdf_schreiben([bild], ziel)
+        erkannt = self._pdf_schreiben([bild], ziel)
         self._maile(ziel)
-        return Ergebnis("Nachricht mit %s im Anhang geöffnet."
-                        % ziel.name, ziel)
+        return Ergebnis("Nachricht mit %s im Anhang geöffnet.%s"
+                        % (ziel.name, _textvermerk(erkannt)), ziel)
 
     def nichts(self):
         return Ergebnis("Keine Aktion zugeordnet.")
@@ -182,7 +209,7 @@ class Werkstatt:
             raise AktionGescheitert(
                 "Für %r gibt es keinen Ablauf." % aktion.kennung)
         for programm in aktion.braucht:
-            if shutil.which(programm) is None:
+            if finde(programm) is None:
                 raise AktionGescheitert(
                     "»%s« braucht das Programm %s, und das ist nicht "
                     "installiert." % (aktion.name, programm))
@@ -193,7 +220,11 @@ class Werkstatt:
 
 
 def _an_drucker(pfad, drucker=""):
-    befehl = ["lp"]
+    programm = finde("lp")
+    if programm is None:
+        raise AktionGescheitert(
+            "Das Programm »lp« ist nicht installiert. Es gehört zu CUPS.")
+    befehl = [programm]
     if drucker:
         befehl += ["-d", drucker]
     befehl.append(str(pfad))
@@ -215,8 +246,11 @@ def _an_thunderbird(pfad):
     # Leerzeichen zerlegt die Argumentliste.
     adresse = Path(pfad).absolute().as_uri()
     try:
+        programm = finde("thunderbird")
+        if programm is None:
+            raise AktionGescheitert("Thunderbird ist nicht installiert.")
         subprocess.Popen(
-            ["thunderbird", "-compose", "attachment=%s" % adresse],
+            [programm, "-compose", "attachment=%s" % adresse],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError) as fehler:
         raise AktionGescheitert(
@@ -230,9 +264,19 @@ def _texterkennung(pfad, sprache="deu"):
     Ein gescanntes Dokument zu verlieren, weil die Texterkennung
     gestolpert ist, wäre der schlechtere Tausch.
     """
+    # **Nicht shutil.which.** ocrmypdf liegt auf Arch in der eigenen
+    # venv und nicht im Suchpfad des Dienstes. Am 01.12.2026 genau
+    # deshalb stillschweigend übersprungen: Die Suche war erweitert
+    # worden, der Aufruf nicht nachgezogen.
+    programm = finde("ocrmypdf")
+    if programm is None:
+        logger.warning("ocrmypdf nicht gefunden, Texterkennung "
+                       "übersprungen")
+        return False
+
     try:
         fertig = subprocess.run(
-            ["ocrmypdf", "--language", sprache, "--skip-text",
+            [programm, "--language", sprache, "--skip-text",
              str(pfad), str(pfad)],
             capture_output=True, timeout=600, check=False)
     except (OSError, subprocess.SubprocessError) as fehler:

@@ -118,6 +118,13 @@ Fahrt des Schlittens drauf.</p>
 unsichtbare Ebene in das PDF. <b>Das Bild bleibt unverändert</b> — das
 Dokument wird nur durchsuchbar.</p>
 
+<p><b>Sie wirkt nur bei PDF</b>, also bei <i>PDF abschließen</i> und
+<i>Als Anhang an Thunderbird</i>. <i>Scannen und ablegen</i> erzeugt
+eine Bilddatei, und ein Bild kann keinen Text tragen.</p>
+
+<p>Der Abschluss dauert mit Texterkennung spürbar länger — rechnen Sie
+mit einer Sekunde je Seite obendrauf, bei hoher Auflösung mehr.</p>
+
 <p>Dafür braucht es <tt>ocrmypdf</tt> und die Sprachdaten von
 <tt>tesseract</tt>. Fehlt etwas, sagt SCANSuite das und bietet an, es
 nachzurüsten; alles andere arbeitet unverändert weiter.</p>

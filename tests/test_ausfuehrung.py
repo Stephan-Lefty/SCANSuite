@@ -189,7 +189,7 @@ class TestTexterkennung(WerkstattTest):
 class TestDrucken(WerkstattTest):
 
     def test_schickt_ein_pdf_an_den_drucker(self):
-        with mock.patch("shutil.which", return_value="/usr/bin/lp"):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value="/usr/bin/lp"):
             w = self.werkstatt()
             w.fuehre_aus("kopie_drucken")
         self.assertEqual(len(self.gedruckt), 1)
@@ -197,19 +197,19 @@ class TestDrucken(WerkstattTest):
 
     def test_zwischendatei_bleibt_nicht_liegen(self):
         """Die Kopie landet beim Drucker, nicht im Zielordner."""
-        with mock.patch("shutil.which", return_value="/usr/bin/lp"):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value="/usr/bin/lp"):
             w = self.werkstatt()
             w.fuehre_aus("kopie_drucken")
         self.assertEqual(self.dateien, [])
 
     def test_eingestellter_drucker_wird_benutzt(self):
         self.einstellungen.drucker = "Buero"
-        with mock.patch("shutil.which", return_value="/usr/bin/lp"):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value="/usr/bin/lp"):
             self.werkstatt().fuehre_aus("kopie_drucken")
         self.assertEqual(self.gedruckt[0][1], "Buero")
 
     def test_fehlendes_lp_wird_verstaendlich_gemeldet(self):
-        with mock.patch("shutil.which", return_value=None):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value=None):
             w = self.werkstatt()
             with self.assertRaises(AktionGescheitert) as gefangen:
                 w.fuehre_aus("kopie_drucken")
@@ -221,7 +221,7 @@ class TestDrucken(WerkstattTest):
 class TestThunderbird(WerkstattTest):
 
     def test_legt_ein_pdf_an_und_uebergibt_es(self):
-        with mock.patch("shutil.which", return_value="/usr/bin/thunderbird"):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value="/usr/bin/thunderbird"):
             w = self.werkstatt()
             ergebnis = w.fuehre_aus("an_thunderbird")
         self.assertEqual(len(self.gemailt), 1)
@@ -229,7 +229,7 @@ class TestThunderbird(WerkstattTest):
         self.assertEqual(self.gemailt[0], ergebnis.datei.name)
 
     def test_fehlendes_thunderbird_wird_gemeldet(self):
-        with mock.patch("shutil.which", return_value=None):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value=None):
             w = self.werkstatt()
             with self.assertRaises(AktionGescheitert):
                 w.fuehre_aus("an_thunderbird")
@@ -262,3 +262,84 @@ class TestZuordnung(WerkstattTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTexterkennungNurBeiPdf(WerkstattTest):
+    """Die Texterkennung wirkt nur dort, wo ein PDF entsteht.
+
+    Stephans Frage am 01.12.2026 — »und dann Auto Scan drücken?« —
+    zeigte, dass die Oberfläche das nicht sagte. Wer den Haken setzt,
+    darf annehmen, dass er für alles gilt.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.einstellungen.texterkennung = True
+
+    def test_bilddatei_bekommt_keine_texterkennung(self):
+        w = self.werkstatt()
+        w.fuehre_aus("scan_datei")
+        self.assertEqual(self.erkannt, [])
+
+    def test_pdf_abschluss_bekommt_texterkennung(self):
+        w = self.werkstatt()
+        w.fuehre_aus("pdf_anhaengen")
+        w.fuehre_aus("pdf_abschliessen")
+        self.assertEqual(len(self.erkannt), 1)
+
+    def test_anhang_an_thunderbird_bekommt_texterkennung(self):
+        with mock.patch("scansuite.ausfuehrung.finde", return_value="/usr/bin/thunderbird"):
+            self.werkstatt().fuehre_aus("an_thunderbird")
+        self.assertEqual(len(self.erkannt), 1)
+
+    def test_die_erklaerungen_sagen_es(self):
+        from scansuite import aktionen
+        self.assertIn("keinen Text tragen",
+                      aktionen.SCAN_DATEI.erklaerung)
+        self.assertIn("Texterkennung",
+                      aktionen.PDF_ABSCHLIESSEN.erklaerung)
+
+
+class TestTexterkennungMeldetScheitern(WerkstattTest):
+    """Ein gescheiterter Erkennungslauf darf nicht als Erfolg
+    durchgehen.
+
+    Am 01.12.2026 genau so passiert: ocrmypdf wurde nie aufgerufen,
+    weil es nicht im Suchpfad lag — und die Meldung lautete trotzdem
+    »1 Seite gespeichert«. Ein PDF ohne Textebene sieht aus wie eines
+    mit; wer es nicht erfährt, sucht Monate später vergeblich darin.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.einstellungen.texterkennung = True
+
+    def test_gelungene_erkennung_steht_in_der_meldung(self):
+        w = self.werkstatt()
+        w.fuehre_aus("pdf_anhaengen")
+        self.assertIn("durchsuchbar",
+                      str(w.fuehre_aus("pdf_abschliessen")))
+
+    def test_gescheiterte_erkennung_steht_in_der_meldung(self):
+        w = Werkstatt(self.einstellungen, scanne=self._scanne,
+                      texterkennung=lambda pfad, sprache: False)
+        w.fuehre_aus("pdf_anhaengen")
+        meldung = str(w.fuehre_aus("pdf_abschliessen"))
+        self.assertIn("gescheitert", meldung)
+        # Die Datei ist trotzdem da - das PDF zu verlieren wäre
+        # schlimmer als eine fehlende Textebene.
+        self.assertEqual(len(self.dateien), 1)
+
+    def test_ohne_texterkennung_schweigt_die_meldung(self):
+        self.einstellungen.texterkennung = False
+        w = self.werkstatt()
+        w.fuehre_aus("pdf_anhaengen")
+        meldung = str(w.fuehre_aus("pdf_abschliessen"))
+        self.assertNotIn("durchsuchbar", meldung)
+        self.assertNotIn("gescheitert", meldung)
+
+    def test_programme_werden_in_der_eigenen_umgebung_gesucht(self):
+        """ocrmypdf liegt auf Arch in der venv, nicht im Suchpfad."""
+        import scansuite.ausfuehrung as a
+        from scansuite.texterkennung import finde
+        self.assertIs(a.finde, finde)

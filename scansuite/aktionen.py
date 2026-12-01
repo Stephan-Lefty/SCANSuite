@@ -44,7 +44,8 @@ SCAN_DATEI = Aktion(
     kennung="scan_datei",
     name="Scannen und ablegen",
     erklaerung="Scannt eine Seite und legt sie als Bilddatei im "
-               "Zielordner ab.",
+               "Zielordner ab. Ohne Texterkennung — ein Bild kann "
+               "keinen Text tragen.",
 )
 
 PDF_ANHAENGEN = Aktion(
@@ -57,8 +58,9 @@ PDF_ANHAENGEN = Aktion(
 PDF_ABSCHLIESSEN = Aktion(
     kennung="pdf_abschliessen",
     name="PDF abschließen",
-    erklaerung="Schreibt die gesammelten Seiten als ein PDF. Ohne "
-               "gesammelte Seiten passiert nichts.",
+    erklaerung="Schreibt die gesammelten Seiten als ein PDF. Hier "
+               "wirkt die Texterkennung, falls sie eingeschaltet ist. "
+               "Ohne gesammelte Seiten passiert nichts.",
     scannt=False,
 )
 

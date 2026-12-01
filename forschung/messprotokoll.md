@@ -1002,3 +1002,66 @@ und meldete bei der venv-Installation fünf Fehler, die keine waren. Ein
 Prüfwerkzeug, das Falsches meldet, entwertet seine übrigen Befunde —
 dieselbe Lehre wie bei MailBurgs Lesbarkeitswerkzeug am 06.09.2026. Es
 kennt jetzt beide Installationsarten.
+
+## 2026-12-01, 14:33 — Die Texterkennung lief nie, und niemand merkte es
+
+Stephan schaltete die Texterkennung ein und scannte. Das PDF entstand,
+die Meldung lautete »1 Seite gespeichert« — und `pdftotext` fand
+nichts darin.
+
+### Gemessen, nicht geraten
+
+Drei Fragen, drei Antworten:
+
+```
+texterkennung in den Einstellungen:  True, gespeichert 14:32:33
+PDF entstand:                        14:33
+Hat das Bild überhaupt Text?         ja, tesseract liest ihn von Hand
+ocrmypdf von Hand auf dasselbe PDF:  Rückgabe 0, PDF/A erzeugt
+```
+
+Alles in Ordnung — und trotzdem kein Text. Also lag es am Aufruf.
+
+### Eine halbe Korrektur von mir
+
+```python
+subprocess.run(["ocrmypdf", ...])
+```
+
+Das sucht im **Suchpfad**. Dort liegt ocrmypdf auf Arch nicht; es
+liegt in der venv, weil SCANSuite es selbst dorthin geholt hat. Für
+genau diesen Fall war `texterkennung.finde()` gebaut worden — und der
+Aufruf nicht nachgezogen. *Dieselbe Sache an zwei Stellen, eine
+nachgezogen, die andere nicht.*
+
+Dasselbe galt für `lp` und `thunderbird` und für die Vorabprüfung in
+`fuehre_aus()`. Alle vier benutzen jetzt `finde()`.
+
+### Der schwerere Teil: Es war unsichtbar
+
+`_pdf_schreiben()` rief die Texterkennung auf und **warf ihr Ergebnis
+weg**. Die Meldung lautete »1 Seite gespeichert«, als wäre alles
+geschehen.
+
+**Ein PDF ohne Textebene sieht aus wie eines mit.** Wer es nicht
+erfährt, legt das Dokument ab und sucht Monate später vergeblich
+darin — und hält dann die Texterkennung für unbrauchbar statt für
+abgeschaltet.
+
+Die Meldung sagt es jetzt: »(durchsuchbar)«, oder »ABER die
+Texterkennung ist gescheitert, siehe Protokoll«. Schweigt sie, war
+keine verlangt.
+
+### Gegenprobe ohne Scanner
+
+```
+Meldung: 1 Seite gespeichert als …143728.pdf (durchsuchbar)
+Text im PDF: Rechnung Nummer 4711 / Seefeld in Tirol / Betrag 123,45 Euro
+```
+
+Vier neue Tests halten das fest, darunter einer, der prüft, dass die
+Werkstatt wirklich `finde()` benutzt und nicht wieder `shutil.which`.
+
+**Nebenbefund:** Die vorhandenen Tests für fehlende Programme patchten
+`shutil.which` und prüften nach der Umstellung nichts mehr — sie waren
+grün, ohne noch etwas zu messen.

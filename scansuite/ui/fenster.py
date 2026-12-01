@@ -226,7 +226,11 @@ class Texterkennungsseite(QWidget):
         aufbau.addWidget(Fliesstext(
             "Die Texterkennung legt den erkannten Text als unsichtbare "
             "Ebene in das PDF. Das Bild bleibt unverändert — das "
-            "Dokument wird nur durchsuchbar."))
+            "Dokument wird nur durchsuchbar.<br><br>"
+            "<b>Sie wirkt nur bei PDF.</b> Also bei den Tasten "
+            "<i>PDF abschließen</i> und <i>Als Anhang an "
+            "Thunderbird</i>. Wer <i>Scannen und ablegen</i> benutzt, "
+            "bekommt eine Bilddatei — die kann keinen Text tragen."))
 
         kasten = QGroupBox("Texterkennung")
         formular = QFormLayout(kasten)
