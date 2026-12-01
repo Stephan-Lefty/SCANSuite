@@ -348,12 +348,26 @@ class Cloudseite(QWidget):
         nebeneinander.addWidget(suchen)
         formular.addRow("Ordner", zeile)
 
-        vorschlaege = cloud_modul.ordner_vorschlaege()
-        if vorschlaege:
-            formular.addRow("", Fliesstext(
-                "Gefunden: %s" % ", ".join(
-                    "<tt>%s</tt>" % p for p in vorschlaege)))
+        # **Zum Anklicken, nicht zum Abtippen.** Und mit der Herkunft:
+        # Ein Ordner aus der Einrichtung des Clients ist belastbar, ein
+        # nach dem Namen gefundener ist geraten.
+        for pfad, dienst in cloud_modul.ordner_vorschlaege():
+            knopf = QPushButton(str(pfad))
+            knopf.setToolTip(
+                "Aus der Einrichtung von %s — dieser Ordner wird "
+                "wirklich synchronisiert." % dienst if dienst else
+                "Nach dem Namen gefunden. Ob er wirklich "
+                "synchronisiert wird, weiß SCANSuite nicht.")
+            # Methode statt Lambda wäre hier nicht nötig (kein
+            # Fadenwechsel), aber partial hält den Pfad sauber fest.
+            from functools import partial
+            knopf.clicked.connect(partial(self._vorschlag_nehmen, pfad))
+            formular.addRow(
+                "Gefunden" if dienst else "Vielleicht", knopf)
         return seite
+
+    def _vorschlag_nehmen(self, pfad):
+        self.ordner.setText(str(pfad))
 
     def _webdav_seite(self):
         seite = QWidget()

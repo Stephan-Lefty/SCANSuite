@@ -34,6 +34,14 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben, noch vor dem ersten Einsatz
 
+- **Der vorgeschlagene Sync-Ordner war geraten.** Gesucht wurde nach
+  Ordnernamen im Home — bei einem Nextcloud-Client, der in Wahrheit
+  anderswo synchronisiert, führt das in einen Ordner, der nie
+  hochgeladen wird. Und das merkt niemand, weil das Ablegen ja
+  klappt. Jetzt wird die Einrichtung des Clients gelesen; die
+  Vorschläge sind anklickbar und sagen, ob sie belastbar oder nur
+  geraten sind.
+
 - **»Es fehlt der Schlüsselbund« war die falsche Auskunft.** KDE hat
   KWallet, GNOME seine Passwortverwaltung — was fehlt, ist die
   Anbindung daran. Wer das verwechselt, sucht an der falschen Stelle.

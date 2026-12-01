@@ -71,19 +71,70 @@ class CloudFehler(Exception):
     """Der Upload ist gescheitert — mit einem Satz für Menschen."""
 
 
+#: Wo die Clients hinschreiben, welchen Ordner sie wirklich
+#: synchronisieren. Schlüssel ist die Datei, Wert die Zeile darin.
+CLIENT_KONFIGURATIONEN = (
+    (".config/Nextcloud/nextcloud.cfg", "localPath", "Nextcloud"),
+    (".config/ownCloud/owncloud.cfg", "localPath", "ownCloud"),
+    (".config/Seafile/seafile-data/../seafile.ini", "", "Seafile"),
+)
+
+
+def _aus_clientkonfiguration():
+    """Was die Clients selbst als Sync-Ordner eingetragen haben.
+
+    **Der verlässliche Weg.** Am 02.12.2026 auf Stephans Rechner: Im
+    Home lag ein Ordner »Nextcloud«, synchronisiert wurde aber
+    »/mnt/raid/Nextcloud GuideOS«. Wer nach dem Namen rät, schickt
+    die Scans in einen Ordner, der nie hochgeladen wird — und das
+    merkt niemand, weil das Ablegen ja klappt.
+    """
+    gefunden = []
+    zuhause = Path.home()
+    for datei, schluessel, dienst in CLIENT_KONFIGURATIONEN:
+        pfad = zuhause / datei
+        if not schluessel or not pfad.is_file():
+            continue
+        try:
+            inhalt = pfad.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for zeile in inhalt.splitlines():
+            # Die Zeilen heißen »0\Folders\1\localPath=/pfad/«.
+            if "=" not in zeile:
+                continue
+            links, rechts = zeile.split("=", 1)
+            if not links.strip().endswith(schluessel):
+                continue
+            ordner = Path(rechts.strip().rstrip("/") or "/")
+            if ordner.is_dir() and ordner not in [o for o, _ in gefunden]:
+                gefunden.append((ordner, dienst))
+    return gefunden
+
+
 def ordner_vorschlaege():
     """Synchronisierte Ordner, die es auf diesem Rechner gibt.
 
-    Geraten wird nicht: Gesucht wird nach Ordnern, die tatsächlich da
-    sind. Was hier herauskommt, kann die Oberfläche zur Auswahl
-    stellen, statt den Benutzer einen Pfad tippen zu lassen.
+    Zuerst das, was die Clients selbst eingetragen haben — das ist
+    belastbar. Nur wenn sich nichts findet, wird nach den üblichen
+    Ordnernamen im Home gesucht; das ist geraten und kann danebenn
+    liegen.
+
+    Gibt eine Liste von `(Pfad, Woher)` zurück. Das »Woher« gehört in
+    die Oberfläche: Ein geratener Ordner und ein eingetragener sind
+    nicht gleich viel wert, und der Anwender darf das wissen.
     """
+    gefunden = _aus_clientkonfiguration()
+    bekannt = {o for o, _ in gefunden}
+
     zuhause = Path.home()
-    bekannte = ("Nextcloud", "nextcloud", "ownCloud", "Dropbox",
-                "Seafile", "pCloudDrive", "Syncthing", "MEGA",
-                "OneDrive", "Cryptomator")
-    gefunden = [zuhause / name for name in bekannte
-                if (zuhause / name).is_dir()]
+    namen = ("Nextcloud", "nextcloud", "ownCloud", "Dropbox",
+             "Seafile", "pCloudDrive", "Syncthing", "MEGA",
+             "OneDrive", "Cryptomator")
+    for name in namen:
+        ordner = zuhause / name
+        if ordner.is_dir() and ordner not in bekannt:
+            gefunden.append((ordner, ""))
     return gefunden
 
 

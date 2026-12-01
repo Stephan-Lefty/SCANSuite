@@ -319,8 +319,67 @@ class TestWebdavUpload(unittest.TestCase):
 class TestVorschlaege(unittest.TestCase):
 
     def test_ordnervorschlaege_sind_vorhandene_ordner(self):
-        for pfad in cloud.ordner_vorschlaege():
+        for pfad, _woher in cloud.ordner_vorschlaege():
             self.assertTrue(pfad.is_dir())
+
+    def test_die_clientkonfiguration_schlaegt_den_namen(self):
+        """**Der Befund vom 02.12.2026.** Auf Stephans Rechner lag im
+        Home ein Ordner »Nextcloud«, synchronisiert wurde aber
+        »/mnt/raid/Nextcloud GuideOS«. Wer nach dem Namen rät, schickt
+        die Scans in einen Ordner, der nie hochgeladen wird — und das
+        merkt niemand, weil das Ablegen ja klappt."""
+        with tempfile.TemporaryDirectory() as heim:
+            heim = Path(heim)
+            # Der geratene Ordner: heißt richtig, wird nicht benutzt.
+            (heim / "Nextcloud").mkdir()
+            # Der echte: heißt anders, steht in der Konfiguration.
+            echt = heim / "woanders" / "Cloud GuideOS"
+            echt.mkdir(parents=True)
+            konfig = heim / ".config" / "Nextcloud"
+            konfig.mkdir(parents=True)
+            (konfig / "nextcloud.cfg").write_text(
+                "[Accounts]\n0\\Folders\\1\\localPath=%s/\n"
+                "0\\Folders\\1\\targetPath=/\n" % echt,
+                encoding="utf-8")
+
+            with mock.patch.object(Path, "home", return_value=heim):
+                gefunden = cloud.ordner_vorschlaege()
+
+        pfade = [p for p, _ in gefunden]
+        self.assertIn(echt, pfade)
+        # Der echte zuerst — er ist der belastbare.
+        self.assertEqual(pfade[0], echt)
+        self.assertEqual(gefunden[0][1], "Nextcloud")
+
+    def test_geratene_ordner_sagen_dass_sie_geraten_sind(self):
+        with tempfile.TemporaryDirectory() as heim:
+            heim = Path(heim)
+            (heim / "Dropbox").mkdir()
+            with mock.patch.object(Path, "home", return_value=heim):
+                gefunden = cloud.ordner_vorschlaege()
+        self.assertEqual(gefunden, [(heim / "Dropbox", "")])
+
+    def test_ein_eingetragener_ordner_der_fehlt_wird_nicht_genannt(self):
+        """Ein Pfad in der Konfiguration heißt nicht, dass es ihn
+        noch gibt — eine abgehängte Platte zum Beispiel."""
+        with tempfile.TemporaryDirectory() as heim:
+            heim = Path(heim)
+            konfig = heim / ".config" / "Nextcloud"
+            konfig.mkdir(parents=True)
+            (konfig / "nextcloud.cfg").write_text(
+                "0\\Folders\\1\\localPath=/gibt/es/nicht/\n",
+                encoding="utf-8")
+            with mock.patch.object(Path, "home", return_value=heim):
+                self.assertEqual(cloud.ordner_vorschlaege(), [])
+
+    def test_eine_unlesbare_konfiguration_stuerzt_nicht_ab(self):
+        with tempfile.TemporaryDirectory() as heim:
+            heim = Path(heim)
+            konfig = heim / ".config" / "Nextcloud"
+            konfig.mkdir(parents=True)
+            (konfig / "nextcloud.cfg").write_bytes(b"\xff\xfe kein Text")
+            with mock.patch.object(Path, "home", return_value=heim):
+                self.assertEqual(cloud.ordner_vorschlaege(), [])
 
     def test_rclone_ziele_enden_mit_doppelpunkt(self):
         for ziel in cloud.rclone_ziele():

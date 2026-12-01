@@ -171,7 +171,8 @@ zweites Mal scannt.</p>
 Seafile benutzt, hat einen Ordner, den ein Client ohnehin hochlädt. Die
 Datei dorthin zu legen kann an keinem Netzwerkfehler scheitern,
 braucht keine Zugangsdaten und geht auch offline — der Client holt es
-nach.</dd>
+nach. <b>Läuft bei Ihnen so ein Client, ist das die bessere Wahl</b>
+als der WebDAV-Zugang.</dd>
 <dt><b>Nextcloud oder WebDAV</b></dt>
 <dd>SCANSuite kennt den Zugang selbst und lädt direkt hoch. Dafür
 braucht es Serveradresse, Benutzer und Passwort — und eine
@@ -182,7 +183,19 @@ eingerichtetes Ziel; das kann SCANSuite nicht übernehmen, weil dabei
 eine Anmeldung im Browser stattfindet.</dd>
 </dl>
 
-<h3>Nextcloud einrichten</h3>
+<h3>Den Ordner finden</h3>
+<p>Unter <i>Ordner</i> stehen gefundene Vorschläge zum Anklicken. Was
+unter <b>Gefunden</b> steht, hat SCANSuite aus der Einrichtung des
+Clients gelesen — dieser Ordner wird wirklich synchronisiert. Was
+unter <b>Vielleicht</b> steht, ist nur nach dem Namen gefunden; ob er
+hochgeladen wird, weiß SCANSuite nicht.</p>
+
+<p><b>Der Unterschied ist wichtig.</b> Ein Ordner kann »Nextcloud«
+heißen und von keinem Client angefasst werden — ein Überbleibsel
+etwa. Die Scans landen dann sauber darin und kommen nie in der Cloud
+an, und niemand merkt es, weil das Ablegen ja klappt.</p>
+
+<h3>Nextcloud direkt einrichten</h3>
 <p>Bei <i>Server</i> genügt die Adresse Ihrer Cloud, also etwa
 <tt>https://wolke.beispiel.de</tt> — den WebDAV-Pfad baut SCANSuite
 selbst.</p>
