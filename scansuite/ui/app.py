@@ -112,7 +112,19 @@ class Anwendung(QObject):
     # ----------------------------------------------------------- Meldungen
 
     def _auf_meldung(self, text, gut):
-        """Läuft im Hauptfaden, weil es eine Methode ist."""
+        """Läuft im Hauptfaden, weil es eine Methode ist.
+
+        **Und schreibt ins Protokoll.** Läuft SCANSuite als Dienst,
+        ist das Fenster versteckt und die Benachrichtigung nach
+        Sekunden weg — wer hinterher wissen will, was geschehen ist,
+        hat sonst nichts. Am 01.12.2026 aufgefallen: Nach einem
+        erfolgreichen Druckauftrag stand im `journalctl` kein Wort
+        darüber.
+        """
+        if gut:
+            logger.info("%s", text)
+        else:
+            logger.warning("%s", text)
         self.fenster.statusBar().showMessage(text, 0 if not gut else 15000)
         self.fenster.zustand.setText(text)
         self.fenster.zustand.setStyleSheet(farben.stil(gut))
@@ -151,8 +163,13 @@ def main(argv=None):
     args, qt_argv = p.parse_known_args(
         (argv if argv is not None else sys.argv)[1:])
 
-    logging.basicConfig(level=logging.WARNING,
-                        format="%(levelname)s %(name)s: %(message)s")
+    # **INFO, nicht WARNING.** Als Dienst ist das Protokoll die
+    # einzige Spur, die bleibt; ein Dienst, der nur bei Fehlern
+    # spricht, lässt sich nicht nachvollziehen. Die Meldungen sind
+    # eine Zeile je Tastendruck, kein Rauschen.
+    logging.basicConfig(level=logging.INFO,
+                        format="%(message)s" if args.versteckt
+                        else "%(levelname)s %(name)s: %(message)s")
 
     anwendung = QApplication([sys.argv[0]] + qt_argv)
     anwendung.setApplicationName("SCANSuite")

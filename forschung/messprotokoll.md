@@ -1189,3 +1189,30 @@ rot werden kann, ist keiner.*
 Es gab keinen Speichertest. Gefunden wurde es nur, weil systemd die
 Spitze im Status ausweist und Stephan diesen Status zeigte. **Das war
 Zufall**, und deshalb gibt es jetzt `tests/test_speicher.py`.
+
+## 2026-12-01, 15:04 — COPY am Netzwerkdrucker
+
+Stephan hat die COPY-Taste gedrückt. CUPS bestätigt:
+
+```
+HL-L2350DW_series-222   stephan   985088   Di 01 Dez 2026 15:04:42 CET
+Gerät: lpd://BRW5C619941914D/BINARY_P1
+```
+
+Brother HL-L2350DW über LPD im WLAN. Damit ist die Kette Taste →
+Scan → PDF → CUPS → Netzwerkdrucker belegt.
+
+### Nebenbefund: Der Dienst schwieg im Protokoll
+
+Zum Druckauftrag stand im `journalctl` kein Wort. Im Dienstbetrieb
+läuft SCANSuite versteckt; die Meldungen gingen nur in die
+Statuszeile eines unsichtbaren Fensters und in eine Benachrichtigung,
+die nach Sekunden verschwindet.
+
+**Für einen Dienst ist das Journal der Ort, an dem jemand
+nachsieht.** Ein Dienst, der nur bei Fehlern spricht, lässt sich
+nicht nachvollziehen — und wer wissen will, ob der Druckauftrag raus
+ist, hat nichts in der Hand.
+
+Jede Meldung geht jetzt zusätzlich ins Protokoll, auf INFO. Das ist
+eine Zeile je Tastendruck, kein Rauschen.
