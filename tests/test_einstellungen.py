@@ -119,3 +119,28 @@ class TestZielordner(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSchliesshinweis(unittest.TestCase):
+    """Der Hinweis »SCANSuite läuft weiter« kommt genau einmal.
+
+    Ein Hinweis, der bei jedem Schließen kommt, wird nach einer Woche
+    blind weggeklickt — und dann liest ihn auch nicht mehr, wer ihn
+    bräuchte.
+    """
+
+    def setUp(self):
+        self.ordner = tempfile.TemporaryDirectory()
+        self.datei = Path(self.ordner.name) / "einstellungen.json"
+
+    def tearDown(self):
+        self.ordner.cleanup()
+
+    def test_anfangs_noch_nicht_gezeigt(self):
+        self.assertFalse(e.Einstellungen().schliesshinweis_gezeigt)
+
+    def test_ueberlebt_das_speichern(self):
+        vorher = e.Einstellungen()
+        vorher.schliesshinweis_gezeigt = True
+        e.speichere(vorher, self.datei)
+        self.assertTrue(e.lade(self.datei).schliesshinweis_gezeigt)

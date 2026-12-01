@@ -68,6 +68,7 @@ class Anwendung(QObject):
         # der Dienst hält ihn fest. Hier hängen die beiden zusammen.
         self.fenster.dienst_anhalten = self._dienst_anhalten
         self.fenster.dienst_starten = self._dienst_starten
+        self.fenster._laeuft_im_tray = self.tray is not None
 
         if mit_dienst and scanner is not None:
             self._dienst_starten()

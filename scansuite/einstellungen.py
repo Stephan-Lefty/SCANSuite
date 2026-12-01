@@ -81,6 +81,13 @@ class Einstellungen:
     drucker: str = ""
     """Leer heißt: der Standarddrucker von CUPS."""
 
+    schliesshinweis_gezeigt: bool = False
+    """Ob schon erklärt wurde, dass Schließen nicht beendet.
+
+    Einmal, nicht jedes Mal: Ein Hinweis, der bei jedem Schließen
+    kommt, wird nach einer Woche blind weggeklickt — und dann liest
+    ihn auch nicht mehr, wer ihn bräuchte."""
+
     @property
     def ziel_pfad(self):
         return Path(self.zielordner) if self.zielordner else standardziel()

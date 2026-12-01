@@ -13,9 +13,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-    QLabel,
-    QLayout, QLineEdit, QMainWindow, QPushButton, QStatusBar,
-    QTabWidget, QVBoxLayout, QWidget,
+    QLabel, QLayout, QLineEdit, QMainWindow, QMessageBox, QPushButton,
+    QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from .. import aktionen as aktionen_modul
@@ -300,6 +299,9 @@ class Hauptfenster(QMainWindow):
         # den Scanner fest.
         self.dienst_anhalten = lambda: None
         self.dienst_starten = lambda: None
+        # Wird von `ui/app.py` gesetzt. Ohne Tray beendet das Schließen
+        # das Programm, dann wäre der Hinweis schlicht falsch.
+        self._laeuft_im_tray = False
 
         mitte = QWidget()
         aufbau = QVBoxLayout(mitte)
@@ -388,6 +390,39 @@ class Hauptfenster(QMainWindow):
             self.statusBar().showMessage(
                 "Einrichtung gespeichert. Für die neue Tastenbelegung "
                 "SCANSuite bitte neu starten.", 0)
+
+    def closeEvent(self, ereignis):
+        """Beim ersten Schließen erklären, dass das nicht beendet.
+
+        **Sonst entstehen unbemerkt mehrere Instanzen.** Am 01.12.2026
+        liefen vier gleichzeitig, weil jedes »neu starten« eine weitere
+        erzeugte — das Fenster war ja scheinbar zu. Die erste hielt
+        dabei den Scanner fest, und der Fehler zeigte sich an ganz
+        anderer Stelle.
+
+        Seitdem verhindert die Einmalwache die zweite Instanz. Der
+        Hinweis bleibt trotzdem: Wer das Fenster schließt und glaubt,
+        das Programm sei beendet, wundert sich sonst, warum die Tasten
+        weiter scannen.
+        """
+        if (self._laeuft_im_tray
+                and not self.einstellungen.schliesshinweis_gezeigt):
+            QMessageBox.information(
+                self, "SCANSuite läuft weiter",
+                "SCANSuite läuft im Hintergrund weiter und hört auf die "
+                "Tasten Ihres Scanners — dafür ist es da.\n\n"
+                "Sie erreichen es über das Symbol in der Leiste. Dort "
+                "lässt es sich auch anhalten (damit ein anderes "
+                "Scanprogramm an das Gerät kommt) oder beenden.\n\n"
+                "Dieser Hinweis kommt nur dieses eine Mal.")
+            self.einstellungen.schliesshinweis_gezeigt = True
+            try:
+                einstellungen_modul.speichere(self.einstellungen)
+            except OSError:
+                # Ein nicht gemerkter Hinweis ist kein Grund, das
+                # Schließen zu verhindern.
+                pass
+        super().closeEvent(ereignis)
 
     def _speichern(self):
         for seite in (self.tastenseite, self.scanseite, self.ocrseite):
