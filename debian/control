@@ -1,0 +1,56 @@
+Source: scansuite
+Section: graphics
+Priority: optional
+Maintainer: Stephan Roesner <noreply@github.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               pybuild-plugin-pyproject,
+               python3-all,
+               python3-setuptools
+Standards-Version: 4.7.0
+Homepage: https://github.com/Stephan-Lefty/SCANSuite
+Rules-Requires-Root: no
+
+Package: scansuite
+Architecture: all
+# python3-pyside6.qtwidgets gehört unter Depends, nicht unter
+# Recommends. Die Lehre stammt aus MailBurg: Grafische Paketinstaller
+# ziehen Empfehlungen nicht mit, und wer SCANSuite in einer
+# Distribution vorfindet, hat es nicht gesucht - er bekäme ein
+# Programm, das sich nicht starten lässt. SCANSuite *ist* eine
+# grafische Anwendung; ohne Qt bleibt nur die Kommandozeile.
+#
+# libusb-1.0-0 und libsane1 werden über ctypes geladen, also nicht
+# über ein Python-Paket. Ohne libusb gibt es keine Tastenerkennung,
+# ohne libsane kein Scannen - beides ist der Zweck des Programms.
+Depends: ${python3:Depends},
+         ${misc:Depends},
+         python3-pyside6.qtwidgets,
+         python3-pil,
+         libusb-1.0-0,
+         libsane1
+# Die Texterkennung ist ausdrücklich freiwillig: Ohne sie arbeitet
+# alles andere unverändert weiter, und SCANSuite bietet an, sie per
+# Klick nachzurüsten.
+Recommends: ocrmypdf,
+            tesseract-ocr-deu,
+            libnotify-bin
+Suggests: cups-client,
+          thunderbird
+Description: Scannertasten mit eigenen Funktionen belegen
+ Viele Flachbettscanner haben Tasten am Gerät - für PDF, Kopie oder
+ E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf diese
+ Tasten und führt aus, was ihnen zugeordnet wurde.
+ .
+ Eine Taste kann eine Seite scannen und ablegen, Seiten zu einem
+ mehrseitigen PDF sammeln, eine Kopie an den Drucker schicken oder den
+ Scan als Anhang an Thunderbird übergeben.
+ .
+ Die Texterkennung ist freiwillig. Ist ocrmypdf vorhanden, legt
+ SCANSuite den erkannten Text als unsichtbare Ebene in das PDF - das
+ Bild bleibt unverändert, das Dokument wird durchsuchbar.
+ .
+ Für Geräte, die SCANSuite noch nicht kennt, lassen sich die Tasten
+ anlernen: Der Assistent vergleicht die USB-Pakete mehrerer
+ Tastendrücke und findet selbst heraus, welches Byte den Tastencode
+ trägt.

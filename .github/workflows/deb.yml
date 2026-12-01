@@ -1,0 +1,85 @@
+name: Debian-Paket
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    # **In einem Debian-Abbild, nicht auf ubuntu-latest.** Die
+    # Paketnamen unterscheiden sich: Ubuntu 24.04 kennt PySide6 gar
+    # nicht als Paket, Debian 13 sehr wohl. Auf dem falschen System zu
+    # prüfen wäre schlimmer als gar nicht zu prüfen - der Lauf würde
+    # grün, und das Paket beim Anwender hätte trotzdem kein Fenster.
+    container:
+      image: debian:trixie
+
+    steps:
+      - name: Werkzeuge für den Container
+        # Ein Debian-Abbild bringt weder git noch die Baukette mit.
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            git ca-certificates build-essential debhelper dh-python \
+            pybuild-plugin-pyproject python3-all python3-setuptools \
+            lintian
+
+      - uses: actions/checkout@v4
+
+      - name: Paket bauen
+        run: dpkg-buildpackage -us -uc -b
+
+      - name: Was ist drin?
+        run: |
+          dpkg-deb --info ../scansuite_*.deb
+          dpkg-deb --contents ../scansuite_*.deb
+
+      - name: Lintian
+        # Kein Abbruch: Lintian meldet auch Stilfragen, und eine CI,
+        # die daran rot wird, gewöhnt man sich ab. Gelesen werden soll
+        # es trotzdem.
+        run: lintian ../scansuite_*.deb || true
+
+      - name: Paket installieren und benutzen
+        # **Geprüft wird das Paket, nicht der Bau.** Dass
+        # dpkg-buildpackage durchläuft, sagt nichts darüber, ob beim
+        # Anwender etwas ankommt.
+        run: |
+          apt-get install -y -qq ../scansuite_*.deb
+          echo "--- Liegen die Dateien, wo sie hingehören? ---"
+          test -f /usr/share/applications/org.scansuite.SCANSuite.desktop
+          test -f /usr/share/metainfo/org.scansuite.SCANSuite.metainfo.xml
+          test -f /usr/share/icons/hicolor/48x48/apps/scansuite.png
+          echo "--- Lässt es sich aufrufen? ---"
+          scansuite --help
+          echo "--- Findet es seine eigenen Symbole? ---"
+          python3 -c "from scansuite import bilder; \
+            assert bilder.bestes_symbol(), 'kein Symbol gefunden'; \
+            print('Symbol:', bilder.bestes_symbol())"
+          echo "--- Stimmt die Fassung? ---"
+          python3 -c "import scansuite; print(scansuite.__version__)"
+
+      - name: Wieder entfernen
+        # Der Rückweg wird gebaut und nie benutzt, bis ihn jemand
+        # braucht. In MailBurg kamen beim Deinstallieren zwei Befunde
+        # heraus, die vorher niemand gesehen hatte.
+        run: |
+          apt-get remove -y -qq scansuite
+          test ! -f /usr/share/applications/org.scansuite.SCANSuite.desktop \
+            && echo "sauber entfernt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian-paket
+          path: ../scansuite_*.deb
+
+      - name: An das Release hängen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          apt-get install -y -qq gh || true
+          gh release upload "${GITHUB_REF_NAME}" ../scansuite_*.deb \
+            --clobber || echo "Kein Release zum Anhängen gefunden."

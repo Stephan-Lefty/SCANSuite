@@ -1,0 +1,22 @@
+#!/usr/bin/make -f
+
+export PYBUILD_NAME=scansuite
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+# **Die AppStream-Datei muss nach /usr/share/metainfo/.**
+# In MailBurg lag sie im Paket, aber an der falschen Stelle - und
+# damit erschien das Programm in keiner Software-Verwaltung, obwohl
+# es sauber installiert war.
+override_dh_auto_install:
+	dh_auto_install
+	install -D -m644 scansuite/paketdaten/org.scansuite.SCANSuite.desktop \
+		debian/scansuite/usr/share/applications/org.scansuite.SCANSuite.desktop
+	install -D -m644 scansuite/paketdaten/org.scansuite.SCANSuite.metainfo.xml \
+		debian/scansuite/usr/share/metainfo/org.scansuite.SCANSuite.metainfo.xml
+	set -e; for pfad in scansuite/bilder/hicolor/*/apps/scansuite.png; do \
+		groesse=$$(basename $$(dirname $$(dirname $$pfad))); \
+		install -D -m644 $$pfad \
+			debian/scansuite/usr/share/icons/hicolor/$$groesse/apps/scansuite.png; \
+	done
