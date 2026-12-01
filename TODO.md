@@ -4,7 +4,7 @@ Scansuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung und
 optionaler Texterkennung.
 
-Stand: 01.12.2026, 14:05 Uhr
+Stand: 01.12.2026, 14:45 Uhr
 
 ---
 
@@ -51,7 +51,6 @@ Stand: 01.12.2026, 14:05 Uhr
 - [ ] **Anlernen an einem fremden Scanner erproben.** Am eigenen Gerät
       greift es nicht, weil das Profil bekannt ist.
 - [ ] Kopie an den Drucker und Anhang an Thunderbird sind nie ausgelöst worden
-- [ ] Texterkennung ist installiert, aber nie über eine Taste gelaufen
 - [ ] Hilfe im Programm (nicht nur README)
 
 ## Noch offen
@@ -76,8 +75,9 @@ Stand: 01.12.2026, 14:05 Uhr
       debian:trixie-Container, nicht auf Ubuntu
 - [x] PKGBUILD für Arch
 - [x] Release 0.1.0 mit Paket
-- [ ] udev-Regel mitliefern, damit der Zugriff nicht von der Gruppe `lp`
-      abhängt — auf anderen Distributionen heißt sie `scanner` oder `plugdev`
+- [x] Texterkennung am Gerät belegt: 144 Wörter aus einem echten Scan
+- [x] Start, sobald der Scanner angesteckt wird (`--nur-mit-scanner`)
+- [x] udev-Regel mitgeliefert
 - [ ] Das `.deb` auf einem echten Debian ausprobieren. Die CI prüft es im
       Container; ein Anwender hat eine Arbeitsumgebung, einen Scanner und
       ein Symbolthema.

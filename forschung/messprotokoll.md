@@ -1065,3 +1065,66 @@ Werkstatt wirklich `finde()` benutzt und nicht wieder `shutil.which`.
 **Nebenbefund:** Die vorhandenen Tests für fehlende Programme patchten
 `shutil.which` und prüften nach der Umstellung nichts mehr — sie waren
 grün, ohne noch etwas zu messen.
+
+## 2026-12-01, 14:40 — Texterkennung am Gerät belegt
+
+Nach der Korrektur, zweiter Versuch mit echtem Papier:
+
+```
+Scan-20261201-143955.pdf
+JA — 144 Wörter erkannt.
+    SPORT * MODE * TRACHT
+    Innsbrucker Str. 24
+    ...
+```
+
+Damit ist die Texterkennung über eine Taste am Gerät belegt.
+
+## SCANSuite starten, wenn der Scanner angesteckt wird
+
+Stephans Frage: »Muss man die Scansuite vorher starten? Oder kann die
+Tastenbetätigung sie starten?«
+
+**Ein Tastendruck kann es nicht.** Um ihn zu bemerken, muss jemand am
+USB-Endpunkt lauschen — wer nicht läuft, lauscht nicht. Daran führt
+kein Weg vorbei.
+
+Das Anstecken ist der früheste Zeitpunkt, und das geht. Nachgesehen:
+
+```
+dev-bus-usb-001-011.device   loaded active plugged   LiDE 400
+E: SYSTEMD_USER_WANTS=printer.target
+E: TAGS=:uaccess:seat:systemd:
+```
+
+udev meldet das Gerät bereits an systemd. Eine Zeile in der
+udev-Regel hängt SCANSuite daran:
+
+```
+ENV{libsane_matched}=="yes", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="scansuite.service"
+```
+
+`./install.sh --nur-mit-scanner` legt die Unit ab und nennt den
+Befehl für die Regel, der Verwalterrechte braucht.
+
+**Die Unit hat bewusst keinen `[Install]`-Abschnitt.** Mit einem
+ließe sie sich dauerhaft aktivieren und liefe bei jeder Anmeldung —
+also genau das, was dieser Weg vermeiden soll.
+
+### Zwei eigene Fehler dabei
+
+`systemd-analyze verify` meldete, dass `StartLimitBurst` und
+`StartLimitIntervalSec` in `[Service]` stehen. Dort werden sie
+stillschweigend übergangen; das Limit hätte nie gegolten.
+
+Und meine Wächtertests suchten `[Install]` im Dateitext — und fanden
+es im Kommentar, der erklärt, warum es keinen gibt. *Ein Wächtertest,
+der auf einen Wortlaut zeigt, hält den Wortlaut fest und nicht seinen
+Sinn.* Sie lesen die Unit jetzt mit `configparser` ein.
+
+### Und ein Fehler im Vorgehen
+
+Ich habe mit `python -m unittest … | tail -3 && git commit` committet.
+Der Rückgabewert kommt von `tail`, nicht von den Tests — ein roter
+Lauf ging durch und wurde gepusht. Derselbe Pipe-Fehler steht dreimal
+in MailBurgs Regelsammlung; ich habe ihn trotzdem gemacht.
