@@ -65,9 +65,13 @@ Stand: 02.12.2026
 - [x] Kopie an den Drucker: am Brother HL-L2350DW im WLAN belegt
 - [x] Anhang an Thunderbird: belegt, mit Textebene im PDF
 - [x] Hilfe im Programm (nicht nur README) — acht Kapitel, F1
-- [ ] **Hochladen an einer echten Nextcloud erproben.** Geprüft ist bisher
-      nur gegen nachgestellte Serverantworten; am eigenen Konto lassen sich
-      »voller Speicher« und »Server weg« nicht herbeiführen.
+- [x] **Hochladen an einer echten Nextcloud belegt** (02.12.2026): SEND
+      gedrückt, Auswahl erschienen, Datei über WebDAV hochgeladen, mit
+      Textebene. Was dabei auffiel: Es kam keine Rückmeldung auf den
+      Bildschirm — behoben.
+- [ ] Die Fehlerfälle beim Hochladen sind weiter nur nachgestellt; »voller
+      Speicher« und »Server weg« lassen sich am eigenen Konto nicht
+      herbeiführen.
 - [x] `python-keyring` ist installiert (02.12.2026). SCANSuite findet
       KWallet über das DBus-Backend; Schreiben, Lesen und Löschen in einer
       Wegwerf-Umgebung nachgewiesen. Der WebDAV-Weg ist jetzt offen.

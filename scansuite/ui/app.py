@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QMessageBox,
 from .. import bilder
 from .. import einstellungen as einstellungen_modul
 from .. import texterkennung
+from ..melden import Benachrichtiger
 from ..tasten.geraete import finde_scanner
 from ..tasten.usb import UsbFehler
 from . import farben
@@ -53,6 +54,11 @@ class Anwendung(QObject):
 
         self.fenster = Hauptfenster(scanner, einstellungen,
                                     texterkennung.pruefe())
+
+        # **Die einzige Rückmeldung im Normalfall.** Fenster zu, Taste
+        # am Gerät gedrückt — ohne das passiert für den Anwender
+        # scheinbar nichts.
+        self.benachrichtiger = Benachrichtiger()
 
         # **Hier erzeugt, nicht im Dienstfaden.** Qt stellt das Signal
         # dieses Objekts dem Faden zu, in dem es entstanden ist - und
@@ -118,15 +124,26 @@ class Anwendung(QObject):
 
     # ----------------------------------------------------------- Meldungen
 
+    #: Wie lang eine Meldung in der Benachrichtigung höchstens wird.
+    #: Eine WebDAV-Adresse ist schnell 120 Zeichen lang und sprengt
+    #: jede Blase; im Protokoll steht sie vollständig.
+    MELDUNGSLAENGE = 140
+
     def _auf_meldung(self, text, gut):
         """Läuft im Hauptfaden, weil es eine Methode ist.
 
-        **Und schreibt ins Protokoll.** Läuft SCANSuite als Dienst,
-        ist das Fenster versteckt und die Benachrichtigung nach
-        Sekunden weg — wer hinterher wissen will, was geschehen ist,
-        hat sonst nichts. Am 01.12.2026 aufgefallen: Nach einem
-        erfolgreichen Druckauftrag stand im `journalctl` kein Wort
-        darüber.
+        **Drei Orte, und das ist keiner zu viel.** Das Protokoll ist
+        das Gedächtnis: Läuft SCANSuite als Dienst, will man auch
+        morgen noch nachlesen können, was geschehen ist. Die
+        Statusleiste erreicht nur, wer das Fenster offen hat. Und die
+        Benachrichtigung ist die einzige Rückmeldung für den Fall,
+        der der Normalfall ist — Fenster zu, Taste am Gerät gedrückt.
+
+        **Am 02.12.2026 von Stephan gefunden:** Der erste echte
+        Upload lief sauber durch, mit Textebene, in die Cloud. »Aber
+        es kam keine Rückmeldung.« Der `Benachrichtiger` war gebaut,
+        wurde aber nur vom Dienst *ohne* Oberfläche gerufen — und
+        gerade die Fassung mit Fenster läuft als Dienst.
         """
         if gut:
             logger.info("%s", text)
@@ -135,6 +152,20 @@ class Anwendung(QObject):
         self.fenster.statusBar().showMessage(text, 0 if not gut else 15000)
         self.fenster.zustand.setText(text)
         self.fenster.zustand.setStyleSheet(farben.stil(gut))
+
+        # Nicht doppelt: Wer das Fenster vor sich hat, liest die
+        # Statusleiste und braucht keine Blase daneben.
+        if self.fenster.isVisible() and self.fenster.isActiveWindow():
+            return
+        kurz = text
+        if len(kurz) > self.MELDUNGSLAENGE:
+            kurz = kurz[:self.MELDUNGSLAENGE - 1].rstrip() + "…"
+        try:
+            self.benachrichtiger.melde(kurz, dringend=not gut)
+        except Exception:
+            # Eine fehlende Benachrichtigung darf nichts mitreißen —
+            # die Auskunft steht schon in Statusleiste und Protokoll.
+            logger.debug("Benachrichtigung nicht zugestellt", exc_info=True)
 
     def _auf_dienstende(self):
         if self.tray is not None and self.tray.pause.isChecked():

@@ -34,6 +34,14 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben, noch vor dem ersten Einsatz
 
+- **Es kam keine Rückmeldung.** Der erste echte Upload lief sauber
+  durch — in die Cloud, mit Textebene — und auf dem Bildschirm stand
+  nichts. Die Desktop-Benachrichtigung war gebaut, wurde aber nur vom
+  Dienst *ohne* Oberfläche gerufen; gerade die Fassung mit Fenster
+  läuft als Dienst. Jetzt meldet sie sich, wenn das Fenster nicht vorn
+  ist, kürzt lange WebDAV-Adressen und reißt nichts mit, wenn
+  `notify-send` stolpert.
+
 - **Der vorgeschlagene Sync-Ordner war geraten.** Gesucht wurde nach
   Ordnernamen im Home — bei einem Nextcloud-Client, der in Wahrheit
   anderswo synchronisiert, führt das in einen Ordner, der nie
