@@ -402,10 +402,8 @@ class Cloudseite(QWidget):
         # ist Klartext und landet in jeder Sicherung.
         self._webdav_felder = (self.server, self.benutzer, self.passwort,
                                self.serverordner, self.waehlen, self.pruefen)
-        self.schluesselbund_fehlt = Fliesstext(
-            "Für diesen Weg fehlt die Anbindung an den Schlüsselbund. "
-            "Ohne sie gibt es keinen Ort für das Passwort.")
-        self.nachruesten = QPushButton("Schlüsselbund nachrüsten …")
+        self.schluesselbund_fehlt = Fliesstext("")
+        self.nachruesten = QPushButton("Anbindung nachrüsten …")
         self.nachruesten.clicked.connect(self._schluesselbund_holen)
         formular.addRow("", self.schluesselbund_fehlt)
         formular.addRow("", self.nachruesten)
@@ -413,12 +411,29 @@ class Cloudseite(QWidget):
         return seite
 
     def _schluesselbund_pruefen(self):
-        """Felder sperren oder freigeben, je nachdem ob keyring da ist."""
-        da = cloud_modul.schluesselbund_da()
+        """Felder sperren oder freigeben — und sagen, woran es liegt.
+
+        **»Kein Schlüsselbund« wäre die falsche Auskunft.** KDE hat
+        KWallet, GNOME hat die Passwortverwaltung; was fehlt, ist die
+        Anbindung von Python daran. Wer das verwechselt, sucht an der
+        falschen Stelle.
+        """
+        name = cloud_modul.schluesselbund_name()
         for feld in self._webdav_felder:
-            feld.setEnabled(da)
-        self.schluesselbund_fehlt.setVisible(not da)
-        self.nachruesten.setVisible(not da)
+            feld.setEnabled(bool(name))
+        if name:
+            self.schluesselbund_fehlt.setText(
+                "Das Passwort wird abgelegt in: <b>%s</b>" % name)
+        else:
+            self.schluesselbund_fehlt.setText(
+                "Ihr Schreibtisch hat einen Schlüsselbund — KDE die "
+                "Passwortverwaltung KWallet, GNOME seine eigene. Was "
+                "fehlt, ist die Anbindung von SCANSuite daran: das "
+                "Paket <tt>keyring</tt>. Solange die fehlt, gibt es "
+                "keinen sicheren Ort für das Passwort, und dieser Weg "
+                "bleibt zu.")
+        self.schluesselbund_fehlt.setVisible(True)
+        self.nachruesten.setVisible(not name)
 
     def _schluesselbund_holen(self):
         from .nachruesten import schluesselbund_nachruesten

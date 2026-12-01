@@ -32,6 +32,18 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   Meldung den Dateinamen — damit niemand ein zweites Mal scannt.
 - Neues Hilfekapitel *Scans in die Cloud* (F1).
 
+### Behoben, noch vor dem ersten Einsatz
+
+- **»Es fehlt der Schlüsselbund« war die falsche Auskunft.** KDE hat
+  KWallet, GNOME seine Passwortverwaltung — was fehlt, ist die
+  Anbindung daran. Wer das verwechselt, sucht an der falschen Stelle.
+  Steht die Anbindung, nennt SCANSuite jetzt den Schlüsselbund beim
+  Namen: *Das Passwort wird abgelegt in: SecretService Keyring*.
+- **Ein installiertes `keyring` ohne brauchbares Backend galt als
+  benutzbar.** Es fällt dann auf `fail.Keyring` zurück und wirft bei
+  jedem Speichern — bemerkt hätte man das erst, wenn alles eingetippt
+  war. Geprüft wird jetzt das Backend, nicht der Import.
+
 ### Behoben
 
 - **Die Texterkennung lief nie.** `ocrmypdf` wurde im Suchpfad gesucht

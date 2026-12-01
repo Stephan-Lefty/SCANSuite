@@ -476,12 +476,46 @@ def _webdav_vorhanden(adresse, benutzer, passwort):
 
 
 def schluesselbund_da():
-    """Ob sich Passwörter ablegen lassen."""
+    """Ob sich Passwörter wirklich ablegen lassen.
+
+    **Nicht nur, ob sich `keyring` importieren lässt.** Findet es
+    keinen Schlüsselbund, fällt es auf `fail.Keyring` zurück — das
+    nimmt nichts an und wirft bei jedem Speichern. Wer nur den Import
+    prüft, hält den Zugang für benutzbar und erfährt das Gegenteil
+    erst, wenn der Anwender schon alles eingetippt hat.
+    """
+    return schluesselbund_name() != ""
+
+
+def schluesselbund_name():
+    """Welcher Schlüsselbund benutzt wird — oder "" wenn keiner.
+
+    Für die Oberfläche: »KWallet ist da« beantwortet die Frage, ob
+    man denn überhaupt einen Schlüsselbund hat, besser als ein Haken.
+    """
     try:
-        import keyring            # noqa: F401
+        import keyring
+        import keyring.backends.fail
     except ImportError:
-        return False
-    return True
+        return ""
+    try:
+        gefunden = keyring.get_keyring()
+        if isinstance(gefunden, keyring.backends.fail.Keyring):
+            return ""
+        # **Der Chainer ist kein Schlüsselbund, sondern eine Liste.**
+        # Ist sie leer, gibt es auch keinen; sonst zählt das erste
+        # Glied. Sein eigener Name wäre »chainer ChainerBackend« — das
+        # beantwortet keine Frage, die jemand hat.
+        kette = getattr(gefunden, "backends", None)
+        if kette is not None:
+            if not kette:
+                return ""
+            gefunden = kette[0]
+        return getattr(gefunden, "name", None) or type(gefunden).__name__
+    except Exception as fehler:
+        logger.warning("Der Schlüsselbund ließ sich nicht ermitteln: %s",
+                       fehler)
+        return ""
 
 
 def _kennung(server, benutzer):

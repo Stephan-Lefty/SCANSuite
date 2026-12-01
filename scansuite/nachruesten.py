@@ -86,10 +86,11 @@ SPRACHDATEN = Baustein(
 
 SCHLUESSELBUND = Baustein(
     kennung="keyring",
-    name="Schlüsselbund-Anbindung",
-    wofuer="Ohne sie gibt es keinen Ort für das Cloud-Passwort — und in "
-           "die Einstellungsdatei gehört es nicht, die ist Klartext und "
-           "landet in jeder Sicherung.",
+    name="Anbindung an den Schlüsselbund",
+    wofuer="Ihr Schreibtisch hat einen Schlüsselbund (KWallet unter KDE, "
+           "die Passwortverwaltung unter GNOME). Es fehlt der Weg "
+           "dorthin — und in die Einstellungsdatei gehört das Passwort "
+           "nicht, die ist Klartext und landet in jeder Sicherung.",
     pakete={
         "apt": "python3-keyring",
         "pacman": "python-keyring",

@@ -6,6 +6,7 @@ antworten würde — auch die Fälle, die man am eigenen Konto nicht
 herbeiführen möchte: falsches Passwort, voller Speicher, Server weg.
 """
 
+import logging
 import tempfile
 import unittest
 import urllib.error
@@ -462,3 +463,104 @@ class TestAnmeldeseiteWirdErkannt(unittest.TestCase):
             with self.assertRaises(cloud.CloudFehler) as gefangen:
                 cloud.webdav_ordner("https://x.example", "s", "pw")
         self.assertIn("WebDAV-Server", str(gefangen.exception))
+
+
+class TestSchluesselbund(unittest.TestCase):
+    """Ob sich Passwörter ablegen lassen — und wo.
+
+    **Der Import allein reicht nicht.** Findet `keyring` keinen
+    Schlüsselbund, fällt es auf `fail.Keyring` zurück: Das nimmt
+    nichts an und wirft bei jedem Speichern. Wer nur den Import
+    prüft, hält den Zugang für benutzbar und merkt das Gegenteil
+    erst, wenn der Anwender alles eingetippt hat.
+    """
+
+    def setUp(self):
+        # Ein Test löst absichtlich einen Fehler aus; sein Protokoll
+        # im Testlauf würde einen echten verdecken.
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _mit_backend(self, backend):
+        import sys
+        import types
+
+        fail = types.ModuleType("keyring.backends.fail")
+
+        class FailKeyring:
+            pass
+
+        fail.Keyring = FailKeyring
+        backends = types.ModuleType("keyring.backends")
+        backends.fail = fail
+        kr = types.ModuleType("keyring")
+        kr.backends = backends
+        kr.get_keyring = lambda: backend
+        kr.errors = types.ModuleType("keyring.errors")
+        kr.errors.KeyringError = Exception
+        return mock.patch.dict(sys.modules, {
+            "keyring": kr, "keyring.backends": backends,
+            "keyring.backends.fail": fail, "keyring.errors": kr.errors,
+        }), FailKeyring
+
+    def test_ohne_keyring_kein_schluesselbund(self):
+        import sys
+        with mock.patch.dict(sys.modules, {"keyring": None}):
+            self.assertEqual(cloud.schluesselbund_name(), "")
+            self.assertFalse(cloud.schluesselbund_da())
+
+    def test_fail_backend_zaehlt_nicht(self):
+        flicken, FailKeyring = self._mit_backend(None)
+        with flicken:
+            import keyring
+            keyring.get_keyring = lambda: FailKeyring()
+            self.assertEqual(cloud.schluesselbund_name(), "")
+
+    def test_echtes_backend_wird_benannt(self):
+        class Echt:
+            name = "SecretService Keyring"
+
+        flicken, _ = self._mit_backend(Echt())
+        with flicken:
+            self.assertEqual(cloud.schluesselbund_name(),
+                             "SecretService Keyring")
+            self.assertTrue(cloud.schluesselbund_da())
+
+    def test_eine_kette_nennt_ihr_erstes_glied(self):
+        """»chainer ChainerBackend« beantwortet keine Frage, die
+        jemand hat. Unter KDE steht dort »SecretService Keyring« —
+        und das ist der Weg zu KWallet."""
+        class Glied:
+            name = "SecretService Keyring"
+
+        class Kette:
+            name = "chainer ChainerBackend"
+            backends = [Glied()]
+
+        flicken, _ = self._mit_backend(Kette())
+        with flicken:
+            self.assertEqual(cloud.schluesselbund_name(),
+                             "SecretService Keyring")
+
+    def test_eine_leere_kette_ist_kein_schluesselbund(self):
+        class LeereKette:
+            name = "chainer ChainerBackend"
+            backends = []
+
+        flicken, _ = self._mit_backend(LeereKette())
+        with flicken:
+            self.assertEqual(cloud.schluesselbund_name(), "")
+
+    def test_ein_stolpernder_schluesselbund_sperrt_nur(self):
+        """Keine Ausnahme nach oben: Die Oberfläche fragt das beim
+        Aufbauen der Seite ab."""
+        class Kaputt:
+            @property
+            def name(self):
+                raise RuntimeError("D-Bus weg")
+
+        flicken, _ = self._mit_backend(Kaputt())
+        with flicken:
+            self.assertEqual(cloud.schluesselbund_name(), "")

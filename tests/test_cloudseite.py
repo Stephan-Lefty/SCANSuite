@@ -38,7 +38,10 @@ class CloudseiteTest(unittest.TestCase):
     def seite(self, mit_schluesselbund=True, **felder):
         for name, wert in felder.items():
             setattr(self.einstellungen, name, wert)
-        with mock.patch.object(cloud_modul, "schluesselbund_da",
+        with mock.patch.object(
+                 cloud_modul, "schluesselbund_name",
+                 return_value="KWallet" if mit_schluesselbund else ""), \
+             mock.patch.object(cloud_modul, "schluesselbund_da",
                                return_value=mit_schluesselbund), \
              mock.patch.object(cloud_modul, "passwort_holen",
                                return_value=None), \
@@ -68,6 +71,22 @@ class TestSperreOhneSchluesselbund(CloudseiteTest):
         self.assertTrue(seite.nachruesten.isVisible()
                         or not seite.isVisible())
         self.assertTrue(seite.schluesselbund_fehlt.text())
+
+    def test_der_satz_sagt_nicht_dass_ein_schluesselbund_fehlt(self):
+        """**KDE hat KWallet, GNOME seine Passwortverwaltung.** Was
+        fehlt, ist die Anbindung — wer das verwechselt, sucht an der
+        falschen Stelle. Stephan hat am 02.12.2026 genau danach
+        gefragt: »habe ich bei KDE Plasma keinen Schlüsselbund?«"""
+        # Die Seite festhalten: Ohne Verweis räumt Qt sie samt Kindern
+        # ab, bevor der Text gelesen ist.
+        seite = self.seite(mit_schluesselbund=False)
+        self.assertIn("KWallet", seite.schluesselbund_fehlt.text())
+        self.assertIn("Anbindung", seite.schluesselbund_fehlt.text())
+
+    def test_mit_schluesselbund_steht_da_welcher(self):
+        """Eine Auskunft, kein Haken: Wo landet das Passwort?"""
+        seite = self.seite(mit_schluesselbund=True)
+        self.assertIn("KWallet", seite.schluesselbund_fehlt.text())
 
     def test_mit_schluesselbund_sind_sie_offen(self):
         seite = self.seite(mit_schluesselbund=True)

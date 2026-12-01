@@ -195,9 +195,15 @@ Weboberfläche.</p>
 
 <p><b>Das Passwort landet im Schlüsselbund Ihres Systems</b>, nicht in
 der Einstellungsdatei von SCANSuite. Die ist Klartext und landet in
-jeder Sicherung. Fehlt die Anbindung an den Schlüsselbund, bietet
-SCANSuite diesen Weg deshalb gar nicht erst an — und einen Knopf, sie
-nachzurüsten.</p>
+jeder Sicherung.</p>
+
+<p>Einen Schlüsselbund haben Sie: unter KDE Plasma ist das
+<i>KWallet</i>, unter GNOME die eingebaute Passwortverwaltung. Was
+fehlen kann, ist die <b>Anbindung</b> daran — das Python-Paket
+<tt>keyring</tt>. Fehlt sie, bleibt der WebDAV-Weg zu, und im Reiter
+<i>Cloud</i> steht ein Knopf, sie nachzurüsten. Steht dort stattdessen
+<i>Das Passwort wird abgelegt in: …</i>, ist alles in Ordnung — dahinter
+steht, welcher Schlüsselbund benutzt wird.</p>
 
 <p><i>Zugang prüfen</i> probiert die Verbindung aus, ohne etwas
 hochzuladen.</p>

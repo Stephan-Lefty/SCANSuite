@@ -124,8 +124,9 @@ class Sendedialog(QDialog):
         if einstellungen.cloud_art == cloud_modul.WEBDAV:
             if not cloud_modul.schluesselbund_da():
                 return ("Für den Cloud-Zugang fehlt die Anbindung an den "
-                        "Schlüsselbund. Sie lässt sich in den "
-                        "Einstellungen unter »Cloud« nachrüsten.")
+                        "Schlüsselbund Ihres Schreibtischs. Sie lässt "
+                        "sich in den Einstellungen unter »Cloud« "
+                        "nachrüsten.")
             return ("Im Schlüsselbund liegt kein Passwort für diesen "
                     "Zugang. Es gehört in den Einstellungen unter "
                     "»Cloud« neu eingetragen.")
