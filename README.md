@@ -27,7 +27,28 @@ bleibt unverändert, das Dokument wird durchsuchbar. Fehlt das Programm,
 arbeitet alles andere unverändert weiter — und SCANSuite bietet an, es
 per Klick nachzurüsten.
 
-## Einrichten
+## Installieren
+
+### Debian, Ubuntu, GuideOS
+
+Das fertige Paket liegt bei den
+[Veröffentlichungen](https://github.com/Stephan-Lefty/SCANSuite/releases):
+
+```
+sudo apt install ./scansuite_0.1.0_all.deb
+```
+
+Danach steht SCANSuite im Startmenü unter *Grafik*.
+
+### Arch, Manjaro, EndeavourOS
+
+```
+git clone https://github.com/Stephan-Lefty/SCANSuite.git
+cd SCANSuite/paketierung/arch
+makepkg -si
+```
+
+### Alle anderen
 
 ```
 git clone https://github.com/Stephan-Lefty/SCANSuite.git
@@ -35,15 +56,24 @@ cd SCANSuite
 ./install.sh
 ```
 
-Beim ersten Start führt ein Assistent durch alles: Voraussetzungen
-prüfen, Scanner suchen, Tasten erkennen, Tasten zuordnen, Ablage,
-Auflösung und zum Schluss ein Testscan.
+Das legt eine eigene Umgebung unter `~/.local/share/scansuite` an und
+nutzt die Systempakete mit. Auf Arch, Manjaro und Debian 12 aufwärts
+ist das auch der einzige Weg ohne Paket: Dort ist das System-Python
+nach PEP 668 »extern verwaltet«, und `pip install --user` verweigert
+den Dienst.
 
 Soll SCANSuite mit der Anmeldung starten:
 
 ```
 ./install.sh --mit-autostart
 ```
+
+### Beim ersten Start
+
+Ein Assistent führt durch alles: Voraussetzungen prüfen, Scanner
+suchen, Tasten erkennen, Tasten zuordnen, Ablage, Auflösung und zum
+Schluss ein Testscan. Später erreichen Sie ihn über *Einrichtung
+wiederholen …*, die Hilfe über **F1**.
 
 ## Benutzen
 

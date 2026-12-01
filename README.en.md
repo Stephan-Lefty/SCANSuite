@@ -27,7 +27,26 @@ stays untouched, the document becomes searchable. Without it everything
 else works unchanged — and SCANSuite offers to install it with one
 click.
 
-## Setting up
+## Installing
+
+### Debian, Ubuntu, GuideOS
+
+The built package is attached to the
+[releases](https://github.com/Stephan-Lefty/SCANSuite/releases):
+
+```
+sudo apt install ./scansuite_0.1.0_all.deb
+```
+
+### Arch, Manjaro, EndeavourOS
+
+```
+git clone https://github.com/Stephan-Lefty/SCANSuite.git
+cd SCANSuite/paketierung/arch
+makepkg -si
+```
+
+### Everything else
 
 ```
 git clone https://github.com/Stephan-Lefty/SCANSuite.git
@@ -35,16 +54,23 @@ cd SCANSuite
 ./install.sh
 ```
 
-On first start a wizard walks you through everything: check
-prerequisites, find the scanner, detect the buttons, assign them,
-choose folder and file naming, pick a resolution, and finally a test
-scan.
+This creates its own environment under `~/.local/share/scansuite` and
+reuses the system packages. On Arch, Manjaro and Debian 12 onwards it
+is also the only way without a package: there the system Python is
+"externally managed" (PEP 668) and `pip install --user` refuses.
 
 To start SCANSuite when you log in:
 
 ```
 ./install.sh --mit-autostart
 ```
+
+### On first start
+
+A wizard walks you through everything: check prerequisites, find the
+scanner, detect the buttons, assign them, choose folder and naming,
+pick a resolution, and finally a test scan. Later you reach it through
+*Einrichtung wiederholen …*, and the manual with **F1**.
 
 ## Using it
 
