@@ -722,3 +722,42 @@ verschiebt oder den Ordner wechselt — und dann würde eine Vorlage
 176 Tests, alle grün und ohne Scanner lauffähig. Erster Commit liegt.
 Die echte Gerätekennung ist aus allen Dateien ersetzt (`A1B2C3`), bevor
 überhaupt ein Commit entstand.
+
+## 2026-12-01, 11:50 — Der Assistent ging zu klein auf
+
+Stephans Rückmeldung: »erste Fenster zu klein!«. Nachgemessen, und es
+war schlimmer als ein Schönheitsfehler:
+
+| Schrift | Inhalt braucht | Fenster öffnete mit |
+|---|---|---|
+| Standard | 498 × 321 | 524 × 445 |
+| 16 pt | **530** × 468 | **524** × 533 |
+
+Bei 16 pt war das Fenster **schmaler als sein Inhalt** — rechts fehlte
+das Ende jeder Zeile. Das trifft ausgerechnet die, die die Schrift
+vergrößert haben, um besser zu lesen. Dieselbe Klasse wie MailBurgs
+Suchmaske, die bei 16 pt 774 px breit war, während der Inhalt 795
+verlangte.
+
+Zwei Ursachen:
+
+**Qt bemisst einen Assistenten nach der ersten Seite** und behält diese
+Größe für alle folgenden. Die Scanseite trägt aber mehr als die
+Testscanseite.
+
+**Und meine eigene Messung hatte es verdeckt:** Im Prüfskript stand
+`w.resize(620, 480)` — ich hatte die Größe von Hand gesetzt und damit
+genau das überschrieben, was zu prüfen war.
+
+Behoben: Die Mindestgröße wird aus der Schrift gerechnet (78 Zeichen
+breit, 28 Zeilen hoch), gedeckelt auf 90 % des Bildschirms, und bei
+jedem Seitenwechsel nachgerechnet — wachsen ja, schrumpfen nie.
+Nachgemessen bei Standard, 12, 16, 20 und 24 pt: Das Fenster ist überall
+breiter als sein Inhalt.
+
+**Nebenbefund aus dem Bild:** Die Prüfliste auf der ersten Seite hatte
+drei Einträge und den Platz für zehn. Ein halbleeres Fenster liest sich
+wie ein kaputtes. Listen bekommen jetzt die Höhe ihrer Einträge.
+
+Das Hauptfenster war nicht betroffen — dort stand
+`QLayout.SetMinimumSize` von Anfang an.

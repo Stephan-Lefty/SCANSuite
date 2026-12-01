@@ -16,8 +16,8 @@ einem Programm für alle Scanner statt für die, die wir kennen.
 
 import logging
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QGuiApplication, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWizard,
@@ -41,6 +41,42 @@ logger = logging.getLogger(__name__)
 
 #: Wie groß die Vorschau des Testscans höchstens wird.
 VORSCHAUBREITE = 360
+
+#: Wie breit und hoch der Assistent mindestens aufgeht — **in Zeichen
+#: und Zeilen, nicht in Bildpunkten.**
+#:
+#: Eine feste Pixelzahl sitzt falsch, sobald jemand die Schrift ändert.
+#: Gemessen am 01.12.2026: Bei 16 pt verlangte die Scanseite 530 Punkte
+#: Breite, während das Fenster mit 524 aufging — rechts fehlte das Ende
+#: jeder Zeile. Das trifft ausgerechnet die, die die Schrift vergrößert
+#: haben, um besser zu lesen.
+#:
+#: 78 Zeichen sind zugleich eine gute Zeilenlänge für Fließtext; alles
+#: darüber liest sich schlechter, nicht besser.
+BREITE_ZEICHEN = 78
+HOEHE_ZEILEN = 28
+
+#: Wie viel vom Bildschirm der Assistent höchstens einnehmen darf.
+#: Ohne diesen Deckel wächst er bei sehr großer Schrift über den Rand
+#: hinaus — und dann sind die Knöpfe unten nicht mehr erreichbar.
+HOECHSTANTEIL = 0.9
+
+
+def auf_inhalt_begrenzen(liste, mindestens=3):
+    """Gibt einer Liste die Höhe ihrer Einträge, nicht die des Layouts.
+
+    Qt lässt ein QListWidget wachsen, soweit Platz da ist. Bei drei
+    Einträgen steht dann der Platz für zehn leer — und ein halbleeres
+    Fenster liest sich wie ein kaputtes.
+
+    `mindestens` hält etwas Luft frei, damit die Liste nicht bei jedem
+    neuen Eintrag springt.
+    """
+    zeilen = max(liste.count(), mindestens)
+    hoehe = liste.sizeHintForRow(0) if liste.count() else \
+        liste.fontMetrics().height() + 6
+    rahmen = 2 * liste.frameWidth() + 4
+    liste.setFixedHeight(hoehe * zeilen + rahmen)
 
 
 class Seite(QWizardPage):
@@ -126,6 +162,7 @@ class VoraussetzungsSeite(Seite):
             self.hinweis.setText("Alles da.")
             self.hinweis.setStyleSheet(farben.stil(True))
 
+        auf_inhalt_begrenzen(self.liste)
         self._bereit = usb_da and sane_da
         self.completeChanged.emit()
 
@@ -211,6 +248,7 @@ class ScannerSeite(Seite):
                                 "gleich angelernt")
                 self.liste.addItem("%s  (%s)" % (scanner.name, bekannt))
             self.liste.setCurrentRow(0)
+        auf_inhalt_begrenzen(self.liste, mindestens=2)
         self.completeChanged.emit()
 
     def _gewaehlt(self, zeile):
@@ -273,6 +311,7 @@ class TastenSeite(Seite):
         for taste in scanner.profil.tasten:
             self.liste.addItem("%s  (Code 0x%02x)"
                                % (taste.name, taste.code))
+        auf_inhalt_begrenzen(self.liste)
         self.namensfeld.setVisible(False)
         self.lernknopf.setVisible(False)
         self.stand.setText("")
@@ -652,6 +691,42 @@ class Einrichtungsassistent(QWizard):
         self.setButtonText(QWizard.BackButton, "Zurück")
         self.setButtonText(QWizard.CancelButton, "Abbrechen")
         self.setButtonText(QWizard.FinishButton, "Fertig")
+
+        self.resize(self._mindestgroesse())
+        # **Beim Seitenwechsel nachrechnen.** Qt bemisst den Assistenten
+        # nach der *ersten* Seite und behält diese Größe. Die späteren
+        # Seiten tragen aber anderen Inhalt — die Scanseite mehr als die
+        # Testscanseite.
+        self.currentIdChanged.connect(self._nachrechnen)
+
+    def _mindestgroesse(self):
+        """Mindestgröße aus der Schrift, gedeckelt auf den Bildschirm."""
+        masse = self.fontMetrics()
+        breite = masse.averageCharWidth() * BREITE_ZEICHEN
+        hoehe = masse.height() * HOEHE_ZEILEN
+
+        bildschirm = self.screen() or QGuiApplication.primaryScreen()
+        if bildschirm is not None:
+            frei = bildschirm.availableGeometry()
+            breite = min(breite, int(frei.width() * HOECHSTANTEIL))
+            hoehe = min(hoehe, int(frei.height() * HOECHSTANTEIL))
+        return QSize(breite, hoehe)
+
+    def _nachrechnen(self, _seiten_id=None):
+        """Wachsen, wenn die neue Seite mehr braucht — nie schrumpfen.
+
+        Wer das Fenster von Hand größer gezogen hat, soll das behalten;
+        und ein Fenster, das bei jedem Schritt die Größe ändert, ist
+        unruhig zu bedienen.
+        """
+        seite = self.currentPage()
+        if seite is None:
+            return
+        noetig = seite.sizeHint()
+        mindestens = self._mindestgroesse()
+        self.resize(
+            max(self.width(), noetig.width(), mindestens.width()),
+            max(self.height(), noetig.height(), mindestens.height()))
 
     def accept(self):
         einstellungen_modul.speichere(self.einstellungen)
