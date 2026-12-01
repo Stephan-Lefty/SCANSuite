@@ -74,11 +74,37 @@ jobs:
           name: debian-paket
           path: ausgabe/scansuite_*.deb
 
+  # **Ein eigener Job außerhalb des Containers.** In debian:trixie
+  # gibt es `gh` nicht in den Paketquellen; der Versuch, es dort
+  # nachzuinstallieren, lief am 01.12.2026 ins Leere - und weil ein
+  # `|| true` dahinterstand, blieb der Lauf grün, während das Paket
+  # nirgends ankam. *Ein Auffangnetz darf keine Auskunft erfinden.*
+  anhaengen:
+    needs: bauen
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: debian-paket
+          path: ausgabe
+
       - name: An das Release hängen
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          apt-get install -y -qq gh || true
+          ls -l ausgabe/
           gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite_*.deb \
-            --clobber || echo "Kein Release zum Anhängen gefunden."
+            --clobber --repo "${GITHUB_REPOSITORY}"
+
+      - name: Nachsehen, ob es wirklich dranhängt
+        # »Erledigt« heißt nachgesehen, nicht geglaubt.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets -q '.assets[].name' | grep -q '\.deb$'
+          echo "Das Paket hängt am Release."
