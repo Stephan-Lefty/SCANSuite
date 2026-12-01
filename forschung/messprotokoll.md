@@ -956,3 +956,49 @@ fünfmal bestätigt.
 - Kopie an den Drucker und Anhang an Thunderbird.
 - Anlernen an einem fremden Scanner. Am eigenen Gerät greift es nicht,
   weil das Profil bekannt ist.
+
+## 2026-12-01, 14:00 — Veröffentlicht
+
+github.com/Stephan-Lefty/SCANSuite, MIT, Fassung 0.1.0, mit
+Debian-Paket am Release.
+
+### Drei Befunde beim Veröffentlichen
+
+**Die Commits trugen die falsche Mailadresse.** In MailBurg wird mit
+`stephan-lefty@protonmail.com` committet, meine Commits trugen
+`stephan.roesner@…`. Die Historie wurde umgeschrieben, solange sie
+noch lokal war — danach wäre die private Adresse dauerhaft öffentlich
+gewesen. Nachgesehen statt angenommen: Der Unterschied fiel nur auf,
+weil die Autoren beider Repos verglichen wurden.
+
+**Die Symbolprüfung im Paketbau prüfte nichts.** Sie lief im
+Quellverzeichnis und fand die Dateien im Repo:
+
+```
+Symbol: /__w/SCANSuite/SCANSuite/scansuite/bilder/.../scansuite.png
+```
+
+Genau so ist in MailBurg das Wappen beim Anwender nie angekommen. Sie
+läuft jetzt aus `/tmp` und verlangt einen Pfad unter `/usr`. Danach:
+
+```
+liegt in /usr/lib/python3/dist-packages/scansuite
+Symbol: /usr/lib/python3/dist-packages/scansuite/bilder/...
+sauber entfernt
+```
+
+**Das Paket hing nicht am Release, und der Lauf blieb trotzdem grün.**
+In `debian:trixie` gibt es `gh` nicht in den Paketquellen; der
+Nachinstallationsversuch lief ins Leere, abgefangen von einem
+`|| true`. *Ein Auffangnetz darf keine Auskunft erfinden* — hier in
+der Form, dass ein grüner Lauf etwas behauptete, das nicht geschehen
+war. Das Anhängen liegt jetzt in einem eigenen Job außerhalb des
+Containers, und danach wird nachgesehen, ob es wirklich dranhängt.
+
+### Ein Prüfwerkzeug, das Falsches meldete
+
+`werkzeuge/paket_pruefen.py` kannte zuerst nur die Systeminstallation
+und meldete bei der venv-Installation fünf Fehler, die keine waren. Ein
+Prüfwerkzeug, das Falsches meldet, entwertet seine übrigen Befunde —
+dieselbe Lehre wie bei MailBurgs Lesbarkeitswerkzeug am 06.09.2026. Es
+kennt jetzt beide Installationsarten.

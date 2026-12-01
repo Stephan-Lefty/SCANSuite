@@ -4,7 +4,7 @@ Scansuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung und
 optionaler Texterkennung.
 
-Stand: 01.12.2026, 13:50 Uhr
+Stand: 01.12.2026, 14:05 Uhr
 
 ---
 
@@ -69,10 +69,17 @@ Stand: 01.12.2026, 13:50 Uhr
 ## Veröffentlichung
 
 - [x] Echte Gerätekennung aus allen Dateien entfernt (ersetzt durch `A1B2C3`)
-- [ ] Repo auf GitHub anlegen, mit deutscher Beschreibung und englischen Topics
-- [ ] CI einrichten (`python3 -m unittest discover -s tests`)
-- [ ] Paketierung: `.deb` und Arch. Flatpak scheidet voraussichtlich aus,
-      weil SANE-Backends, USB-Zugriff und udev-Regeln in der Sandbox nicht
-      tragfähig sind.
+- [x] Commit-Adresse auf die öffentliche umgeschrieben, solange lokal
+- [x] Repo öffentlich, deutsche Beschreibung, englische Themen
+- [x] CI: Tests auf Python 3.11 und 3.13
+- [x] `.deb` gebaut, installiert, geprüft und wieder entfernt — in einem
+      debian:trixie-Container, nicht auf Ubuntu
+- [x] PKGBUILD für Arch
+- [x] Release 0.1.0 mit Paket
 - [ ] udev-Regel mitliefern, damit der Zugriff nicht von der Gruppe `lp`
       abhängt — auf anderen Distributionen heißt sie `scanner` oder `plugdev`
+- [ ] Das `.deb` auf einem echten Debian ausprobieren. Die CI prüft es im
+      Container; ein Anwender hat eine Arbeitsumgebung, einen Scanner und
+      ein Symbolthema.
+- [ ] Kein Flatpak: SANE-Backends, USB-Zugriff und udev-Regeln sind in
+      der Sandbox nicht tragfähig. Begründung in `paketierung/README.md`.
