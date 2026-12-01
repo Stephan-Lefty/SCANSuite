@@ -15,6 +15,13 @@ override_dh_auto_install:
 		debian/scansuite/usr/share/applications/org.scansuite.SCANSuite.desktop
 	install -D -m644 scansuite/paketdaten/org.scansuite.SCANSuite.metainfo.xml \
 		debian/scansuite/usr/share/metainfo/org.scansuite.SCANSuite.metainfo.xml
+	# **Die udev-Regel kommt nach /usr/share/doc, nicht nach
+	# /lib/udev/rules.d.** Sie wird fast nie gebraucht: systemd regelt
+	# den Zugriff über 70-uaccess.rules von selbst, sobald SANE das
+	# Gerät erkennt. Eine Regel, die ungefragt Rechte vergibt, obwohl
+	# sie überflüssig ist, gehört nicht in ein Paket.
+	install -D -m644 udev/70-scansuite.rules \
+		debian/scansuite/usr/share/doc/scansuite/70-scansuite.rules
 	set -e; for pfad in scansuite/bilder/hicolor/*/apps/scansuite.png; do \
 		groesse=$$(basename $$(dirname $$(dirname $$pfad))); \
 		install -D -m644 $$pfad \

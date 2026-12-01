@@ -127,16 +127,52 @@ else
 fi
 
 # ------------------------------------------------------------------ Rechte
+#
+# **Gemessen statt vermutet.** Die naheliegende Prüfung wäre, ob der
+# Benutzer in der Gruppe lp, scanner oder plugdev ist - aber auf jedem
+# System mit systemd gibt es Zugriff ganz ohne Gruppe: systemd setzt
+# in 70-uaccess.rules eine ACL für den lokal angemeldeten Benutzer,
+# sobald SANE das Gerät erkennt. Wer nach der Gruppe fragt, warnt
+# dann vor einem Problem, das es nicht gibt.
+#
+# Gefragt wird deshalb SCANSuite selbst: Findet es einen Scanner?
 
-if ! id -nG | tr ' ' '\n' | grep -qxE 'lp|scanner|plugdev'; then
+sage ""
+if "$VENV/bin/python" -c "
+import sys
+try:
+    from scansuite.tasten.geraete import finde_scanner
+    gefunden = [s for s in finde_scanner() if s.geraet.lauschstelle]
+except Exception:
+    sys.exit(2)
+sys.exit(0 if gefunden else 1)
+" 2>/dev/null; then
+    sage "Ein Scanner wurde gefunden und ist zugänglich."
+else
+    warne "Es wurde kein zugänglicher Scanner gefunden."
     sage ""
-    warne "Sie sind in keiner der Gruppen lp, scanner oder plugdev."
-    warne "Ohne eine davon kommt SCANSuite nicht an den Scanner."
-    sage "Unter Arch und Manjaro hilft meist:"
+    sage "Das kann zweierlei heißen: Es hängt gerade keiner am USB -"
+    sage "dann ist nichts zu tun. Oder die Rechte reichen nicht."
     sage ""
-    sage "  sudo usermod -aG lp $USER"
+    sage "Nachsehen lässt sich das mit:"
     sage ""
-    sage "Danach einmal ab- und wieder anmelden."
+    sage "  scansuite --zeigen"
+    sage ""
+    sage "Reichen die Rechte nicht, hilft meist die Gruppe:"
+    sage ""
+    case "$(. /etc/os-release 2>/dev/null; echo "${ID_LIKE:-$ID}")" in
+        *debian*|*ubuntu*) sage "  sudo usermod -aG scanner $USER" ;;
+        *arch*)            sage "  sudo usermod -aG lp $USER" ;;
+        *)                 sage "  sudo usermod -aG scanner $USER"
+                           sage "  (auf Arch und Manjaro: lp statt scanner)" ;;
+    esac
+    sage ""
+    sage "Danach einmal ab- und wieder anmelden - eine neue"
+    sage "Gruppenzugehörigkeit gilt erst in einer neuen Sitzung."
+    sage ""
+    sage "Hilft auch das nicht, liegt in $QUELLE/udev eine"
+    sage "udev-Regel samt Anleitung. Sie wird selten gebraucht:"
+    sage "systemd regelt den Zugriff normalerweise von selbst."
 fi
 
 # ------------------------------------------------------------------- Schluss

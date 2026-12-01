@@ -1,0 +1,87 @@
+# SCANSuite — Zugriff auf Scanner ohne Verwalterrechte
+#
+# ===================================================================
+# DIESE DATEI BRAUCHEN DIE MEISTEN NICHT.
+# ===================================================================
+#
+# Auf jedem System mit systemd und SANE ist der Zugriff bereits
+# geregelt. systemd liefert in 70-uaccess.rules die Zeile:
+#
+#     # SCSI and USB scanners
+#     ENV{libsane_matched}=="yes", TAG+="uaccess"
+#
+# Damit bekommt der lokal angemeldete Benutzer eine ACL auf das
+# Gerät - unabhängig davon, ob die Gruppe lp, scanner oder plugdev
+# heißt. Am 01.12.2026 auf Manjaro nachgesehen: Das Gerät trug
+# user:stephan:rw-, ohne dass irgendetwas eingerichtet war.
+#
+# Prüfen Sie also zuerst, ob es überhaupt klemmt:
+#
+#     scansuite --zeigen
+#
+# Findet es Ihren Scanner, ist hier nichts zu tun.
+#
+# -------------------------------------------------------------------
+# WANN SIE DIESE DATEI DOCH BRAUCHEN
+# -------------------------------------------------------------------
+#
+# 1. Ihr System hat kein systemd (Devuan, Artix, Gentoo ohne systemd).
+#    Dort gibt es kein uaccess, und die ACL wird nie gesetzt.
+#
+# 2. SANE kennt Ihren Scanner nicht. Dann fehlt libsane_matched, und
+#    die systemd-Regel greift nicht - obwohl SCANSuite die Tasten
+#    anlernen könnte.
+#
+# 3. SCANSuite läuft ohne lokale Anmeldung, etwa als Systemdienst.
+#    uaccess hängt an der Sitzung; ohne angemeldeten Benutzer gibt es
+#    keine ACL.
+#
+# -------------------------------------------------------------------
+# EINRICHTEN
+# -------------------------------------------------------------------
+#
+#     sudo cp 70-scansuite.rules /etc/udev/rules.d/
+#     sudo udevadm control --reload-rules
+#     sudo udevadm trigger
+#
+# Danach den Scanner einmal ab- und wieder anstecken. Und prüfen Sie,
+# dass Sie in der unten gesetzten Gruppe sind:
+#
+#     sudo usermod -aG scanner $USER
+#
+# Eine neue Gruppenzugehörigkeit gilt erst nach dem Ab- und
+# Wiederanmelden.
+#
+# ===================================================================
+
+ACTION!="add|change", GOTO="scansuite_ende"
+SUBSYSTEM!="usb", GOTO="scansuite_ende"
+ENV{DEVTYPE}!="usb_device", GOTO="scansuite_ende"
+
+# Wo es uaccess gibt, soll es auch hier gelten. Das ist derselbe
+# Weg wie bei systemd, nur auch für Geräte, die SANE nicht kennt.
+ENV{libsane_matched}=="yes", TAG+="uaccess"
+
+# -------------------------------------------------------------------
+# Scanner, die hier namentlich stehen
+# -------------------------------------------------------------------
+#
+# **Nur Geräte, deren Tasten SCANSuite tatsächlich kennt.** Eine
+# Liste, die vorsorglich jeden Canon-Scanner aufnimmt, vergibt
+# Rechte für Geräte, die davon nichts haben.
+#
+# Die Gruppe: »scanner« gibt es auf Debian und Ubuntu, »lp« auf Arch
+# und Manjaro, »plugdev« auf manchen anderen. Eine Regel, die auf
+# eine nicht vorhandene Gruppe zeigt, wird von udev übergangen -
+# deshalb stehen hier beide Varianten untereinander. Die letzte
+# passende gewinnt.
+
+# Canon CanoScan LiDE 400 — am Gerät geprüft
+ATTRS{idVendor}=="04a9", ATTRS{idProduct}=="1912", MODE="0664", GROUP="scanner", TAG+="uaccess"
+ATTRS{idVendor}=="04a9", ATTRS{idProduct}=="1912", MODE="0664", GROUP="lp", TAG+="uaccess"
+
+# Canon CanoScan LiDE 300 — Profil aus dem Treiberquelltext, ungeprüft
+ATTRS{idVendor}=="04a9", ATTRS{idProduct}=="1913", MODE="0664", GROUP="scanner", TAG+="uaccess"
+ATTRS{idVendor}=="04a9", ATTRS{idProduct}=="1913", MODE="0664", GROUP="lp", TAG+="uaccess"
+
+LABEL="scansuite_ende"

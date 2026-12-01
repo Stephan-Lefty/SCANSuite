@@ -152,8 +152,24 @@ Zum **Scannen** bleibt SANE die Grundlage.
 Python-Pakete — sie liegen ohnehin auf jedem System, auf dem gescannt
 wird.
 
-Sie müssen in einer Gruppe sein, die auf den Scanner zugreifen darf;
-je nach Distribution heißt sie `lp`, `scanner` oder `plugdev`.
+### Zugriff auf den Scanner
+
+Auf Systemen mit systemd ist das meist schon geregelt: systemd setzt
+über `70-uaccess.rules` eine Zugriffsberechtigung für den angemeldeten
+Benutzer, sobald SANE das Gerät erkennt — unabhängig von Gruppen.
+`./install.sh` prüft das am Ende und sagt Bescheid.
+
+Klemmt es doch, hilft meist die Gruppe (`lp` auf Arch und Manjaro,
+`scanner` auf Debian und Ubuntu):
+
+```
+sudo usermod -aG scanner $USER
+```
+
+Danach einmal ab- und wieder anmelden. Für die seltenen Fälle, in
+denen auch das nicht reicht — Systeme ohne systemd, oder Scanner, die
+SANE nicht kennt — liegt in [udev/](udev/) eine Regel samt
+Anleitung.
 
 ## Mitarbeiten
 

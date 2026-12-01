@@ -163,6 +163,12 @@ der Gruppe <tt>lp</tt>, <tt>scanner</tt> oder <tt>plugdev</tt> sein:</p>
 <p>Danach einmal ab- und wieder anmelden — eine neue Gruppenzugehörigkeit
 gilt erst in einer neuen Sitzung.</p>
 
+<p>Meistens ist das gar nicht nötig: Auf Systemen mit systemd bekommt
+der angemeldete Benutzer automatisch Zugriff, sobald SANE den Scanner
+erkennt. Hilft die Gruppe nicht weiter, liegt bei den mitgelieferten
+Unterlagen eine udev-Regel samt Anleitung
+(<tt>/usr/share/doc/scansuite/70-scansuite.rules</tt>).</p>
+
 <h3>Eine Taste tut nichts</h3>
 <p>Läuft gerade ein Scan? Dann ist SCANSuite für etwa zehn Sekunden
 taub. Ist das Leistensymbol auf <i>Anhalten</i> gestellt? Dann hört es

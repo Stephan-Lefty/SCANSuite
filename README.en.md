@@ -146,8 +146,23 @@ endpoint. For **scanning**, SANE remains the foundation.
 `libusb` and `libsane` are called through ctypes rather than Python
 packages — they are present on any system that scans at all.
 
-You need to be in a group allowed to access the scanner; depending on
-the distribution that is `lp`, `scanner` or `plugdev`.
+### Scanner access
+
+On systems with systemd this is usually already handled: systemd grants
+the logged-in user access through `70-uaccess.rules` as soon as SANE
+recognises the device — no group membership needed. `./install.sh`
+checks this at the end and tells you.
+
+If it does not work, the group usually helps (`lp` on Arch and Manjaro,
+`scanner` on Debian and Ubuntu):
+
+```
+sudo usermod -aG scanner $USER
+```
+
+Then log out and back in. For the rare cases where even that is not
+enough — systems without systemd, or scanners SANE does not know —
+[udev/](udev/) holds a rule with instructions.
 
 ## Contributing
 

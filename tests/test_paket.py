@@ -99,6 +99,57 @@ class TestDebianpaket(unittest.TestCase):
         self.assertIn("usr/share/icons/hicolor/", _lies("debian/rules"))
 
 
+class TestUdevregel(unittest.TestCase):
+    """Die Regel liegt bei, wird aber nicht aktiv installiert.
+
+    systemd regelt den Zugriff über 70-uaccess.rules von selbst,
+    sobald SANE das Gerät erkennt — am 01.12.2026 nachgesehen. Eine
+    Regel, die ungefragt Rechte vergibt, obwohl sie überflüssig ist,
+    gehört nicht in ein Paket.
+    """
+
+    def setUp(self):
+        self.regel = _lies("udev/70-scansuite.rules")
+
+    def test_die_regel_liegt_bei(self):
+        self.assertTrue(self.regel)
+
+    def test_sie_sagt_dass_man_sie_meist_nicht_braucht(self):
+        self.assertIn("BRAUCHEN DIE MEISTEN NICHT", self.regel)
+
+    def test_sie_nennt_die_systemd_regel(self):
+        self.assertIn("70-uaccess.rules", self.regel)
+
+    def test_sie_wird_nicht_nach_lib_udev_installiert(self):
+        for datei in ("debian/rules", "paketierung/arch/PKGBUILD"):
+            with self.subTest(datei=datei):
+                inhalt = _lies(datei)
+                # Der PKGBUILD schreibt $pkgname statt scansuite.
+                self.assertRegex(
+                    inhalt, r"doc/(scansuite|\$pkgname)/70-scansuite\.rules")
+                self.assertNotIn("udev/rules.d/70-scansuite", inhalt)
+
+    def test_nur_geraete_die_wir_kennen(self):
+        """Eine Liste, die vorsorglich jeden Scanner aufnimmt, vergibt
+        Rechte für Geräte, die davon nichts haben."""
+        import re
+        from scansuite.tasten import profile
+
+        bekannt = {"%04x" % p for pr in profile.ALLE_PROFILE
+                   for p in pr.produkte}
+        # In udev heißt es ATTRS{idProduct}=="1912" - die schließende
+        # Klammer gehört ins Muster. Ohne das assertTrue darunter wäre
+        # dieser Test bei einem falschen Muster grün geblieben: Eine
+        # leere Menge ist in jeder Menge enthalten.
+        in_regel = set(re.findall(r'idProduct\}=="([0-9a-f]{4})"',
+                                  self.regel))
+        self.assertTrue(in_regel, "Das Muster findet keine Geräte - "
+                                  "dann prüft dieser Test nichts.")
+        self.assertTrue(in_regel <= bekannt,
+                        "unbekannte Geräte in der Regel: %s"
+                        % (in_regel - bekannt))
+
+
 class TestAppStream(unittest.TestCase):
 
     def setUp(self):
