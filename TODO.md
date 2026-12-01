@@ -68,9 +68,11 @@ Stand: 02.12.2026
 - [ ] **Hochladen an einer echten Nextcloud erproben.** Geprüft ist bisher
       nur gegen nachgestellte Serverantworten; am eigenen Konto lassen sich
       »voller Speicher« und »Server weg« nicht herbeiführen.
-- [ ] `keyring` ist auf dem Arbeitsrechner nicht installiert. Der
-      WebDAV-Weg war damit noch nie offen; der Nachrüst-Knopf ist gebaut,
-      aber nicht gedrückt worden.
+- [x] `python-keyring` ist installiert (02.12.2026). SCANSuite findet
+      KWallet über das DBus-Backend; Schreiben, Lesen und Löschen in einer
+      Wegwerf-Umgebung nachgewiesen. Der WebDAV-Weg ist jetzt offen.
+- [ ] Der **Nachrüst-Knopf für den Schlüsselbund** ist gebaut, aber nie
+      gedrückt worden — installiert wurde von Hand über pacman.
 
 ## Noch offen
 

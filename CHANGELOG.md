@@ -38,7 +38,10 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   KWallet, GNOME seine Passwortverwaltung — was fehlt, ist die
   Anbindung daran. Wer das verwechselt, sucht an der falschen Stelle.
   Steht die Anbindung, nennt SCANSuite jetzt den Schlüsselbund beim
-  Namen: *Das Passwort wird abgelegt in: SecretService Keyring*.
+  Namen — und zwar so, wie der Anwender ihn kennt: *Das Passwort wird
+  abgelegt in: KWallet (die Passwortverwaltung von KDE)*. Was `keyring`
+  meldet, heißt »kwallet DBusKeyring« und beantwortet keine Frage, die
+  jemand hat.
 - **Ein installiertes `keyring` ohne brauchbares Backend galt als
   benutzbar.** Es fällt dann auf `fail.Keyring` zurück und wirft bei
   jedem Speichern — bemerkt hätte man das erst, wenn alles eingetippt

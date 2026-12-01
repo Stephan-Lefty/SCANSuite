@@ -487,6 +487,30 @@ def schluesselbund_da():
     return schluesselbund_name() != ""
 
 
+#: Wie die Schlüsselbunde heißen, die ein Anwender kennt. Links steht,
+#: was `keyring` meldet — »kwallet DBusKeyring« oder »SecretService
+#: Keyring« sagt niemandem etwas, der nur wissen will, wo sein
+#: Passwort landet.
+SCHLUESSELBUNDNAMEN = (
+    ("kwallet", "KWallet (die Passwortverwaltung von KDE)"),
+    ("secretservice", "Die Passwortverwaltung Ihres Schreibtischs"),
+    ("libsecret", "Die Passwortverwaltung Ihres Schreibtischs"),
+    ("macos", "Der Schlüsselbund von macOS"),
+    ("windows", "Die Anmeldeinformationsverwaltung von Windows"),
+)
+
+
+def _verstaendlich(roh):
+    """Aus dem Namen des Backends einen Namen für Menschen machen."""
+    vergleich = roh.lower().replace(" ", "").replace("_", "")
+    for kennzeichen, name in SCHLUESSELBUNDNAMEN:
+        if kennzeichen in vergleich:
+            return name
+    # Unbekannt: lieber den technischen Namen zeigen als gar keinen.
+    # Er ist wenigstens die Spur, mit der sich suchen lässt.
+    return roh
+
+
 def schluesselbund_name():
     """Welcher Schlüsselbund benutzt wird — oder "" wenn keiner.
 
@@ -511,7 +535,8 @@ def schluesselbund_name():
             if not kette:
                 return ""
             gefunden = kette[0]
-        return getattr(gefunden, "name", None) or type(gefunden).__name__
+        roh = getattr(gefunden, "name", None) or type(gefunden).__name__
+        return _verstaendlich(roh)
     except Exception as fehler:
         logger.warning("Der Schlüsselbund ließ sich nicht ermitteln: %s",
                        fehler)

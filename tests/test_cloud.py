@@ -524,9 +524,31 @@ class TestSchluesselbund(unittest.TestCase):
 
         flicken, _ = self._mit_backend(Echt())
         with flicken:
-            self.assertEqual(cloud.schluesselbund_name(),
-                             "SecretService Keyring")
+            self.assertIn("Passwortverwaltung", cloud.schluesselbund_name())
             self.assertTrue(cloud.schluesselbund_da())
+
+    def test_kwallet_heisst_kwallet(self):
+        """»kwallet DBusKeyring« sagt niemandem etwas, der nur wissen
+        will, wo sein Passwort landet. Auf Stephans Manjaro/KDE ist
+        das am 02.12.2026 genau der gemeldete Name."""
+        class Kwallet:
+            name = "kwallet DBusKeyring"
+
+        flicken, _ = self._mit_backend(Kwallet())
+        with flicken:
+            self.assertEqual(cloud.schluesselbund_name(),
+                             "KWallet (die Passwortverwaltung von KDE)")
+
+    def test_unbekanntes_backend_behaelt_seinen_namen(self):
+        """Lieber der technische Name als gar keiner — er ist die
+        Spur, mit der sich suchen lässt."""
+        class Exotisch:
+            name = "irgendwas Exotisches"
+
+        flicken, _ = self._mit_backend(Exotisch())
+        with flicken:
+            self.assertEqual(cloud.schluesselbund_name(),
+                             "irgendwas Exotisches")
 
     def test_eine_kette_nennt_ihr_erstes_glied(self):
         """»chainer ChainerBackend« beantwortet keine Frage, die
@@ -541,8 +563,7 @@ class TestSchluesselbund(unittest.TestCase):
 
         flicken, _ = self._mit_backend(Kette())
         with flicken:
-            self.assertEqual(cloud.schluesselbund_name(),
-                             "SecretService Keyring")
+            self.assertIn("Passwortverwaltung", cloud.schluesselbund_name())
 
     def test_eine_leere_kette_ist_kein_schluesselbund(self):
         class LeereKette:
