@@ -163,8 +163,14 @@ def main(argv=None):
     # vierte vergeblich zu scannen versuchte.
     wache = Einmalwache()
     if wache.schon_da():
-        print("SCANSuite läuft bereits. Das vorhandene Fenster wird "
-              "nach vorn geholt.")
+        # **Kein Fehler, und das gehört dazugesagt.** Wird SCANSuite
+        # von udev gestartet, während schon eine Instanz läuft, endet
+        # dieser Start sofort - im systemd-Status steht dann
+        # »inactive (dead)«, was nach einem Fehlschlag aussieht.
+        print("SCANSuite läuft bereits — das vorhandene Fenster wird "
+              "nach vorn geholt.\n"
+              "Dieser Start wird nicht gebraucht und endet hier. "
+              "Das ist kein Fehler.")
         return 0
     wache.bewachen()
     anwendung.setApplicationDisplayName("SCANSuite")
