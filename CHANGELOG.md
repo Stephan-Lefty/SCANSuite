@@ -6,6 +6,39 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Die Texterkennung lief nie.** `ocrmypdf` wurde im Suchpfad gesucht
+  statt in der eigenen Umgebung, wohin SCANSuite es selbst holt. Das
+  Scheitern blieb dabei unsichtbar: Die Meldung lautete »1 Seite
+  gespeichert«, obwohl keine Textebene entstand. Sie sagt jetzt
+  »(durchsuchbar)« oder nennt das Scheitern.
+- **Speicherleck:** Gescannte Seiten wurden nie freigegeben — rund
+  34 MB je Durchgang. Pillow gibt den Puffer eines Bildes erst beim
+  Schließen frei.
+- SCANSuite ließ sich **mehrfach starten**. Die überzähligen Instanzen
+  waren unsichtbar und hielten den Scanner belegt.
+- Der Assistent ging **zu schmal auf**; bei 16 pt war das Fenster
+  schmaler als sein Inhalt.
+- Der Testscan im Assistenten gab den Scanner nicht frei.
+- Im Dienstbetrieb stand **nichts im Protokoll**.
+
+### Neu
+
+- **Start, sobald der Scanner angesteckt wird** —
+  `./install.sh --nur-mit-scanner`. Ein Tastendruck kann SCANSuite
+  nicht starten: Wer nicht läuft, lauscht nicht.
+- Hilfe im Programm mit **F1**, sieben Kapitel
+- Die Texterkennung lässt sich **wieder entfernen** — nur das, was
+  SCANSuite selbst geholt hat; Systempakete bleiben unangetastet
+- udev-Regel und systemd-Unit liegen bei
+- Die Tasten sind nummeriert, in der Reihenfolge am Gerät
+
+### Belegt
+
+Alle fünf Tasten der LiDE 400 am Gerät: Bilddatei, mehrseitiges PDF,
+Texterkennung, Kopie an einen Netzwerkdrucker, Anhang an Thunderbird.
+
 ## [0.1.0] – 2026-12-01
 
 Erste Fassung. An einem Tag entstanden, an einem Gerät belegt.

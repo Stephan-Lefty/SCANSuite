@@ -1216,3 +1216,28 @@ ist, hat nichts in der Hand.
 
 Jede Meldung geht jetzt zusätzlich ins Protokoll, auf INFO. Das ist
 eine Zeile je Tastendruck, kein Rauschen.
+
+## 2026-12-01, 15:06 — SEND, und damit alles belegt
+
+```
+Scan-20261201-150611.pdf   1 Seite, Textebene: 145 Wörter
+Thunderbird: offen
+```
+
+Damit ist jede Aktion am Gerät nachgewiesen:
+
+| Taste | Aktion | belegt |
+|---|---|---|
+| PDF | Seite sammeln | 10:27 |
+| PDF-Abschluss | PDF schreiben | 10:27 |
+| AUTO SCAN | Bilddatei ablegen | 10:22 |
+| COPY | Kopie an den Drucker | 15:04 |
+| SEND | Anhang an Thunderbird | 15:06 |
+
+Dazu die Texterkennung (14:40, 144 Wörter) und der Start durch
+Anstecken (14:53).
+
+**Offen bleibt allein das Anlernen an einem fremden Scanner.** Am
+eigenen Gerät greift es nicht, weil das Profil bekannt ist; das
+Verfahren selbst ist gegen Messdaten belegt (es findet bei
+LiDE-400-Mustern dasselbe Byte wie der Treiberquelltext).

@@ -4,7 +4,7 @@ Scansuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung und
 optionaler Texterkennung.
 
-Stand: 01.12.2026, 15:10 Uhr
+Stand: 01.12.2026, 15:15 Uhr
 
 ---
 
@@ -51,7 +51,7 @@ Stand: 01.12.2026, 15:10 Uhr
 - [ ] **Anlernen an einem fremden Scanner erproben.** Am eigenen Gerät
       greift es nicht, weil das Profil bekannt ist.
 - [x] Kopie an den Drucker: am Brother HL-L2350DW im WLAN belegt
-- [ ] Anhang an Thunderbird ist nie ausgelöst worden
+- [x] Anhang an Thunderbird: belegt, mit Textebene im PDF
 - [ ] Hilfe im Programm (nicht nur README)
 
 ## Noch offen
