@@ -114,17 +114,50 @@ sage "Startmenü-Eintrag, Symbole und AppStream-Daten sind abgelegt."
 
 # ---------------------------------------------------------------- Autostart
 
-if [ "${1:-}" = "--mit-autostart" ]; then
+case "${1:-}" in
+--mit-autostart)
     mkdir -p "$AUTOSTART"
     install -m644 "$DATEN/paketdaten/scansuite-autostart.desktop" \
         "$AUTOSTART/scansuite.desktop"
-    sage "Autostart eingerichtet — SCANSuite startet künftig mit der Anmeldung."
-else
+    sage "Autostart eingerichtet — SCANSuite startet mit der Anmeldung."
+    ;;
+
+--nur-mit-scanner)
+    # **Der sparsamere Weg: SCANSuite läuft nur, solange ein Scanner
+    # angesteckt ist.** udev meldet das Gerät an systemd, systemd
+    # startet den Dienst; beim Abziehen endet er wieder.
+    #
+    # Ein Tastendruck kann SCANSuite nicht starten - wer nicht läuft,
+    # hört auch nichts. Das Anstecken ist der früheste Zeitpunkt.
+    SYSTEMDZIEL="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+    mkdir -p "$SYSTEMDZIEL"
+    install -m644 "$QUELLE/systemd/scansuite.service" \
+        "$SYSTEMDZIEL/scansuite.service"
+    systemctl --user daemon-reload 2>/dev/null || true
+    sage "Dienst abgelegt in $SYSTEMDZIEL"
     sage ""
-    sage "Autostart ist *nicht* eingerichtet. Wer das möchte:"
+    sage "Jetzt fehlt noch die udev-Regel — die braucht Verwalterrechte:"
     sage ""
-    sage "  ./install.sh --mit-autostart"
-fi
+    sage "  sudo install -m644 $QUELLE/udev/70-scansuite.rules /etc/udev/rules.d/"
+    sage "  sudo udevadm control --reload-rules"
+    sage "  sudo udevadm trigger"
+    sage ""
+    sage "Danach den Scanner einmal ab- und wieder anstecken."
+    sage "Prüfen lässt sich das mit:"
+    sage ""
+    sage "  systemctl --user status scansuite.service"
+    ;;
+
+*)
+    sage ""
+    sage "SCANSuite startet derzeit nur, wenn Sie es selbst aufrufen."
+    sage "Zwei Wege, das zu ändern:"
+    sage ""
+    sage "  ./install.sh --mit-autostart     bei jeder Anmeldung"
+    sage "  ./install.sh --nur-mit-scanner   nur solange ein Scanner"
+    sage "                                   angesteckt ist"
+    ;;
+esac
 
 # ------------------------------------------------------------------ Rechte
 #

@@ -1,0 +1,44 @@
+# SCANSuite als Nutzerdienst — läuft nur, wenn ein Scanner da ist.
+#
+# Eingerichtet wird das mit:
+#
+#     ./install.sh --nur-mit-scanner
+#
+# Danach startet SCANSuite, sobald der Scanner angesteckt wird, und
+# endet, wenn er abgezogen wird. Dazwischen läuft nichts.
+#
+# **Was nicht geht: ein Tastendruck, der SCANSuite startet.** Um den
+# Druck zu bemerken, muss jemand am USB-Endpunkt lauschen — und wer
+# nicht läuft, lauscht nicht. Daran führt kein Weg vorbei; das
+# Anstecken ist der früheste Zeitpunkt, an dem sich etwas auslösen
+# lässt.
+
+[Unit]
+Description=SCANSuite — hört auf die Tasten des Scanners
+Documentation=https://github.com/Stephan-Lefty/SCANSuite
+
+# Ohne grafische Sitzung gibt es kein Tray und keine Meldungen.
+After=graphical-session.target
+PartOf=graphical-session.target
+
+# Nicht endlos neu starten. Wer den Scanner abzieht, soll nicht alle
+# paar Sekunden einen neuen Versuch auslösen.
+# **Diese beiden gehören in [Unit], nicht in [Service]** — dort
+# werden sie stillschweigend übergangen, und das Limit gälte nie.
+# `systemd-analyze verify` hat es gemeldet.
+StartLimitBurst=3
+StartLimitIntervalSec=120
+
+[Service]
+Type=simple
+# Ohne Fenster starten: Der Dienst soll lauschen, nicht sich zeigen.
+ExecStart=%h/.local/bin/scansuite-fenster --versteckt
+Restart=on-failure
+RestartSec=10
+
+# Kein [Install]-Abschnitt und kein `systemctl enable`.
+#
+# Die Unit wird nicht dauerhaft aktiviert, sondern von udev gestartet,
+# sobald das Gerät erscheint (SYSTEMD_USER_WANTS in der udev-Regel).
+# Ein `enable` würde sie bei jeder Anmeldung starten — also genau das,
+# was hier vermieden werden soll.

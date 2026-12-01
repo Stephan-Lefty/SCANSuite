@@ -196,3 +196,47 @@ class TestDesktopdatei(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSystemddienst(unittest.TestCase):
+    """SCANSuite soll nur laufen, wenn ein Scanner da ist."""
+
+    def setUp(self):
+        self.unit = _lies("systemd/scansuite.service")
+        self.regel = _lies("udev/70-scansuite.rules")
+
+    def test_die_unit_liegt_bei(self):
+        self.assertTrue(self.unit)
+
+    def test_kein_install_abschnitt(self):
+        """Mit [Install] ließe sie sich dauerhaft aktivieren — und
+        liefe dann bei jeder Anmeldung, also genau das, was dieser
+        Weg vermeiden soll."""
+        self.assertNotIn("[Install]", self.unit)
+
+    def test_startgrenzen_stehen_in_unit_nicht_in_service(self):
+        """In [Service] werden sie stillschweigend übergangen, und das
+        Limit gälte nie. `systemd-analyze verify` hat das gemeldet."""
+        unit_teil = self.unit.split("[Service]")[0]
+        for schluessel in ("StartLimitBurst", "StartLimitIntervalSec"):
+            with self.subTest(schluessel=schluessel):
+                self.assertIn(schluessel, unit_teil)
+
+    def test_startet_ohne_fenster(self):
+        """Der Dienst soll lauschen, nicht sich zeigen."""
+        self.assertIn("--versteckt", self.unit)
+
+    def test_die_udev_regel_startet_die_unit(self):
+        self.assertIn('SYSTEMD_USER_WANTS}+="scansuite.service"',
+                      self.regel)
+
+    def test_sie_sagt_dass_ein_tastendruck_nicht_starten_kann(self):
+        """Die naheliegende Erwartung, und sie ist falsch: Wer nicht
+        läuft, hört auch nichts."""
+        for text in (self.unit, self.regel):
+            self.assertIn("Tastendruck", text)
+
+    def test_install_sh_kennt_beide_wege(self):
+        skript = _lies("install.sh")
+        self.assertIn("--mit-autostart", skript)
+        self.assertIn("--nur-mit-scanner", skript)

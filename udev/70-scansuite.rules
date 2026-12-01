@@ -76,6 +76,21 @@ ENV{libsane_matched}=="yes", TAG+="uaccess"
 # deshalb stehen hier beide Varianten untereinander. Die letzte
 # passende gewinnt.
 
+# -------------------------------------------------------------------
+# Starten, sobald der Scanner angesteckt wird
+# -------------------------------------------------------------------
+#
+# SCANSuite läuft dann nur, solange ein Scanner angesteckt ist -
+# nicht bei jeder Anmeldung. Eingerichtet mit:
+#
+#     ./install.sh --nur-mit-scanner
+#
+# **Einen Tastendruck kann das nicht abfangen**: Wer nicht läuft,
+# hört auch nichts. Das Anstecken ist der früheste Zeitpunkt, an dem
+# sich etwas auslösen lässt.
+
+ENV{libsane_matched}=="yes", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="scansuite.service"
+
 # Canon CanoScan LiDE 400 — am Gerät geprüft
 ATTRS{idVendor}=="04a9", ATTRS{idProduct}=="1912", MODE="0664", GROUP="scanner", TAG+="uaccess"
 ATTRS{idVendor}=="04a9", ATTRS{idProduct}=="1912", MODE="0664", GROUP="lp", TAG+="uaccess"
