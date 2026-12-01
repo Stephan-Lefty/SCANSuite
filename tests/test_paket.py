@@ -204,6 +204,18 @@ class TestSystemddienst(unittest.TestCase):
     def setUp(self):
         self.unit = _lies("systemd/scansuite.service")
         self.regel = _lies("udev/70-scansuite.rules")
+        # **Eingelesen, nicht im Text gesucht.** Der erste Entwurf
+        # suchte »[Install]« im Dateitext und fand es im Kommentar,
+        # der erklärt, warum es keinen gibt. Ein Wächtertest, der auf
+        # einen Wortlaut zeigt, hält den Wortlaut fest und nicht
+        # seinen Sinn.
+        import configparser
+        # interpolation=None: systemd kennt %h für das
+        # Benutzerverzeichnis, configparser hielte das für seine
+        # eigene Platzhaltersyntax und bricht ab.
+        self.cfg = configparser.ConfigParser(strict=False,
+                                             interpolation=None)
+        self.cfg.read_string(self.unit)
 
     def test_die_unit_liegt_bei(self):
         self.assertTrue(self.unit)
@@ -212,19 +224,22 @@ class TestSystemddienst(unittest.TestCase):
         """Mit [Install] ließe sie sich dauerhaft aktivieren — und
         liefe dann bei jeder Anmeldung, also genau das, was dieser
         Weg vermeiden soll."""
-        self.assertNotIn("[Install]", self.unit)
+        self.assertNotIn("Install", self.cfg.sections())
 
     def test_startgrenzen_stehen_in_unit_nicht_in_service(self):
         """In [Service] werden sie stillschweigend übergangen, und das
         Limit gälte nie. `systemd-analyze verify` hat das gemeldet."""
-        unit_teil = self.unit.split("[Service]")[0]
         for schluessel in ("StartLimitBurst", "StartLimitIntervalSec"):
             with self.subTest(schluessel=schluessel):
-                self.assertIn(schluessel, unit_teil)
+                self.assertTrue(self.cfg.has_option("Unit", schluessel))
+                self.assertFalse(
+                    self.cfg.has_option("Service", schluessel),
+                    "%s steht in [Service] und wirkt dort nicht"
+                    % schluessel)
 
     def test_startet_ohne_fenster(self):
         """Der Dienst soll lauschen, nicht sich zeigen."""
-        self.assertIn("--versteckt", self.unit)
+        self.assertIn("--versteckt", self.cfg.get("Service", "ExecStart"))
 
     def test_die_udev_regel_startet_die_unit(self):
         self.assertIn('SYSTEMD_USER_WANTS}+="scansuite.service"',
