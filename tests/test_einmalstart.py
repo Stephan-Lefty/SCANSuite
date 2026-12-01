@@ -103,5 +103,56 @@ class TestEinmalwache(unittest.TestCase):
         self.assertIn(getpass.getuser(), Einmalwache().name)
 
 
+
+
+@unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
+class TestStillerStart(unittest.TestCase):
+    """Ein Start durch den Dienst soll kein Fenster aufpoppen lassen.
+
+    Am 01.12.2026 aufgefallen: Der Scanner wurde angesteckt, udev
+    startete den Dienst — und das Fenster der laufenden Instanz sprang
+    nach vorn. Wer SCANSuite selbst aufruft, will es sehen; wer nur
+    ein Kabel einsteckt, nicht.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(["test"])
+
+    def setUp(self):
+        self.wachen = []
+
+    def tearDown(self):
+        for wache in self.wachen:
+            wache.schliessen()
+
+    def _paar(self, name):
+        erste = Einmalwache()
+        erste.name = name
+        self.wachen.append(erste)
+        erste.schon_da()
+        erste.bewachen()
+
+        zweite = Einmalwache()
+        zweite.name = name
+        self.wachen.append(zweite)
+        return erste, zweite
+
+    def _gerufen(self, zeigen):
+        erste, zweite = self._paar("scansuite-test-still-%s" % zeigen)
+        gerufen = []
+        erste.wieder_gerufen.connect(lambda: gerufen.append(True))
+        self.assertTrue(zweite.schon_da(zeigen=zeigen))
+        QTimer.singleShot(400, self.app.quit)
+        self.app.exec()
+        return bool(gerufen)
+
+    def test_start_von_hand_holt_das_fenster_nach_vorn(self):
+        self.assertTrue(self._gerufen(zeigen=True))
+
+    def test_stiller_start_laesst_das_fenster_in_ruhe(self):
+        self.assertFalse(self._gerufen(zeigen=False))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -162,7 +162,10 @@ def main(argv=None):
     # liefen vier, und die erste hielt das USB-Interface, während die
     # vierte vergeblich zu scannen versuchte.
     wache = Einmalwache()
-    if wache.schon_da():
+    # Ein versteckter Start kommt vom Dienst oder vom Autostart. Dann
+    # soll kein Fenster aufgehen - weder ein neues noch das der
+    # laufenden Instanz.
+    if wache.schon_da(zeigen=not args.versteckt):
         # **Kein Fehler, und das gehört dazugesagt.** Wird SCANSuite
         # von udev gestartet, während schon eine Instanz läuft, endet
         # dieser Start sofort - im systemd-Status steht dann

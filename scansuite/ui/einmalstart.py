@@ -51,20 +51,27 @@ class Einmalwache(QObject):
         self.server = None
         self.name = _steckdosenname()
 
-    def schon_da(self):
+    def schon_da(self, zeigen=True):
         """Läuft bereits eine Instanz? Dann wird sie benachrichtigt.
 
         Gibt True zurück, wenn dieser Start sich beenden soll.
+
+        `zeigen=False` meldet sich nur an, ohne das Fenster der
+        laufenden Instanz nach vorn zu holen. **Das ist der
+        Unterschied zwischen einem Start von Hand und einem durch
+        den Dienst:** Wer SCANSuite selbst aufruft, will es sehen.
+        Wer nur den Scanner ansteckt, will kein Fenster, das ihm über
+        die Arbeit springt — am 01.12.2026 genau so aufgefallen.
         """
         steckdose = QLocalSocket()
         steckdose.connectToServer(self.name)
         if steckdose.waitForConnected(WARTEZEIT_MS):
-            # Die laufende Instanz soll ihr Fenster zeigen.
-            steckdose.write(b"zeigen")
+            steckdose.write(b"zeigen" if zeigen else b"still")
             steckdose.waitForBytesWritten(WARTEZEIT_MS)
             steckdose.disconnectFromServer()
-            logger.info("SCANSuite läuft bereits — das vorhandene "
-                        "Fenster wird nach vorn geholt.")
+            logger.info("SCANSuite läuft bereits%s",
+                        " — das vorhandene Fenster wird nach vorn geholt"
+                        if zeigen else "")
             return True
 
         # **Eine verwaiste Steckdose aufräumen.** Stürzt SCANSuite ab,
@@ -91,8 +98,13 @@ class Einmalwache(QObject):
         verbindung = self.server.nextPendingConnection()
         if verbindung is None:
             return
+        # Kurz auf die Nachricht warten: »zeigen« oder »still«.
+        gewuenscht = b""
+        if verbindung.waitForReadyRead(WARTEZEIT_MS):
+            gewuenscht = bytes(verbindung.readAll())
         verbindung.disconnectFromServer()
-        self.wieder_gerufen.emit()
+        if gewuenscht != b"still":
+            self.wieder_gerufen.emit()
 
     def schliessen(self):
         if self.server is not None:
