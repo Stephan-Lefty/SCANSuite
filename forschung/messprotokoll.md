@@ -917,3 +917,42 @@ Anwendern auf einem Rechner.
 Änderung die Lage nicht ändert, ist die nächste Handlung eine Messung
 und keine weitere Änderung. Beide Male hat die Messung in drei Minuten
 geklärt, was eine Vermutung nicht geschafft hätte.
+
+## 2026-12-01, 13:50 — Der Assistent läuft durch
+
+Stephan: »Testscan hat funktioniert«.
+
+Damit ist die geführte Einrichtung vom ersten bis zum letzten Schritt
+am Gerät belegt: Voraussetzungen prüfen, Scanner finden, Tasten
+bestätigen, zuordnen, Ablage, Auflösung, Testscan — einschließlich der
+Freigabe des USB-Interfaces vor dem Scan und der Rücknahme danach.
+
+Dazu gelaufen: das Nachrüsten per Klick (ocrmypdf aus PyPI in die
+eigene venv, ohne Verwalterrechte) und der Einmalstart.
+
+### Was an einem Tag von außen gefunden wurde
+
+Fünf Befunde, und **keiner kam aus einem Test**:
+
+1. »habe Auto Scan gedrückt – passiert nix« → der Dienst arbeitete,
+   sagte es nur niemandem. Daraus `melden.py`.
+2. »erste Fenster zu klein!« → bei 16 pt war das Fenster schmaler als
+   sein Inhalt.
+3. »Ziel nicht gefunden: ocrmypdf« → der Paketname war geraten; es
+   gibt das Paket in Arch nicht.
+4. »Hier muss noch rein, dass das die Tasten von links nach rechts
+   sind« → die Reihenfolge war nirgends zugesichert.
+5. Der gescheiterte Testscan → vier Instanzen, die erste hielt das
+   Gerät.
+
+*Eine Frage von außen trifft die Stelle, an der man selbst nicht mehr
+hinsieht* — in MailBurg am 27.11. notiert, hier an einem einzigen Tag
+fünfmal bestätigt.
+
+### Weiterhin nicht belegt
+
+- Texterkennung im Einsatz: ocrmypdf ist installiert, aber noch nie
+  über eine Taste gelaufen.
+- Kopie an den Drucker und Anhang an Thunderbird.
+- Anlernen an einem fremden Scanner. Am eigenen Gerät greift es nicht,
+  weil das Profil bekannt ist.

@@ -4,7 +4,7 @@ Scansuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung und
 optionaler Texterkennung.
 
-Stand: 01.12.2026, 11:30 Uhr
+Stand: 01.12.2026, 13:50 Uhr
 
 ---
 
@@ -41,17 +41,17 @@ Stand: 01.12.2026, 11:30 Uhr
 - [x] README zweisprachig, CHANGELOG, LICENSE
 - [x] Angelernte Profile überleben den Neustart (`~/.config/scansuite/profile.json`)
       und haben Vorrang vor den mitgelieferten
-- [x] 190 Tests, laufen ohne Scanner
+- [x] Geführte Einrichtung am Gerät durchlaufen, Testscan inbegriffen
+- [x] Nachrüsten per Klick gelaufen — ocrmypdf aus PyPI, ohne sudo
+- [x] Einmalstart: SCANSuite lässt sich nicht mehr mehrfach starten
+- [x] 202 Tests, laufen ohne Scanner
 
 ## Als Nächstes
 
-- [ ] **Der Assistent ist nie von Anfang bis Ende durchlaufen worden.** Die
-      Seiten bauen sich auf, das Anlernen und der Testscan sind nur in Tests
-      geprüft. Das gehört am Gerät nachgeholt.
 - [ ] **Anlernen an einem fremden Scanner erproben.** Am eigenen Gerät
       greift es nicht, weil das Profil bekannt ist.
 - [ ] Kopie an den Drucker und Anhang an Thunderbird sind nie ausgelöst worden
-- [ ] Texterkennung ist gebaut und ungetestet — ocrmypdf fehlt hier
+- [ ] Texterkennung ist installiert, aber nie über eine Taste gelaufen
 - [ ] Hilfe im Programm (nicht nur README)
 
 ## Noch offen
