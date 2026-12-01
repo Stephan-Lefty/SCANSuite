@@ -646,6 +646,49 @@ def passwort_vergessen(server, benutzer):
         return False
 
 
+def kurzform(ort):
+    """Der Ordner, in dem die Datei gelandet ist — kurz und lesbar.
+
+    **Eine WebDAV-Adresse ist 120 Zeichen lang.** In einer Meldung
+    drängt sie alles andere weg: Am 02.12.2026 zeigte die Kopfzeile
+    die volle Adresse, und der Gerätename daneben war nur noch ein
+    Rest. Die vollständige Adresse steht im Protokoll.
+
+    **Nur der Ordner, nicht die Datei.** Ihr Name steht in derselben
+    Meldung schon davor; zweimal gelesen wird er nicht besser.
+    """
+    ort = str(ort or "")
+    if not ort:
+        return ""
+
+    vorsatz = ""
+    if "://" in ort:
+        pfad = urllib.parse.urlparse(ort).path
+        # Alles bis einschließlich des Benutzernamens ist Technik.
+        marke = "/remote.php/dav/files/"
+        if marke in pfad:
+            rest = pfad.split(marke, 1)[1]
+            ort = rest.split("/", 1)[1] if "/" in rest else ""
+        else:
+            ort = pfad.lstrip("/")
+        ort = urllib.parse.unquote(ort)
+    elif ":" in ort.split("/", 1)[0]:
+        # Ein rclone-Ziel: »fern:Scans/S.pdf«. Der Teil vor dem
+        # Doppelpunkt ist der Name des Ziels und gehört dazu.
+        vorsatz, ort = ort.split(":", 1)
+        vorsatz += ":"
+
+    teile = [t for t in ort.replace("\\", "/").split("/") if t]
+    # Das letzte Stück ist der Dateiname.
+    ordner = teile[:-1]
+    if not ordner:
+        return vorsatz + "Hauptordner" if not vorsatz else vorsatz
+    if len(ordner) > 3:
+        # Nicht den ganzen Pfad: Die letzten Stufen sagen genug.
+        return vorsatz + ".../" + "/".join(ordner[-3:])
+    return vorsatz + "/".join(ordner)
+
+
 def lade_hoch(quelle, art, ziel):
     """Eine Datei in die Cloud legen.
 

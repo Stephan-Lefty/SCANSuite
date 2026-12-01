@@ -94,18 +94,22 @@ class TestRueckmeldung(unittest.TestCase):
         self.fuehrung._auf_meldung("SEND: fertig", True)
         self.assertEqual(self.blase.meldungen[0][0], "SEND: fertig")
 
-    # ------------------------------------------------------ Kein Doppel
+    # --------------------------------------------------- Auch bei Fokus
 
-    def test_vor_dem_offenen_fenster_keine_blase(self):
-        """Wer die Statusleiste vor sich hat, braucht keine Blase
-        daneben."""
+    def test_auch_bei_offenem_fenster_kommt_eine_blase(self):
+        """**Der zweite Anlauf am 02.12.2026.** Hier stand erst das
+        Gegenteil: keine Blase, wenn das Fenster vorn ist. Stephan
+        drückte SEND, das Fenster stand zufällig im Vordergrund — und
+        wieder kam nichts auf den Bildschirm.
+
+        Wer eine Taste **am Gerät** drückt, schaut auf das Papier.
+        Ob das Fenster vorn ist, sagt nichts darüber, ob jemand
+        hinsieht."""
         self.fuehrung.fenster.show()
         self.fuehrung.fenster.activateWindow()
         self.app.processEvents()
-        if not self.fuehrung.fenster.isActiveWindow():
-            self.skipTest("Die Fensterverwaltung gibt den Fokus nicht her")
         self.fuehrung._auf_meldung("SEND: fertig", True)
-        self.assertEqual(self.blase.meldungen, [])
+        self.assertEqual(len(self.blase.meldungen), 1)
 
     # ------------------------------------------------- Die anderen Orte
 

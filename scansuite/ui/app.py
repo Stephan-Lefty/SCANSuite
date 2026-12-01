@@ -153,10 +153,17 @@ class Anwendung(QObject):
         self.fenster.zustand.setText(text)
         self.fenster.zustand.setStyleSheet(farben.stil(gut))
 
-        # Nicht doppelt: Wer das Fenster vor sich hat, liest die
-        # Statusleiste und braucht keine Blase daneben.
-        if self.fenster.isVisible() and self.fenster.isActiveWindow():
-            return
+        # **Immer, auch bei offenem Fenster.** Hier stand eine
+        # Bedingung — keine Blase, wenn das Fenster vorn ist —, und
+        # sie war der nächste Fehlschlag: Stephan drückte am
+        # 02.12.2026 SEND, das Fenster stand zufällig im Vordergrund,
+        # und wieder kam nichts auf den Bildschirm.
+        #
+        # Der Denkfehler: Wer eine Taste **am Gerät** drückt, schaut
+        # auf das Papier und nicht auf eine Statusleiste. Ob das
+        # Fenster gerade vorn ist, sagt nichts darüber, ob jemand
+        # hinsieht. Eine Blase zu viel ist harmlos; eine fehlende
+        # Rückmeldung hat uns heute zweimal aufgehalten.
         kurz = text
         if len(kurz) > self.MELDUNGSLAENGE:
             kurz = kurz[:self.MELDUNGSLAENGE - 1].rstrip() + "…"

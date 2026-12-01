@@ -644,3 +644,67 @@ class TestSchluesselbund(unittest.TestCase):
         flicken, _ = self._mit_backend(Kaputt())
         with flicken:
             self.assertEqual(cloud.schluesselbund_name(), "")
+
+
+class TestKurzform(unittest.TestCase):
+    """Eine WebDAV-Adresse passt in keine Meldung.
+
+    **Am 02.12.2026 im Betrieb gesehen:** Die Kopfzeile zeigte die
+    volle Adresse, und der Gerätename daneben war an den Rand
+    gedrängt. Die vollständige Adresse steht im Protokoll.
+    """
+
+    def test_nextcloud_adresse_wird_zum_ordnerpfad(self):
+        self.assertEqual(
+            cloud.kurzform("https://x.example/remote.php/dav/files/"
+                           "benutzer/Documents/Scans/Scan-1.pdf"),
+            "Documents/Scans")
+
+    def test_der_dateiname_steht_nicht_zweimal_da(self):
+        """Er steht in derselben Meldung schon davor."""
+        self.assertNotIn(
+            "Scan-1.pdf",
+            cloud.kurzform("https://x.example/remote.php/dav/files/"
+                           "b/Scans/Scan-1.pdf"))
+
+    def test_im_hauptordner_heisst_es_hauptordner(self):
+        """»« wäre eine leere Klammer in der Meldung."""
+        self.assertEqual(
+            cloud.kurzform("https://x.example/remote.php/dav/files/"
+                           "benutzer/Scan-1.pdf"),
+            "Hauptordner")
+
+    def test_der_benutzername_faellt_weg(self):
+        """Er steht schon in den Einstellungen und hilft hier nicht."""
+        self.assertNotIn(
+            "benutzer",
+            cloud.kurzform("https://x.example/remote.php/dav/files/"
+                           "benutzer/Scans/S.pdf"))
+
+    def test_sehr_tiefe_pfade_werden_gekuerzt(self):
+        kurz = cloud.kurzform("https://x.example/remote.php/dav/files/"
+                              "b/a/b/c/d/e/Scan.pdf")
+        self.assertTrue(kurz.startswith(".../"))
+        self.assertTrue(kurz.endswith("c/d/e"))
+
+    def test_prozentzeichen_werden_lesbar(self):
+        self.assertEqual(
+            cloud.kurzform("https://x.example/remote.php/dav/files/"
+                           "b/Rechnungen%202026/S.pdf"),
+            "Rechnungen 2026")
+
+    def test_ein_lokaler_pfad_behaelt_die_letzten_stufen(self):
+        self.assertEqual(
+            cloud.kurzform("/mnt/raid/Wolke/Scans/Scan-1.pdf"),
+            ".../raid/Wolke/Scans")
+
+    def test_ein_kurzer_pfad_bleibt_ganz(self):
+        self.assertEqual(cloud.kurzform("Wolke/Scan.pdf"), "Wolke")
+
+    def test_ein_rclone_ziel_behaelt_seinen_namen(self):
+        """Ohne ihn wüsste niemand, in welche Cloud es ging."""
+        self.assertEqual(cloud.kurzform("fern:Scans/S.pdf"), "fern:Scans")
+
+    def test_nichts_bleibt_nichts(self):
+        self.assertEqual(cloud.kurzform(""), "")
+        self.assertEqual(cloud.kurzform(None), "")

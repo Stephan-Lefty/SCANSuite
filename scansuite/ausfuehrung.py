@@ -252,7 +252,12 @@ class Werkstatt:
             raise cloud_modul.CloudFehler(
                 "Es ist keine Cloud eingerichtet — das geht in den "
                 "Einstellungen unter »Cloud«.")
-        return self._lade_hoch(datei, art, self.einstellungen.cloud_ziel)
+        wo = self._lade_hoch(datei, art, self.einstellungen.cloud_ziel)
+        # **Vollständig ins Protokoll.** Die Meldung nennt nur den
+        # Ordner, sonst passt sie in keine Zeile; wer die genaue
+        # Adresse braucht, findet sie hier.
+        logger.info("%s liegt jetzt unter %s", Path(datei).name, wo)
+        return wo
 
     def an_thunderbird(self):
         ziel, erkannt = self._seite_als_pdf()
@@ -272,8 +277,9 @@ class Werkstatt:
                 "Hochladen gescheitert: %s — der Scan liegt als %s im "
                 "Zielordner und ist nicht verloren."
                 % (fehler, ziel.name)) from fehler
-        return Ergebnis("%s ist in der Cloud: %s%s"
-                        % (ziel.name, wo, _textvermerk(erkannt)), ziel)
+        return Ergebnis("%s ist in der Cloud (%s)%s"
+                        % (ziel.name, cloud_modul.kurzform(wo),
+                           _textvermerk(erkannt)), ziel)
 
     def senden_fragen(self):
         """Scannen und dann fragen, wohin.
@@ -308,8 +314,9 @@ class Werkstatt:
                     "Hochladen gescheitert: %s — der Scan liegt als %s "
                     "im Zielordner und ist nicht verloren."
                     % (fehler, ziel.name)) from fehler
-            return Ergebnis("%s ist in der Cloud: %s%s"
-                            % (ziel.name, wo, vermerk), ziel)
+            return Ergebnis("%s ist in der Cloud (%s)%s"
+                            % (ziel.name, cloud_modul.kurzform(wo),
+                               vermerk), ziel)
 
         return Ergebnis("%s liegt im Zielordner.%s" % (ziel.name, vermerk),
                         ziel)

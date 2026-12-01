@@ -41,6 +41,16 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   läuft als Dienst. Jetzt meldet sie sich, wenn das Fenster nicht vorn
   ist, kürzt lange WebDAV-Adressen und reißt nichts mit, wenn
   `notify-send` stolpert.
+- **Und dann kam sie trotzdem nicht** — weil »wenn das Fenster nicht
+  vorn ist« die falsche Bedingung war. Wer eine Taste *am Gerät*
+  drückt, schaut auf das Papier; ob das Fenster vorn steht, sagt
+  nichts darüber, ob jemand hinsieht. Die Blase kommt jetzt immer.
+- **Die Meldung nennt den Ordner statt der ganzen Adresse.** Eine
+  WebDAV-Adresse ist 120 Zeichen lang und drängte in der Kopfzeile
+  sogar den Gerätenamen an den Rand. Aus »… ist in der Cloud:
+  https://…/remote.php/dav/files/…/Documents/Scans/Scan-1.pdf« wird
+  »… ist in der Cloud (Documents/Scans)«; vollständig steht sie im
+  Protokoll.
 
 - **Der vorgeschlagene Sync-Ordner war geraten.** Gesucht wurde nach
   Ordnernamen im Home — bei einem Nextcloud-Client, der in Wahrheit
