@@ -39,7 +39,9 @@ Stand: 01.12.2026, 11:30 Uhr
 - [x] Lauschstelle (Interface und Endpunkt) wird automatisch ermittelt
 - [x] Nachrüsten per Klick, ohne Terminal
 - [x] README zweisprachig, CHANGELOG, LICENSE
-- [x] 176 Tests, laufen ohne Scanner
+- [x] Angelernte Profile überleben den Neustart (`~/.config/scansuite/profile.json`)
+      und haben Vorrang vor den mitgelieferten
+- [x] 190 Tests, laufen ohne Scanner
 
 ## Als Nächstes
 
@@ -58,8 +60,6 @@ Stand: 01.12.2026, 11:30 Uhr
       geöffnet und geschlossen wird. Bei vielen Seiten lohnt eine Messung.
 - [ ] Die Gerätesuche findet auch Mäuse und Tastaturen — sie muss auf
       Scanner eingegrenzt werden, wofür SANE die zuverlässigste Quelle ist.
-- [ ] Angelernte Profile werden noch nicht gespeichert; sie gelten nur für
-      die laufende Sitzung.
 - [ ] Alle Profile außer `lide400` sind aus dem Treiberquelltext übernommen
       und an keinem Gerät geprüft. Die Markierung `bestaetigt` muss ehrlich
       bleiben.

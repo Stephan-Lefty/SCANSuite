@@ -655,4 +655,28 @@ class Einrichtungsassistent(QWizard):
 
     def accept(self):
         einstellungen_modul.speichere(self.einstellungen)
+        self._profil_sichern()
         super().accept()
+
+    def _profil_sichern(self):
+        """Ein angelerntes Profil aufbewahren.
+
+        Ohne das wäre das Anlernen wertlos — es müsste bei jedem Start
+        wiederholt werden. Mitgelieferte Profile werden nicht abgelegt;
+        sie stehen ohnehin im Programm.
+        """
+        from .. import eigeneprofile
+
+        if self.scanner is None or self.scanner.profil.bestaetigt:
+            return
+        if not self.scanner.profil.kennung.startswith("angelernt"):
+            return
+        try:
+            ziel = eigeneprofile.speichere(
+                self.scanner.profil,
+                self.scanner.geraet.hersteller_id,
+                self.scanner.geraet.produkt_id)
+            logger.info("Angelerntes Profil abgelegt: %s", ziel)
+        except OSError as fehler:
+            logger.error("Das angelernte Profil ließ sich nicht "
+                         "speichern: %s", fehler)

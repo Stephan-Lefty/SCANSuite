@@ -47,11 +47,19 @@ def finde_scanner(kontext=None, nur_bekannte=False):
     eigener = kontext is None
     kontext = kontext or UsbKontext()
     try:
+        # **Selbst Angelerntes hat Vorrang.** Wer sein Gerät angelernt
+        # hat, weiß besser, wie seine Tasten heißen, als eine Tabelle
+        # aus einem fremden Quelltext.
+        from .. import eigeneprofile
+        eigene = eigeneprofile.lade()
+
         gefunden = []
         for geraet in kontext.geraete(
                 hersteller_id=profile_modul.VENDOR_CANON):
-            profil = profile_modul.profil_fuer(geraet.produkt_id,
-                                               geraet.hersteller_id)
+            profil = eigene.get((geraet.hersteller_id, geraet.produkt_id))
+            if profil is None:
+                profil = profile_modul.profil_fuer(geraet.produkt_id,
+                                                   geraet.hersteller_id)
             if nur_bekannte and not profil.produkte:
                 continue
             gefunden.append(Scanner(geraet=geraet, profil=profil))
