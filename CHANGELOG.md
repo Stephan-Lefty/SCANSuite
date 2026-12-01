@@ -51,6 +51,14 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   https://…/remote.php/dav/files/…/Documents/Scans/Scan-1.pdf« wird
   »… ist in der Cloud (Documents/Scans)«; vollständig steht sie im
   Protokoll.
+- **Die Arbeitsumgebung wusste nicht, von wem die Meldung kommt.** Der
+  Hinweis auf die Desktop-Datei fehlte; unter KDE tauchte SCANSuite
+  deshalb nicht in der Liste unter »Benachrichtigungen« auf — in
+  `plasmanotifyrc` stand jede andere Anwendung, SCANSuite nicht. Wer
+  die Meldungen dort einstellen wollte, fand sie nie.
+- Lehnt die Arbeitsumgebung eine Benachrichtigung ab, steht das jetzt
+  im Protokoll. Vorher scheiterte es stumm, und man suchte den Fehler
+  im eigenen Code.
 
 - **Der vorgeschlagene Sync-Ordner war geraten.** Gesucht wurde nach
   Ordnernamen im Home — bei einem Nextcloud-Client, der in Wahrheit

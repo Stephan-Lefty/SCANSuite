@@ -166,3 +166,87 @@ class TestRueckmeldung(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestBefehl(unittest.TestCase):
+    """Was SCANSuite an `notify-send` übergibt.
+
+    Ohne Arbeitsumgebung: Geprüft wird der Befehl, nicht die Blase.
+    """
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _gerufen(self, rueckgabe=0, ausgabe=b"42", fehlertext=b"", **felder):
+        from scansuite import melden
+
+        class Fertig:
+            returncode = rueckgabe
+            stdout = ausgabe
+            stderr = fehlertext
+
+        with mock.patch.object(melden.shutil, "which",
+                               return_value="/usr/bin/notify-send"), \
+             mock.patch.object(melden.subprocess, "run",
+                               return_value=Fertig()) as lauf:
+            b = melden.Benachrichtiger()
+            erfolg = b.melde("Eine Meldung", **felder)
+        return erfolg, (lauf.call_args[0][0] if lauf.call_args else []), b
+
+    def test_die_desktopdatei_wird_mitgeschickt(self):
+        """**Sonst weiß die Arbeitsumgebung nicht, von wem es kommt.**
+        Unter KDE taucht SCANSuite dann nicht in der Liste unter
+        »Benachrichtigungen« auf — am 02.12.2026 geprüft: In
+        plasmanotifyrc stand jede andere Anwendung, SCANSuite nicht."""
+        _erfolg, befehl, _b = self._gerufen()
+        self.assertIn("string:desktop-entry:org.scansuite.SCANSuite", befehl)
+
+    def test_ein_fehler_ist_dringend_und_steht_laenger(self):
+        from scansuite import melden
+        _erfolg, befehl, _b = self._gerufen(dringend=True)
+        self.assertIn("critical", befehl)
+        self.assertIn(str(melden.DAUER_FEHLER), befehl)
+
+    def test_die_naechste_meldung_ersetzt_die_vorige(self):
+        """Wer vier Seiten scannt, will nicht acht Blasen wegklicken."""
+        from scansuite import melden
+
+        class Fertig:
+            returncode = 0
+            stdout = b"42"
+            stderr = b""
+
+        with mock.patch.object(melden.shutil, "which",
+                               return_value="/usr/bin/notify-send"), \
+             mock.patch.object(melden.subprocess, "run",
+                               return_value=Fertig()) as lauf:
+            b = melden.Benachrichtiger()
+            b.melde("erste")
+            b.melde("zweite")
+        self.assertIn("--replace-id", lauf.call_args[0][0])
+        self.assertIn("42", lauf.call_args[0][0])
+
+    def test_die_erste_meldung_ersetzt_nichts(self):
+        _erfolg, befehl, _b = self._gerufen()
+        self.assertNotIn("--replace-id", befehl)
+
+    def test_eine_abgelehnte_meldung_kommt_ins_protokoll(self):
+        """**Nicht stumm scheitern.** Bleibt die Blase aus, sucht man
+        sonst im eigenen Code nach einem Fehler, der in der
+        Arbeitsumgebung liegt."""
+        logging.disable(logging.NOTSET)
+        with self.assertLogs("scansuite.melden", level="WARNING") as gesehen:
+            erfolg, _befehl, _b = self._gerufen(
+                rueckgabe=1, fehlertext=b"kein Dienst erreichbar")
+        self.assertFalse(erfolg)
+        self.assertTrue(any("nicht angenommen" in z for z in gesehen.output))
+
+    def test_ohne_notify_send_passiert_nichts_schlimmes(self):
+        from scansuite import melden
+        with mock.patch.object(melden.shutil, "which", return_value=None):
+            b = melden.Benachrichtiger()
+        self.assertFalse(b.verfuegbar)
+        self.assertFalse(b.melde("egal"))

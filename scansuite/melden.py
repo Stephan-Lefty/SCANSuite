@@ -32,6 +32,15 @@ ANWENDUNG = "SCANSuite"
 #: Symbol aus dem Symbolthema. Jedes Thema hat eines für Scanner.
 SYMBOL = "scanner"
 
+#: Die Desktop-Datei, zu der die Meldung gehört.
+#:
+#: **Ohne diesen Hinweis weiß die Arbeitsumgebung nicht, von wem die
+#: Meldung kommt.** Unter KDE taucht SCANSuite dann nicht in der Liste
+#: der Anwendungen unter »Benachrichtigungen« auf — am 02.12.2026
+#: geprüft: In `plasmanotifyrc` stand jede andere Anwendung, SCANSuite
+#: nicht. Wer die Meldungen dort einstellen will, findet sie so nie.
+DESKTOPDATEI = "org.scansuite.SCANSuite"
+
 #: Wie lange eine Meldung stehen bleibt, in Millisekunden.
 #: Laufende Arbeit bleibt stehen, bis sie ersetzt wird; Ergebnisse
 #: verschwinden von selbst.
@@ -76,6 +85,7 @@ class Benachrichtiger:
             "notify-send",
             "--app-name", ANWENDUNG,
             "--icon", SYMBOL,
+            "--hint", "string:desktop-entry:" + DESKTOPDATEI,
             "--print-id",
             "--expire-time",
             str(0 if bleibt else
@@ -88,6 +98,15 @@ class Benachrichtiger:
 
         fertig = self._rufe(befehl)
         if fertig is None or fertig.returncode != 0:
+            # **Nicht stumm scheitern.** Bleibt die Blase aus, sucht
+            # man sonst im eigenen Code nach einem Fehler, der in der
+            # Arbeitsumgebung liegt. Im Protokoll steht dann wenigstens,
+            # dass es versucht wurde.
+            if fertig is not None:
+                logger.warning(
+                    "Die Benachrichtigung wurde nicht angenommen "
+                    "(Rückgabe %d): %s", fertig.returncode,
+                    fertig.stderr.decode(errors="replace").strip())
             return False
 
         ausgabe = fertig.stdout.decode(errors="replace").strip()
