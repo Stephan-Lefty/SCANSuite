@@ -610,3 +610,115 @@ der Dienst unter `systemd-run --scope` läuft. Der Zugang zur
 Sitzungs-D-Bus bleibt also erhalten; für den späteren Autostart über
 eine `systemd --user`-Einheit ist das die gute Nachricht, denn die
 läuft in derselben Sitzung.
+
+---
+
+# 2026-12-01, Nachmittag — vom Werkzeug zum Programm
+
+## Installation
+
+`install.sh` legt eine venv unter `~/.local/share/scansuite` an, und zwar
+mit `--system-site-packages`. Der Grund ist handfest: Auf Arch, Manjaro
+und Debian 12 aufwärts ist das System-Python nach PEP 668 »extern
+verwaltet«, und `pip install --user` verweigert dort den Dienst. So
+kommen PySide6 und Pillow weiter vom Paketmanager und bekommen dessen
+Sicherheitsupdates.
+
+Geprüft wurde aus `/tmp`, nicht aus dem Repo — sonst misst man die
+Arbeitskopie statt der Installation:
+
+```
+/home/.../scansuite/venv/lib/python3.14/site-packages/scansuite
+Scanner:  LiDE 400 [lide400]
+```
+
+### Zwei Befunde aus den Prüfwerkzeugen
+
+`desktop-file-validate` meldete »more than one main category«:
+`Graphics` und `Utility` sind **beide** Hauptkategorien, und das hätte
+SCANSuite **zweimal im Startmenü** erscheinen lassen. Jetzt nur noch
+`Graphics;Scanning;`.
+
+`appstreamcli validate` fand eine fehlende Homepage und fehlende
+Entwicklerangaben. Beides ergänzt. Die verbleibende Warnung — die
+GitHub-URLs seien nicht erreichbar — ist korrekt und löst sich mit der
+Veröffentlichung.
+
+## Automatische Suche der Lauschstelle
+
+Interface und Endpunkt waren fest einprogrammiert (0 und 0x89). Das gilt
+für Canon, nicht allgemein. Jetzt werden sie aus der
+USB-Konfigurationsbeschreibung gelesen: gesucht wird der erste
+Interrupt-Endpunkt, der vom Gerät zum Rechner führt.
+
+Am Bus gegengeprüft:
+
+```
+LiDE 400   04a9:1912   <Lauschstelle Interface 0, Endpunkt 0x89, 64 Byte>
+```
+
+Genau die Werte, die vorher aus dem Treiberquelltext abgeschrieben waren.
+
+**Offen:** Die Suche findet auch Mäuse, Tastaturen und USB-Hubs. Für die
+Geräteliste muss auf Scanner eingegrenzt werden.
+
+## Anlernen unbekannter Geräte
+
+`scansuite/anlernen.py`. Das Verfahren: Drückt jemand nacheinander
+verschiedene Tasten, unterscheiden sich die Pakete an genau einer
+Stelle. Eine Stelle zählt nur, wenn sie *innerhalb* einer Taste immer
+gleich ist und *zwischen* den Tasten verschieden — sonst ist es ein
+Zähler, kein Tastencode.
+
+**Der Prüfstein steht in den Tests:** Füttert man das Verfahren mit
+Paketen im Muster der LiDE 400, findet es Byte **0x13** — genau das,
+was im Treiberquelltext steht. Das Verfahren kommt also ohne
+Quelltextwissen zum selben Ergebnis.
+
+Bei nur einer angelernten Taste gibt es nichts zu unterscheiden; dann
+gilt »Paket empfangen heißt gedrückt«. Lassen sich zwei Tasten nicht
+auseinanderhalten, wird das gemeldet statt geraten.
+
+## Nachrüsten ohne Terminal
+
+Nach Stephans Vorgabe: »Können wir die Befehle per Klick auswählen
+lassen, ohne dass der Nutzer das Terminal öffnen muss.«
+
+Übernommen aus MailBurg samt der vier Festlegungen: Der Befehl wird
+gezeigt, bevor er läuft. Ein sichtbares Terminal statt `pkexec`.
+Niemals von selbst. Und wo es nicht geht, steht der Grund da.
+
+Dazu die beiden Fallen, die dort Zeit gekostet haben: Gewartet wird auf
+eine **Datei**, nicht auf den Prozess — `gnome-terminal` kehrt sofort
+zurück. Und der Geometrieschalter wird aus der **Hilfe des Terminals**
+gelesen, weil er bei jedem anders heißt; ein geratener Schalter
+verhindert den Start.
+
+## Geführte Einrichtung
+
+Sieben Schritte nach Stephans Vorgabe: Voraussetzungen — Scanner suchen
+— Tasten erkennen — zuordnen — Ablage — Auflösung — Testscan. Beim
+ersten Start läuft sie von selbst; erkannt wird das am Fehlen der
+Einstellungsdatei, nicht an einer leeren Tastenbelegung (die wäre auch
+dann leer, wenn jemand bewusst alle Tasten abgeschaltet hat).
+
+**Nicht belegt:** Der Assistent ist nie von Anfang bis Ende durchlaufen
+worden. Dass sich alle sieben Seiten aufbauen, ist geprüft; das
+Anlernen und der Testscan sind es nur in Tests.
+
+## Dateinamen
+
+Das freie Zeitformat (`Scan-%Y%m%d-%H%M%S`) ist raus — für einen
+Anwender ist das die falsche Frage. Stattdessen vier Schemata zur
+Auswahl, mit Beispiel in der Oberfläche.
+
+Die fortlaufende Nummer kommt **aus dem Zielordner**, nicht aus einem
+gemerkten Zähler. Ein Zähler liefe auseinander, sobald jemand Dateien
+verschiebt oder den Ordner wechselt — und dann würde eine Vorlage
+überschrieben, die sich nicht wiederherstellen lässt.
+
+## Stand
+
+176 Tests, alle grün und ohne Scanner lauffähig. Erster Commit liegt.
+Die echte Gerätekennung ist aus allen Dateien ersetzt (`A1B2C3`), bevor
+überhaupt ein Commit entstand.
