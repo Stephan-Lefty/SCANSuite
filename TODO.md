@@ -68,7 +68,8 @@ Stand: 02.12.2026
 - [x] **Hochladen an einer echten Nextcloud belegt** (02.12.2026): SEND
       gedrückt, Auswahl erschienen, Datei über WebDAV hochgeladen, mit
       Textebene. Was dabei auffiel: Es kam keine Rückmeldung auf den
-      Bildschirm — behoben.
+      Bildschirm — behoben, in vier Anläufen. Die Blase steht jetzt mit
+      Symbol und Namen im Benachrichtigungsverlauf von Plasma.
 - [ ] Die Fehlerfälle beim Hochladen sind weiter nur nachgestellt; »voller
       Speicher« und »Server weg« lassen sich am eigenen Konto nicht
       herbeiführen.

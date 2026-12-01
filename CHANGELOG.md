@@ -57,8 +57,12 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   `plasmanotifyrc` stand jede andere Anwendung, SCANSuite nicht. Wer
   die Meldungen dort einstellen wollte, fand sie nie.
 - Lehnt die Arbeitsumgebung eine Benachrichtigung ab, steht das jetzt
-  im Protokoll. Vorher scheiterte es stumm, und man suchte den Fehler
-  im eigenen Code.
+  im Protokoll — an beiden Stellen. Eine davon schrieb nach `debug`,
+  und der Dienst protokolliert auf `info`: Wäre dort etwas
+  schiefgegangen, hätte im `journalctl` keine Zeile gestanden.
+- Die Blase trägt jetzt **das Symbol von SCANSuite**. Vorher stand
+  dort `scanner` aus dem Symbolthema — das haben nicht alle Themen,
+  und wo es fehlt, erscheint irgendein fremdes Symbol.
 
 - **Der vorgeschlagene Sync-Ordner war geraten.** Gesucht wurde nach
   Ordnernamen im Home — bei einem Nextcloud-Client, der in Wahrheit

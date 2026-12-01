@@ -172,7 +172,15 @@ class Anwendung(QObject):
         except Exception:
             # Eine fehlende Benachrichtigung darf nichts mitreißen —
             # die Auskunft steht schon in Statusleiste und Protokoll.
-            logger.debug("Benachrichtigung nicht zugestellt", exc_info=True)
+            #
+            # **Aber sie darf nicht stumm bleiben.** Hier stand
+            # `logger.debug`, und der Dienst protokolliert auf INFO:
+            # Wäre hier etwas schiefgegangen, hätte es im `journalctl`
+            # nicht eine Zeile gegeben. Genau diese Blindheit hat am
+            # 02.12.2026 die Suche nach der ausbleibenden Blase
+            # aufgehalten.
+            logger.warning("Die Benachrichtigung ließ sich nicht "
+                           "abschicken", exc_info=True)
 
     def _auf_dienstende(self):
         if self.tray is not None and self.tray.pause.isChecked():

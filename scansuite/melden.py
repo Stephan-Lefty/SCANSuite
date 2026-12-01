@@ -29,8 +29,15 @@ logger = logging.getLogger(__name__)
 #: Name der Anwendung in der Benachrichtigung.
 ANWENDUNG = "SCANSuite"
 
-#: Symbol aus dem Symbolthema. Jedes Thema hat eines für Scanner.
-SYMBOL = "scanner"
+#: Das eigene Symbol von SCANSuite — dasselbe wie in der Leiste und
+#: im Startmenü.
+#:
+#: **Nicht »scanner« aus dem Symbolthema.** Das haben nicht alle
+#: Themen; wo es fehlt, greift der Notdienst zu irgendeinem fremden
+#: Symbol, und in der Blase stand am 02.12.2026 ein generisches
+#: Fenster. Ein Symbol, das man wiedererkennt, ist die halbe
+#: Zuordnung.
+SYMBOL = "scansuite"
 
 #: Die Desktop-Datei, zu der die Meldung gehört.
 #:
