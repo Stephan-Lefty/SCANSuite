@@ -117,8 +117,6 @@ class TestZielordner(unittest.TestCase):
             Path("/tmp/eigen"))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestSchliesshinweis(unittest.TestCase):
@@ -144,3 +142,7 @@ class TestSchliesshinweis(unittest.TestCase):
         vorher.schliesshinweis_gezeigt = True
         e.speichere(vorher, self.datei)
         self.assertTrue(e.lade(self.datei).schliesshinweis_gezeigt)
+
+
+if __name__ == "__main__":
+    unittest.main()
