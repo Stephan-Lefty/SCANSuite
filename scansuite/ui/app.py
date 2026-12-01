@@ -8,7 +8,7 @@ import argparse
 import logging
 import sys
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import (QApplication, QDialog, QMessageBox,
                                QSystemTrayIcon)
 
@@ -19,6 +19,7 @@ from ..tasten.geraete import finde_scanner
 from ..tasten.usb import UsbFehler
 from . import farben
 from .arbeit import DienstFaden
+from .einmalstart import Einmalwache
 from .fenster import Hauptfenster
 from .tray import Trayicon, symbol
 
@@ -125,6 +126,14 @@ class Anwendung(QObject):
             self.tray.zustand_setzen(text)
         self.fenster.zustand.setText(text)
 
+    def nach_vorn(self):
+        """Das Fenster zeigen — ein zweiter Start hat danach gefragt."""
+        self.fenster.show()
+        self.fenster.setWindowState(
+            self.fenster.windowState() & ~Qt.WindowMinimized)
+        self.fenster.raise_()
+        self.fenster.activateWindow()
+
     # ------------------------------------------------------------ Beenden
 
     def _beenden(self):
@@ -146,6 +155,17 @@ def main(argv=None):
 
     anwendung = QApplication([sys.argv[0]] + qt_argv)
     anwendung.setApplicationName("SCANSuite")
+
+    # **Nur einmal.** Weil das Fenster beim Schließen ins Tray geht,
+    # erzeugte jeder weitere Start eine neue Instanz - am 01.12.2026
+    # liefen vier, und die erste hielt das USB-Interface, während die
+    # vierte vergeblich zu scannen versuchte.
+    wache = Einmalwache()
+    if wache.schon_da():
+        print("SCANSuite läuft bereits. Das vorhandene Fenster wird "
+              "nach vorn geholt.")
+        return 0
+    wache.bewachen()
     anwendung.setApplicationDisplayName("SCANSuite")
     anwendung.setDesktopFileName("org.scansuite.SCANSuite")
     anwendung.setWindowIcon(symbol())
@@ -177,6 +197,9 @@ def main(argv=None):
 
     fuehrung = Anwendung(anwendung, scanner, einstellungen,
                          mit_dienst=not args.nur_fenster)
+    # Ein zweiter Start holt dieses Fenster nach vorn, statt dass
+    # scheinbar nichts passiert.
+    wache.wieder_gerufen.connect(fuehrung.nach_vorn)
 
     versteckt = args.versteckt and fuehrung.tray is not None
     if not versteckt:
@@ -195,6 +218,7 @@ def main(argv=None):
 
     ergebnis = anwendung.exec()
     fuehrung._dienst_anhalten()
+    wache.schliessen()
     return ergebnis
 
 

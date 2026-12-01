@@ -864,3 +864,56 @@ Zusage, die Oberfläche nummeriert durch (»1. PDF«, »2. PDF-Abschluss«)
 und sagt dazu, was die Nummer bedeutet. Und der Anlernassistent bittet
 ausdrücklich, von links nach rechts zu drücken — sonst stimmt die
 zugesicherte Reihenfolge für ein angelerntes Profil nicht.
+
+## 2026-12-01, 13:40 — Vier Instanzen, und die erste hielt das Gerät
+
+Der Testscan scheiterte weiterhin, obwohl der Assistent den Dienst
+jetzt anhielt. **Die Änderung hatte die Lage nicht geändert — also
+wurde gemessen statt ein zweites Mal geraten.**
+
+Der nachgestellte Ablauf (Dienst starten, anhalten, scannen) brachte
+eine Zeile, die vorher nirgends stand:
+
+```
+Dienst: Zugriff auf den Scanner gescheitert: Interface 0 nicht zu
+        belegen: Resource busy — hält ein anderes Programm den
+        Scanner fest?
+```
+
+Nachgesehen, wer:
+
+```
+126744  scansuite-fenster
+152272  scansuite-fenster
+181235  scansuite-fenster
+186099  scansuite-fenster
+```
+
+**Vier Instanzen.** Jedes »bitte neu starten« im Lauf des Tages hatte
+eine weitere erzeugt — das Fenster zu schließen beendet SCANSuite ja
+nicht, es geht ins Tray. Die erste hielt seit Stunden das
+USB-Interface; die vierte, in der Stephan arbeitete, konnte nichts
+freigeben, weil sie nichts hielt.
+
+Die Freigabe im Assistenten war also richtig gebaut und wirkungslos.
+
+**Der eigentliche Fehler:** SCANSuite ließ sich mehrfach starten. Bei
+einem Programm, das ein Gerät exklusiv belegt, ist das kein
+Schönheitsfehler — die überzähligen Instanzen sind unsichtbar und
+blockieren, und die Fehlermeldung zeigt in eine ganz andere Richtung.
+
+Behoben mit `ui/einmalstart.py`: Eine lokale Steckdose
+(`QLocalServer`), deren Name den Benutzernamen trägt. Der zweite Start
+meldet sich dort und beendet sich; die erste Instanz holt ihr Fenster
+nach vorn — wer ein laufendes Programm startet, will es sehen und
+nicht einfach nichts passieren sehen. Eine verwaiste Steckdose nach
+einem Absturz wird aufgeräumt, sonst ließe sich SCANSuite danach nie
+wieder starten.
+
+Sechs Tests halten das fest, darunter der Absturzfall und der mit zwei
+Anwendern auf einem Rechner.
+
+**Die Lehre, die sich an diesem Tag zum zweiten Mal zeigt:** Wenn eine
+Änderung die Lage nicht ändert, ist die nächste Handlung eine Messung
+und keine weitere Änderung. Beide Male hat die Messung in drei Minuten
+geklärt, was eine Vermutung nicht geschafft hätte.
