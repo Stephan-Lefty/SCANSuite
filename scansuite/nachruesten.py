@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from . import texterkennung
 
@@ -379,6 +380,49 @@ def erklaere_plan(systempaket, pip, nichts, verwaltung=None):
             "Dafür gibt es hier keinen Weg: "
             + ", ".join(b.name for b in nichts))
     return zeilen
+
+
+def entfernbar(bausteine):
+    """Was SCANSuite selbst wieder loswerden kann.
+
+    **Nur was wir selbst in die eigene Umgebung geholt haben.**
+    Systempakete rührt SCANSuite nicht an: Sie können von anderen
+    Programmen gebraucht werden, und ein Werkzeug, das ungefragt
+    Systempakete entfernt, ist gefährlicher als eines, das zu wenig
+    kann. Wer ein Systempaket loswerden will, tut das über seine
+    Paketverwaltung.
+    """
+    eigene = Path(sys.prefix) / "bin"
+    gefunden = []
+    for baustein in bausteine:
+        if not baustein.pypi:
+            continue
+        if (eigene / baustein.pypi).is_file():
+            gefunden.append(baustein)
+    return gefunden
+
+
+def entfernbefehl(bausteine):
+    """Der pip-Aufruf zum Entfernen — ohne sudo."""
+    namen = [b.pypi for b in bausteine if b.pypi]
+    if not namen:
+        return []
+    return [sys.executable, "-m", "pip", "uninstall", "-y"] + namen
+
+
+def entfernt(bausteine):
+    """Nachsehen, ob es wirklich weg ist.
+
+    Dieselbe Regel wie beim Installieren: »Erledigt« heißt
+    nachgesehen, nicht geglaubt.
+    """
+    noch_da = [b for b in bausteine
+               if b.pypi and (Path(sys.prefix) / "bin" / b.pypi).is_file()]
+    if not noch_da:
+        return True, "Entfernt. Die Texterkennung ist jetzt " \
+                     "ausgeschaltet."
+    return False, ("Das ist noch da: %s"
+                   % ", ".join(b.name for b in noch_da))
 
 
 def ergebnis(bausteine):

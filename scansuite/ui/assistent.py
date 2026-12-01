@@ -33,6 +33,7 @@ from .. import texterkennung
 from ..tasten.geraete import Scanner, finde_scanner
 from ..tasten.usb import UsbFehler
 from . import farben
+from . import hilfe as hilfe_modul
 from .arbeit import Scanfaden, Tastenfaenger
 from .fenster import AUFLOESUNGEN, MODI, auswahlfeld
 from .fliesstext import Fliesstext
@@ -719,6 +720,7 @@ class Einrichtungsassistent(QWizard):
         self.setButtonText(QWizard.CancelButton, "Abbrechen")
         self.setButtonText(QWizard.FinishButton, "Fertig")
 
+        self._f1 = hilfe_modul.f1_verbinden(self)
         self.resize(self._mindestgroesse())
         # **Beim Seitenwechsel nachrechnen.** Qt bemisst den Assistenten
         # nach der *ersten* Seite und behält diese Größe. Die späteren

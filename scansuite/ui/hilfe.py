@@ -1,0 +1,294 @@
+"""Das Handbuch im Programm.
+
+**Wer nicht weiterkommt, klickt auf Hilfe — nicht ins README.** Die
+Anleitung gehört deshalb ins Programm und nicht nur ins Repository.
+
+Aufbau wie in MailBurg: Kapitel links, Text rechts. Die Farben kommen
+aus der Systempalette; feste Werte säßen im dunklen Thema falsch.
+
+Der Text steht hier als Daten und nicht verstreut im Code, damit sich
+beim Nachtragen einer Funktion sehen lässt, was noch fehlt.
+"""
+
+import logging
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QDialog, QDialogButtonBox, QHBoxLayout, QListWidget, QSplitter,
+    QTextBrowser, QVBoxLayout,
+)
+
+from .. import FEHLER, REPO, __version__
+from . import farben
+
+logger = logging.getLogger(__name__)
+
+
+def _kapitel():
+    """Die Kapitel des Handbuchs.
+
+    Als Funktion und nicht als Konstante: Die Verweisfarbe hängt am
+    Thema, und das kann sich zur Laufzeit ändern.
+    """
+    link = farben.link()
+    return [
+        ("Was SCANSuite tut", f"""
+<h2>Was SCANSuite tut</h2>
+<p>Viele Flachbettscanner haben Tasten am Gerät — für PDF, Kopie oder
+E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf diese
+Tasten und führt aus, was Sie ihnen zugeordnet haben.</p>
+
+<p>Dafür läuft SCANSuite im Hintergrund und belegt den Scanner. Das
+Symbol in der Leiste zeigt, dass es arbeitet; ein Klick darauf öffnet
+das Fenster.</p>
+
+<p><b>Das Fenster zu schließen beendet SCANSuite nicht.</b> Es läuft
+weiter und hört auf die Tasten — sonst wäre es ja nutzlos. Beenden
+können Sie es über das Leistensymbol.</p>
+"""),
+
+        ("Die Tasten belegen", """
+<h2>Die Tasten belegen</h2>
+<p>Im Reiter <i>Tasten</i> steht zu jeder Taste Ihres Scanners ein
+Auswahlfeld. Die Vorgabe richtet sich nach der Aufschrift — was
+<i>COPY</i> heißt, kopiert.</p>
+
+<p><b>Die Nummern sind die Lage am Gerät, von links nach rechts.</b>
+Wenn das bei Ihnen nicht stimmt, ist das Geräteprofil falsch herum —
+bitte melden Sie es.</p>
+
+<h3>Was eine Taste auslösen kann</h3>
+<dl>
+<dt><b>Scannen und ablegen</b></dt>
+<dd>Eine Seite als Bilddatei im Zielordner.</dd>
+<dt><b>Seite an PDF anhängen</b></dt>
+<dd>Scannt und sammelt die Seite. Es wird noch nichts geschrieben.</dd>
+<dt><b>PDF abschließen</b></dt>
+<dd>Schreibt die gesammelten Seiten als ein PDF. Ohne gesammelte
+Seiten passiert nichts.</dd>
+<dt><b>Kopie an den Drucker</b></dt>
+<dd>Scannt und schickt es an den Drucker.</dd>
+<dt><b>Als Anhang an Thunderbird</b></dt>
+<dd>Scannt, macht ein PDF daraus und öffnet eine neue Nachricht.</dd>
+<dt><b>Nichts tun</b></dt>
+<dd>Die Taste wird gemeldet, löst aber nichts aus.</dd>
+</dl>
+
+<p><b>Gesammelte PDF-Seiten liegen im Arbeitsspeicher.</b> Wer
+SCANSuite beendet, bevor er abgeschlossen hat, verliert sie. Das ist
+Absicht: Lieber nichts als ein halbes Dokument auf der Platte.</p>
+"""),
+
+        ("Wohin die Scans kommen", """
+<h2>Wohin die Scans kommen</h2>
+<p>Im Reiter <i>Scannen</i> wählen Sie den Ordner und die Benennung.
+Der Ordner wird angelegt, falls es ihn noch nicht gibt.</p>
+
+<h3>Die vier Benennungen</h3>
+<table cellpadding="4">
+<tr><td><b>Scan-Datum-Uhrzeit</b></td>
+    <td><tt>Scan-20261201-103045.png</tt></td></tr>
+<tr><td><b>Eigener Name-Nummer</b></td>
+    <td><tt>Rechnung-000001.png</tt></td></tr>
+<tr><td><b>Eigener Name-Datum-Nummer</b></td>
+    <td><tt>Rechnung-20261201-000001.png</tt></td></tr>
+<tr><td><b>Eigener Name-Datum-Uhrzeit</b></td>
+    <td><tt>Rechnung-20261201-103045.png</tt></td></tr>
+</table>
+
+<p>Unter dem Auswahlfeld sehen Sie, wie die nächste Datei heißen wird.</p>
+
+<p><b>Eine vorhandene Datei wird nie überschrieben.</b> Gibt es den
+Namen schon, zählt SCANSuite hoch. Die fortlaufende Nummer kommt dabei
+aus dem Zielordner und nicht aus einem gemerkten Zähler — ein Zähler
+liefe auseinander, sobald jemand Dateien verschiebt.</p>
+
+<h3>Auflösung</h3>
+<p><b>300 dpi</b> ist für Papier die übliche Wahl: gut lesbar, auch für
+die Texterkennung, und die Datei bleibt handlich. 600 dpi lohnt sich
+für Fotos, vervierfacht aber die Dateigröße. Die <i>Dauer</i> eines
+Scans hängt kaum von der Auflösung ab — sie geht fast ganz für die
+Fahrt des Schlittens drauf.</p>
+"""),
+
+        ("Texterkennung", """
+<h2>Texterkennung</h2>
+<p>Ist sie eingeschaltet, legt SCANSuite den erkannten Text als
+unsichtbare Ebene in das PDF. <b>Das Bild bleibt unverändert</b> — das
+Dokument wird nur durchsuchbar.</p>
+
+<p>Dafür braucht es <tt>ocrmypdf</tt> und die Sprachdaten von
+<tt>tesseract</tt>. Fehlt etwas, sagt SCANSuite das und bietet an, es
+nachzurüsten; alles andere arbeitet unverändert weiter.</p>
+
+<h3>Nachrüsten</h3>
+<p>Der Knopf <i>Fehlendes nachrüsten …</i> zeigt erst den Befehl und
+führt ihn dann in einem sichtbaren Terminal aus. Je nach System wird
+dabei nach dem Verwalterpasswort gefragt — oder auch nicht: Lässt sich
+etwas in die eigene Umgebung von SCANSuite holen, braucht es keine
+Sonderrechte.</p>
+
+<h3>Wieder entfernen</h3>
+<p>Der Knopf <i>Texterkennung entfernen …</i> nimmt zurück, was
+SCANSuite selbst geholt hat. <b>Pakete, die zu Ihrem System gehören,
+bleiben unangetastet</b> — die können andere Programme brauchen. Wollen
+Sie die auch loswerden, tun Sie das über Ihre Paketverwaltung.</p>
+"""),
+
+        ("Mit anderen Programmen scannen", """
+<h2>Mit anderen Programmen scannen</h2>
+<p>Solange SCANSuite auf die Tasten hört, <b>belegt es den
+Scanner</b>. Ein anderes Scanprogramm bekommt ihn dann nicht — und
+meldet oft nur »Gerät nicht gefunden« oder »Ungültige Angabe«, was in
+die Irre führt.</p>
+
+<p>Halten Sie SCANSuite in diesem Fall an: Rechtsklick auf das
+Leistensymbol, dann <i>Anhalten</i>. Der Scanner ist sofort frei. Den
+Haken wieder wegnehmen, und SCANSuite hört weiter zu.</p>
+
+<p>Während SCANSuite selbst scannt, gibt es den Scanner kurz ab und
+nimmt ihn danach zurück. In dieser Zeit — etwa zehn Sekunden — hört es
+keine Tasten. Wer dann drückt, drückt ins Leere.</p>
+"""),
+
+        ("Wenn etwas nicht geht", f"""
+<h2>Wenn etwas nicht geht</h2>
+
+<h3>Kein Scanner gefunden</h3>
+<p>Hängt das Gerät am USB und ist es eingeschaltet? Wenn ja, reichen
+vermutlich die Rechte nicht. Je nach Distribution muss Ihr Benutzer in
+der Gruppe <tt>lp</tt>, <tt>scanner</tt> oder <tt>plugdev</tt> sein:</p>
+<p><tt>sudo usermod -aG lp IHR-BENUTZERNAME</tt></p>
+<p>Danach einmal ab- und wieder anmelden — eine neue Gruppenzugehörigkeit
+gilt erst in einer neuen Sitzung.</p>
+
+<h3>Eine Taste tut nichts</h3>
+<p>Läuft gerade ein Scan? Dann ist SCANSuite für etwa zehn Sekunden
+taub. Ist das Leistensymbol auf <i>Anhalten</i> gestellt? Dann hört es
+gar nicht zu.</p>
+
+<h3>»Ungültige Angabe« oder »Gerät nicht gefunden«</h3>
+<p>Das heißt fast immer: Ein anderes Programm hält den Scanner. Das
+kann ein Scanprogramm sein — oder SCANSuite selbst, wenn es bereits
+läuft.</p>
+
+<h3>Die Tasten werden falsch zugeordnet</h3>
+<p>Das Geräteprofil passt dann nicht. Gehen Sie über <i>Einrichtung
+wiederholen …</i> und lernen Sie die Tasten neu an; bitte dabei von
+links nach rechts drücken.</p>
+
+<h3>Etwas anderes</h3>
+<p>Fehler und Vorschläge gehören hierhin:<br>
+<a href="{FEHLER}" style="color: {link}">{FEHLER}</a></p>
+"""),
+
+        ("Über SCANSuite", f"""
+<h2>Über SCANSuite</h2>
+<p><b>Fassung {__version__}</b></p>
+
+<p>SCANSuite belegt die Tasten von Flachbettscannern unter Linux mit
+frei wählbaren Funktionen.</p>
+
+<table cellpadding="4">
+<tr><td><b>Quelltext</b></td>
+    <td><a href="{REPO}" style="color: {link}">{REPO}</a></td></tr>
+<tr><td><b>Fehler melden</b></td>
+    <td><a href="{FEHLER}" style="color: {link}">{FEHLER}</a></td></tr>
+<tr><td><b>Lizenz</b></td><td>MIT</td></tr>
+</table>
+
+<h3>Womit es arbeitet</h3>
+<p>Die Tasten liest SCANSuite unmittelbar am USB-Gerät, gescannt wird
+über SANE. Für die Oberfläche sorgt Qt (PySide6), für Bilder und PDF
+Pillow, für die Texterkennung ocrmypdf und tesseract.</p>
+
+<h3>Welche Scanner</h3>
+<p>Geprüft ist bisher die <b>Canon CanoScan LiDE 400</b>. Weitere
+Profile stammen aus dem Quelltext des SANE-Treibers und sind an keinem
+Gerät nachgemessen; das Programm sagt es dazu, wo es zutrifft.</p>
+
+<p>Für unbekannte Geräte gibt es das Anlernen in der Einrichtung.
+Wenn Sie damit einen Scanner zum Laufen bringen, den SCANSuite noch
+nicht kennt, freuen wir uns über eine Meldung — dann haben alle
+etwas davon.</p>
+"""),
+    ]
+
+
+class Hilfefenster(QDialog):
+    """Das Handbuch. Links die Kapitel, rechts der Text."""
+
+    def __init__(self, eltern=None, kapitel=0):
+        super().__init__(eltern)
+        self.setWindowTitle("Hilfe zu SCANSuite")
+
+        aufbau = QVBoxLayout(self)
+        teiler = QSplitter(Qt.Horizontal)
+
+        self.liste = QListWidget()
+        self.inhalte = []
+        for titel, text in _kapitel():
+            self.liste.addItem(titel)
+            self.inhalte.append(text)
+        teiler.addWidget(self.liste)
+
+        self.text = QTextBrowser()
+        self.text.setOpenExternalLinks(False)
+        self.text.anchorClicked.connect(self._verweis)
+        teiler.addWidget(self.text)
+
+        # Ein Drittel Kapitel, zwei Drittel Text.
+        teiler.setStretchFactor(0, 1)
+        teiler.setStretchFactor(1, 2)
+        aufbau.addWidget(teiler, 1)
+
+        knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
+        # Qt beschriftet seine Standardknöpfe englisch, solange keine
+        # Übersetzung geladen ist. In einem deutschsprachigen Programm
+        # ist ein »Close« zwischen lauter deutschen Texten ein Fehler.
+        knoepfe.button(QDialogButtonBox.Close).setText("Schließen")
+        knoepfe.rejected.connect(self.reject)
+        aufbau.addWidget(knoepfe)
+
+        self.liste.currentRowChanged.connect(self._zeigen)
+        self.liste.setCurrentRow(max(0, min(kapitel, len(self.inhalte) - 1)))
+
+        self.resize(self._vorgabegroesse())
+
+    def _vorgabegroesse(self):
+        """Aus der Schrift gerechnet, nicht in Bildpunkten geraten."""
+        from PySide6.QtCore import QSize
+        masse = self.fontMetrics()
+        return QSize(masse.averageCharWidth() * 100, masse.height() * 32)
+
+    def _zeigen(self, zeile):
+        if 0 <= zeile < len(self.inhalte):
+            self.text.setHtml(self.inhalte[zeile])
+            self.text.verticalScrollBar().setValue(0)
+
+    @staticmethod
+    def _verweis(adresse):
+        """Verweise im Browser öffnen, nicht im Hilfefenster.
+
+        Ein QTextBrowser würde sonst versuchen, die Seite selbst
+        darzustellen — und zeigte eine leere Fläche.
+        """
+        QDesktopServices.openUrl(adresse)
+
+
+def hilfe_zeigen(eltern=None, kapitel=0):
+    """Das Handbuch öffnen."""
+    fenster = Hilfefenster(eltern, kapitel)
+    fenster.exec()
+
+
+def f1_verbinden(fenster, kapitel=0):
+    """F1 an ein Fenster hängen.
+
+    Gibt das Kürzel zurück, damit der Aufrufer es behalten kann — ein
+    QShortcut, auf den niemand mehr zeigt, wird weggeräumt.
+    """
+    kuerzel = QShortcut(QKeySequence.HelpContents, fenster)
+    kuerzel.activated.connect(lambda: hilfe_zeigen(fenster, kapitel))
+    return kuerzel

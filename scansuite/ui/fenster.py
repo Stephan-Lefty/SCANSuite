@@ -22,6 +22,7 @@ from .. import einstellungen as einstellungen_modul
 from .. import namen
 from .. import texterkennung
 from . import farben
+from . import hilfe as hilfe_modul
 from .fliesstext import Fliesstext
 
 #: Auflösungen, die jeder Flachbettscanner kann. Die Liste wird beim
@@ -254,25 +255,54 @@ class Texterkennungsseite(QWidget):
         # **Ein Knopf, kein Befehl zum Abtippen.** Wer SCANSuite auf
         # einem fertigen System vorfindet, soll nicht erst ein Terminal
         # suchen müssen — das ist die Stelle, an der jemand aufhört.
+        knopfzeile = QHBoxLayout()
         self.nachruesten = QPushButton("Fehlendes nachrüsten …")
-        self.nachruesten.setVisible(not lage.bereit)
         self.nachruesten.clicked.connect(self._nachruesten)
-        aufbau.addWidget(self.nachruesten)
+        knopfzeile.addWidget(self.nachruesten)
 
+        self.entfernen = QPushButton("Texterkennung entfernen …")
+        self.entfernen.setToolTip(
+            "Entfernt nur, was SCANSuite selbst geholt hat. "
+            "Systempakete bleiben unangetastet.")
+        self.entfernen.clicked.connect(self._entfernen)
+        knopfzeile.addWidget(self.entfernen)
+        knopfzeile.addStretch(1)
+        aufbau.addLayout(knopfzeile)
+
+        self._knoepfe_richten(lage)
         aufbau.addStretch(1)
+
+    def _knoepfe_richten(self, lage):
+        """Nachrüsten zeigen, wenn etwas fehlt; Entfernen, wenn etwas
+        von uns da ist. Beides kann gleichzeitig zutreffen."""
+        from .. import nachruesten as nachruest_modul
+
+        self.nachruesten.setVisible(not lage.bereit)
+        self.entfernen.setVisible(
+            bool(nachruest_modul.entfernbar(nachruest_modul.ALLE)))
 
     def _nachruesten(self):
         from .nachruesten import fehlendes_nachruesten
 
-        if not fehlendes_nachruesten(self):
-            return
-        # Nachgesehen, nicht geglaubt: Die Lage wird neu erhoben.
+        fehlendes_nachruesten(self)
+        self._neu_erheben()
+
+    def _entfernen(self):
+        from .nachruesten import texterkennung_entfernen
+
+        texterkennung_entfernen(self)
+        self._neu_erheben()
+
+    def _neu_erheben(self):
+        """Die Lage neu feststellen — nachgesehen, nicht geglaubt."""
         lage = texterkennung.pruefe()
         self.zustand.setText(lage.meldung)
         self.zustand.setStyleSheet(farben.stil(lage.bereit))
-        self.nachruesten.setVisible(not lage.bereit)
+        self._knoepfe_richten(lage)
         self.an.setEnabled(lage.bereit)
         self.sprache.setEnabled(lage.bereit)
+        if not lage.bereit:
+            self.an.setChecked(False)
         if lage.bereit and self.sprache.count() == 0:
             for kuerzel, name in lage.sprachen:
                 self.sprache.addItem(name, kuerzel)
@@ -323,6 +353,11 @@ class Hauptfenster(QMainWindow):
         innen.addWidget(self.reiter)
 
         knoepfe = QHBoxLayout()
+        self.hilfe = QPushButton("Hilfe")
+        self.hilfe.setToolTip("Das Handbuch — auch mit F1")
+        self.hilfe.clicked.connect(self._hilfe)
+        knoepfe.addWidget(self.hilfe)
+
         self.einrichten = QPushButton("Einrichtung wiederholen …")
         self.einrichten.setToolTip(
             "Führt Schritt für Schritt durch alle Einstellungen, "
@@ -351,6 +386,10 @@ class Hauptfenster(QMainWindow):
         # weil jemand die Schrift vergrößert, wächst das Fenster mit.
         aufbau.setSizeConstraint(QLayout.SetMinimumSize)
 
+        # Am Fenster festhalten: Ein QShortcut, auf den niemand mehr
+        # zeigt, wird weggeräumt - und dann tut F1 nichts mehr.
+        self._f1 = hilfe_modul.f1_verbinden(self)
+
     def _kopf(self, scanner):
         kopf = QWidget()
         kopf.setObjectName("kopfbereich")
@@ -378,6 +417,17 @@ class Hauptfenster(QMainWindow):
         return "%d Tasten erkannt · Profil %s%s" % (
             anzahl, scanner.profil.kennung,
             "" if scanner.profil.bestaetigt else " (ungeprüft)")
+
+    def _hilfe(self):
+        """Das Kapitel zeigen, das zum offenen Reiter passt.
+
+        Wer auf der Texterkennungsseite nicht weiterkommt, sucht nicht
+        das Inhaltsverzeichnis, sondern diesen einen Abschnitt.
+        """
+        hilfe_modul.hilfe_zeigen(self, kapitel=self._kapitel_zum_reiter())
+
+    def _kapitel_zum_reiter(self):
+        return {0: 1, 1: 2, 2: 3}.get(self.reiter.currentIndex(), 0)
 
     def _einrichten(self):
         from .assistent import Einrichtungsassistent
