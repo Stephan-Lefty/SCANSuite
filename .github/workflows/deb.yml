@@ -42,24 +42,23 @@ jobs:
         # es trotzdem.
         run: lintian ../scansuite_*.deb || true
 
-      - name: Paket installieren und benutzen
-        # **Geprüft wird das Paket, nicht der Bau.** Dass
-        # dpkg-buildpackage durchläuft, sagt nichts darüber, ob beim
-        # Anwender etwas ankommt.
+      - name: Paket einsammeln
+        # upload-artifact nimmt keine Pfade mit ».«; dpkg-buildpackage
+        # legt das Paket aber eine Ebene höher ab.
         run: |
-          apt-get install -y -qq ../scansuite_*.deb
-          echo "--- Liegen die Dateien, wo sie hingehören? ---"
-          test -f /usr/share/applications/org.scansuite.SCANSuite.desktop
-          test -f /usr/share/metainfo/org.scansuite.SCANSuite.metainfo.xml
-          test -f /usr/share/icons/hicolor/48x48/apps/scansuite.png
-          echo "--- Lässt es sich aufrufen? ---"
-          scansuite --help
-          echo "--- Findet es seine eigenen Symbole? ---"
-          python3 -c "from scansuite import bilder; \
-            assert bilder.bestes_symbol(), 'kein Symbol gefunden'; \
-            print('Symbol:', bilder.bestes_symbol())"
-          echo "--- Stimmt die Fassung? ---"
-          python3 -c "import scansuite; print(scansuite.__version__)"
+          mkdir -p ausgabe
+          cp ../scansuite_*.deb ausgabe/
+
+      - name: Paket installieren und prüfen
+        # **Geprüft wird das Paket, nicht der Bau** — und außerhalb
+        # des Quellverzeichnisses. Der erste Anlauf lief darin und
+        # fand die Symbole im Repo statt im Paket; geprüft hat er
+        # damit nichts.
+        run: |
+          apt-get install -y -qq ./ausgabe/scansuite_*.deb
+          cd /tmp
+          scansuite --help > /dev/null && echo "Aufruf: ok"
+          python3 "$GITHUB_WORKSPACE/werkzeuge/paket_pruefen.py"
 
       - name: Wieder entfernen
         # Der Rückweg wird gebaut und nie benutzt, bis ihn jemand
@@ -73,7 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: debian-paket
-          path: ../scansuite_*.deb
+          path: ausgabe/scansuite_*.deb
 
       - name: An das Release hängen
         if: startsWith(github.ref, 'refs/tags/v')
@@ -81,5 +80,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           apt-get install -y -qq gh || true
-          gh release upload "${GITHUB_REF_NAME}" ../scansuite_*.deb \
+          gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite_*.deb \
             --clobber || echo "Kein Release zum Anhängen gefunden."
