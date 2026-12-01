@@ -1,0 +1,197 @@
+"""Einstellungen laden, prüfen und speichern.
+
+Liegt nach XDG-Übereinkunft in ~/.config/scansuite/einstellungen.json.
+Eine kaputte oder halb geschriebene Datei darf den Dienst nicht am Starten
+hindern — in dem Fall gelten die Vorgaben, und die beschädigte Datei wird
+beiseitegelegt statt überschrieben.
+"""
+
+import json
+import logging
+import os
+import shutil
+import tempfile
+from dataclasses import asdict, dataclass, field, fields
+
+from . import namen
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+ANWENDUNG = "scansuite"
+
+
+def konfigverzeichnis():
+    basis = os.environ.get("XDG_CONFIG_HOME")
+    if basis:
+        return Path(basis) / ANWENDUNG
+    return Path.home() / ".config" / ANWENDUNG
+
+
+def standardziel():
+    """Wohin gescannte Dateien kommen, wenn nichts eingestellt ist."""
+    # XDG kennt kein Verzeichnis für Scans. Dokumente ist die beste Wahl,
+    # und es wird über xdg-user-dirs lokalisiert.
+    nutzerdirs = konfigverzeichnis().parent / "user-dirs.dirs"
+    try:
+        for zeile in nutzerdirs.read_text().splitlines():
+            if zeile.startswith("XDG_DOCUMENTS_DIR="):
+                wert = zeile.split("=", 1)[1].strip().strip('"')
+                wert = wert.replace("$HOME", str(Path.home()))
+                return Path(wert) / "Scans"
+    except OSError:
+        pass
+    return Path.home() / "Dokumente" / "Scans"
+
+
+@dataclass
+class Scanvorgaben:
+    """Wie gescannt wird, wenn eine Aktion nichts anderes sagt."""
+
+    aufloesung: int = 300
+    modus: str = "Color"
+    breite_mm: float = 0.0
+    """0 heißt: so breit wie das Gerät kann."""
+    hoehe_mm: float = 0.0
+
+
+@dataclass
+class Einstellungen:
+    """Alles, was der Dienst wissen muss."""
+
+    zielordner: str = ""
+    """Leer heißt: `standardziel()` benutzen."""
+
+    namensschema: str = namen.STANDARD
+    """Wie die Datei heißt — siehe `scansuite/namen.py`."""
+
+    eigener_name: str = "Scan"
+    """Der feste Teil des Dateinamens bei den eigenen Schemata."""
+
+    scan: Scanvorgaben = field(default_factory=Scanvorgaben)
+
+    tastenbelegung: dict = field(default_factory=dict)
+    """Tastencode als Text ("0x05") auf Aktionsnamen."""
+
+    texterkennung: bool = False
+    """Nur wirksam, wenn ocrmypdf vorhanden ist."""
+
+    texterkennung_sprache: str = "deu"
+
+    drucker: str = ""
+    """Leer heißt: der Standarddrucker von CUPS."""
+
+    @property
+    def ziel_pfad(self):
+        return Path(self.zielordner) if self.zielordner else standardziel()
+
+    def aktion_fuer(self, code):
+        """Welche Aktion zu einem Tastencode gehört."""
+        return self.tastenbelegung.get(schluessel_fuer(code), "nichts")
+
+    def belege(self, code, aktionsname):
+        self.tastenbelegung[schluessel_fuer(code)] = aktionsname
+
+
+def schluessel_fuer(code):
+    """Tastencodes werden als "0x05" abgelegt, damit die Datei lesbar bleibt."""
+    return "0x%02x" % code
+
+
+def standardbelegung(profil):
+    """Eine sinnvolle Erstbelegung für ein Geräteprofil.
+
+    Die Tastenaufschrift verrät, was der Benutzer erwartet — COPY soll
+    kopieren, SEND soll verschicken. Danach richten wir uns.
+    """
+    nach_namen = {
+        "PDF": "pdf_anhaengen",
+        "PDF-Abschluss": "pdf_abschliessen",
+        "AUTO SCAN": "scan_datei",
+        "SCAN": "scan_datei",
+        "COPY": "kopie_drucken",
+        "SEND": "an_thunderbird",
+    }
+    belegung = {}
+    for taste in profil.tasten:
+        belegung[schluessel_fuer(taste.code)] = nach_namen.get(
+            taste.name, "scan_datei")
+    return belegung
+
+
+def _aus_dict(daten):
+    scan_daten = daten.get("scan") or {}
+    erlaubt = {f.name for f in fields(Scanvorgaben)}
+    scan = Scanvorgaben(**{k: v for k, v in scan_daten.items()
+                           if k in erlaubt})
+
+    erlaubt = {f.name for f in fields(Einstellungen)} - {"scan"}
+    rest = {k: v for k, v in daten.items() if k in erlaubt}
+    return Einstellungen(scan=scan, **rest)
+
+
+def pfad():
+    return konfigverzeichnis() / "einstellungen.json"
+
+
+def lade(datei=None):
+    """Einstellungen lesen. Bei jedem Problem gelten die Vorgaben."""
+    datei = Path(datei) if datei else pfad()
+    try:
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        logger.debug("Noch keine Einstellungen unter %s", datei)
+        return Einstellungen()
+    except (json.JSONDecodeError, UnicodeDecodeError) as fehler:
+        beiseite = datei.with_suffix(".json.kaputt")
+        logger.error(
+            "Die Einstellungen in %s sind unlesbar (%s). Die Datei wird als "
+            "%s beiseitegelegt, es gelten die Vorgaben.",
+            datei, fehler, beiseite.name)
+        try:
+            shutil.move(str(datei), str(beiseite))
+        except OSError:
+            logger.warning("Die beschädigte Datei ließ sich nicht umbenennen")
+        return Einstellungen()
+    except OSError as fehler:
+        logger.error("Einstellungen nicht lesbar: %s", fehler)
+        return Einstellungen()
+
+    if not isinstance(daten, dict):
+        logger.error("Die Einstellungsdatei enthält kein Objekt, "
+                     "es gelten die Vorgaben")
+        return Einstellungen()
+
+    try:
+        return _aus_dict(daten)
+    except TypeError as fehler:
+        logger.error("Einstellungen passen nicht zum erwarteten Aufbau (%s), "
+                     "es gelten die Vorgaben", fehler)
+        return Einstellungen()
+
+
+def speichere(einstellungen, datei=None):
+    """Einstellungen schreiben — erst vollständig, dann umbenennen.
+
+    So bleibt bei einem Absturz mitten im Schreiben die alte Fassung heil,
+    statt dass eine halbe Datei zurückbleibt.
+    """
+    datei = Path(datei) if datei else pfad()
+    datei.parent.mkdir(parents=True, exist_ok=True)
+
+    inhalt = json.dumps(asdict(einstellungen), indent=2, ensure_ascii=False)
+    griff, zwischenname = tempfile.mkstemp(
+        dir=str(datei.parent), prefix=".einstellungen-", suffix=".json")
+    try:
+        with os.fdopen(griff, "w", encoding="utf-8") as f:
+            f.write(inhalt + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(zwischenname, datei)
+    except BaseException:
+        try:
+            os.unlink(zwischenname)
+        except OSError:
+            pass
+        raise
+    return datei

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AppStream-Beschreibung für die Software-Verwaltung.
+
+  Ohne diese Datei - und ohne <pkgname> darin - erscheint das Programm
+  in GNOME Software und Discover gar nicht erst, auch wenn es sauber
+  installiert ist. In MailBurg hat das einmal gefehlt, und die Datei lag
+  dabei sogar im Paket, nur an der falschen Stelle.
+-->
+<component type="desktop-application">
+  <id>org.scansuite.SCANSuite</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>SCANSuite</name>
+  <name xml:lang="en">SCANSuite</name>
+
+  <summary>Die Tasten des Scanners mit eigenen Funktionen belegen</summary>
+  <summary xml:lang="en">Assign your own functions to the scanner buttons</summary>
+
+  <description>
+    <p>
+      Viele Flachbettscanner haben Tasten am Gerät — für PDF, Kopie oder
+      E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf
+      diese Tasten und führt aus, was Sie ihnen zugeordnet haben.
+    </p>
+    <p>Was eine Taste auslösen kann:</p>
+    <ul>
+      <li>Scannen und als Bilddatei ablegen</li>
+      <li>Seite an ein mehrseitiges PDF anhängen</li>
+      <li>Das PDF abschließen und speichern</li>
+      <li>Eine Kopie an den Drucker schicken</li>
+      <li>Den Scan als Anhang an Thunderbird übergeben</li>
+    </ul>
+    <p>
+      Die Texterkennung ist freiwillig. Ist ocrmypdf vorhanden, legt
+      SCANSuite den erkannten Text als unsichtbare Ebene in das PDF —
+      das Bild bleibt unverändert, das Dokument wird durchsuchbar.
+      Fehlt das Programm, arbeitet alles andere unverändert weiter.
+    </p>
+    <p xml:lang="en">
+      Many flatbed scanners have buttons on the device, but under Linux
+      they usually do nothing. SCANSuite listens for those buttons and
+      runs whatever you assigned to them: scan to file, append a page to
+      a multi-page PDF, send a copy to the printer, or attach the scan
+      to a new mail.
+    </p>
+  </description>
+
+  <developer id="org.scansuite">
+    <name>Stephan Rösner</name>
+  </developer>
+
+  <url type="homepage">https://github.com/Stephan-Lefty/SCANSuite</url>
+  <url type="bugtracker">https://github.com/Stephan-Lefty/SCANSuite/issues</url>
+
+  <launchable type="desktop-id">org.scansuite.SCANSuite.desktop</launchable>
+  <pkgname>scansuite</pkgname>
+
+  <categories>
+    <category>Graphics</category>
+    <category>Scanning</category>
+  </categories>
+
+  <keywords>
+    <keyword>Scanner</keyword>
+    <keyword>Scannen</keyword>
+    <keyword>SANE</keyword>
+    <keyword>PDF</keyword>
+    <keyword>OCR</keyword>
+    <keyword xml:lang="en">scanner</keyword>
+    <keyword xml:lang="en">scanning</keyword>
+  </keywords>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-01">
+      <description>
+        <p>
+          Erste Fassung. Erkennt die Tasten der Canon CanoScan LiDE 400
+          und belegt sie frei; Scannen nach PNG und mehrseitigem PDF.
+        </p>
+      </description>
+    </release>
+  </releases>
+</component>

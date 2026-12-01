@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=SCANSuite
+GenericName=Scansuite
+GenericName[en]=Scan suite
+Comment=Die Tasten des Scanners mit eigenen Funktionen belegen
+Comment[en]=Assign your own functions to the scanner buttons
+Exec=scansuite-fenster
+Icon=scansuite
+Terminal=false
+Categories=Graphics;Scanning;
+Keywords=Scanner;Scannen;Scan;SANE;Taste;Button;OCR;PDF;
+StartupNotify=true
+StartupWMClass=scansuite

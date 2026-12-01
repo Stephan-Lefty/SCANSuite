@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+#
+# SCANSuite einrichten.
+#
+# Legt eine eigene venv unter ~/.local/share/scansuite an und verbindet
+# sie mit den Systempaketen. Das hat auf Arch, Manjaro und Debian 12
+# aufwärts einen handfesten Grund: Dort ist das System-Python nach
+# PEP 668 »extern verwaltet«, und `pip install --user` verweigert den
+# Dienst. Mit --system-site-packages kommen PySide6 und Pillow weiter
+# vom Paketmanager und bekommen dessen Sicherheitsupdates; nur
+# SCANSuite selbst liegt in der venv.
+#
+set -euo pipefail
+
+ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/scansuite"
+VENV="$ZIEL/venv"
+BIN="$HOME/.local/bin"
+ANWENDUNGEN="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+SYMBOLE="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
+METADATEN="${XDG_DATA_HOME:-$HOME/.local/share}/metainfo"
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+
+QUELLE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+sage() { printf '%s\n' "$*"; }
+warne() { printf 'Achtung: %s\n' "$*" >&2; }
+
+# ---------------------------------------------------------- Voraussetzungen
+
+sage "SCANSuite wird eingerichtet."
+sage ""
+
+if ! command -v python3 >/dev/null; then
+    warne "python3 fehlt. Ohne das geht nichts."
+    exit 1
+fi
+
+fehlt=()
+python3 -c "import PySide6" 2>/dev/null || fehlt+=("PySide6")
+python3 -c "import PIL" 2>/dev/null || fehlt+=("Pillow")
+
+if [ ${#fehlt[@]} -gt 0 ]; then
+    sage "Diese Pakete fehlen im System: ${fehlt[*]}"
+    sage "Sie werden gleich in die venv geholt. Schneller und besser"
+    sage "gepflegt wäre es über den Paketmanager:"
+    sage ""
+    sage "  Debian, Ubuntu und GuideOS"
+    sage "  sudo apt install python3-pyside6.qtwidgets python3-pil"
+    sage ""
+    sage "  Arch und Manjaro"
+    sage "  sudo pacman -S pyside6 python-pillow"
+    sage ""
+fi
+
+# **Nur eine Warnung, kein Abbruch.** Ohne libusb läuft die
+# Tastenerkennung nicht, ohne libsane das Scannen - aber die
+# Einstellungen lassen sich trotzdem öffnen, und die Meldung im
+# Programm ist deutlicher als ein abgebrochenes Installationsskript.
+for lib in libusb-1.0.so.0 libsane.so.1; do
+    if ! ldconfig -p 2>/dev/null | grep -q "$lib"; then
+        warne "$lib wurde nicht gefunden."
+        case "$lib" in
+            libusb*) warne "  Ohne sie werden die Scannertasten nicht erkannt." ;;
+            libsane*) warne "  Ohne sie lässt sich nicht scannen." ;;
+        esac
+    fi
+done
+
+# -------------------------------------------------------------------- venv
+
+sage "Umgebung unter $VENV …"
+mkdir -p "$ZIEL"
+if [ ! -d "$VENV" ]; then
+    python3 -m venv --system-site-packages "$VENV"
+fi
+
+# Ohne -q zieht pip bei fehlendem PySide6 minutenlang schweigend
+# Pakete - in MailBurg hat das jemand für einen Absturz gehalten.
+"$VENV/bin/pip" install --upgrade pip >/dev/null 2>&1 || true
+sage "SCANSuite wird installiert (das kann beim ersten Mal dauern) …"
+"$VENV/bin/pip" install "$QUELLE"
+
+# ----------------------------------------------------------------- Starter
+
+mkdir -p "$BIN"
+for befehl in scansuite scansuite-fenster; do
+    ln -sf "$VENV/bin/$befehl" "$BIN/$befehl"
+done
+sage "Befehle liegen in $BIN"
+
+# ------------------------------------------------------------ Dateien ablegen
+
+DATEN="$("$VENV/bin/python" -c 'import scansuite, pathlib; print(pathlib.Path(scansuite.__file__).parent)')"
+
+mkdir -p "$ANWENDUNGEN" "$METADATEN"
+install -m644 "$DATEN/paketdaten/org.scansuite.SCANSuite.desktop" \
+    "$ANWENDUNGEN/org.scansuite.SCANSuite.desktop"
+install -m644 "$DATEN/paketdaten/org.scansuite.SCANSuite.metainfo.xml" \
+    "$METADATEN/org.scansuite.SCANSuite.metainfo.xml"
+
+for pfad in "$DATEN"/bilder/hicolor/*/apps/scansuite.png; do
+    [ -e "$pfad" ] || continue
+    groesse="$(basename "$(dirname "$(dirname "$pfad")")")"
+    mkdir -p "$SYMBOLE/$groesse/apps"
+    install -m644 "$pfad" "$SYMBOLE/$groesse/apps/scansuite.png"
+done
+
+command -v update-desktop-database >/dev/null && \
+    update-desktop-database "$ANWENDUNGEN" 2>/dev/null || true
+command -v gtk-update-icon-cache >/dev/null && \
+    gtk-update-icon-cache -qtf "$SYMBOLE" 2>/dev/null || true
+
+sage "Startmenü-Eintrag, Symbole und AppStream-Daten sind abgelegt."
+
+# ---------------------------------------------------------------- Autostart
+
+if [ "${1:-}" = "--mit-autostart" ]; then
+    mkdir -p "$AUTOSTART"
+    install -m644 "$DATEN/paketdaten/scansuite-autostart.desktop" \
+        "$AUTOSTART/scansuite.desktop"
+    sage "Autostart eingerichtet — SCANSuite startet künftig mit der Anmeldung."
+else
+    sage ""
+    sage "Autostart ist *nicht* eingerichtet. Wer das möchte:"
+    sage ""
+    sage "  ./install.sh --mit-autostart"
+fi
+
+# ------------------------------------------------------------------ Rechte
+
+if ! id -nG | tr ' ' '\n' | grep -qxE 'lp|scanner|plugdev'; then
+    sage ""
+    warne "Sie sind in keiner der Gruppen lp, scanner oder plugdev."
+    warne "Ohne eine davon kommt SCANSuite nicht an den Scanner."
+    sage "Unter Arch und Manjaro hilft meist:"
+    sage ""
+    sage "  sudo usermod -aG lp $USER"
+    sage ""
+    sage "Danach einmal ab- und wieder anmelden."
+fi
+
+# ------------------------------------------------------------------- Schluss
+
+sage ""
+sage "Fertig. SCANSuite steht im Startmenü, oder von Hand:"
+sage ""
+sage "  scansuite-fenster"
+sage ""
+sage "Ohne Fenster, nur auf Tasten hören:"
+sage ""
+sage "  scansuite"
+
+if ! printf '%s' ":$PATH:" | grep -q ":$BIN:"; then
+    sage ""
+    warne "$BIN steht nicht in Ihrem Suchpfad."
+    # Geprüft wird die Shell des Anwenders, nicht die dieses Skripts:
+    # Viele Distributionen tragen den Ordner in /etc/profile ein, das
+    # fish nicht liest - bash fände ihn, fish nicht.
+    case "$(basename "${SHELL:-bash}")" in
+        fish) sage "  fish_add_path ~/.local/bin" ;;
+        zsh)  sage "  echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc" ;;
+        *)    sage "  echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.bashrc" ;;
+    esac
+fi

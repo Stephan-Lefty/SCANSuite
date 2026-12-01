@@ -1,0 +1,140 @@
+# SCANSuite
+
+**Your scanner's buttons finally do something.**
+
+[Deutsch](README.md) · [Changelog](CHANGELOG.md)
+
+Many flatbed scanners have buttons on the device — for PDF, copy or
+e-mail. Under Linux they usually do nothing. SCANSuite listens for
+those buttons and runs whatever you assigned to them.
+
+![SCANSuite](grafik/scansuite.png)
+
+## What a button can trigger
+
+| Action | What happens |
+|---|---|
+| Scan to file | One page as an image in the target folder |
+| Append page to PDF | Collects pages, writes nothing yet |
+| Finish PDF | Writes the collected pages as one PDF |
+| Copy to printer | Scans and sends it to CUPS |
+| Attach to Thunderbird | Opens a new message with the PDF attached |
+| Do nothing | The button stays unassigned |
+
+Plus **optional text recognition**: if `ocrmypdf` is present, SCANSuite
+puts the recognised text into the PDF as an invisible layer. The image
+stays untouched, the document becomes searchable. Without it everything
+else works unchanged — and SCANSuite offers to install it with one
+click.
+
+## Setting up
+
+```
+git clone https://github.com/Stephan-Lefty/SCANSuite.git
+cd SCANSuite
+./install.sh
+```
+
+On first start a wizard walks you through everything: check
+prerequisites, find the scanner, detect the buttons, assign them,
+choose folder and file naming, pick a resolution, and finally a test
+scan.
+
+To start SCANSuite when you log in:
+
+```
+./install.sh --mit-autostart
+```
+
+## Using it
+
+```
+scansuite-fenster     window and button service
+scansuite             service only, no window
+scansuite --zeigen    what was detected and configured
+```
+
+The tray icon lets you **pause** SCANSuite. You need that when scanning
+with another program: while SCANSuite listens for buttons, it keeps the
+scanner claimed.
+
+## File naming
+
+Four schemes, no format codes to memorise:
+
+| Scheme | Example |
+|---|---|
+| Scan-date-time | `Scan-20261201-103045.png` |
+| Own name-number | `Rechnung-000001.png` |
+| Own name-date-number | `Rechnung-20261201-000001.png` |
+| Own name-date-time | `Rechnung-20261201-103045.png` |
+
+The running number comes from the target folder, not from a stored
+counter. A counter would drift apart as soon as someone moves files —
+and then an original would be overwritten that cannot be recovered.
+**An existing file is never overwritten.**
+
+## Which scanners
+
+Exactly one device has been verified so far: the **Canon CanoScan
+LiDE 400**. Further profiles are taken from the SANE driver source and
+have not been measured on any device; the program marks them as such.
+
+**For unknown devices there is learning mode.** The wizard records your
+button presses one by one, compares the packets and works out by itself
+which byte carries the button code. The same method yields, for the
+LiDE 400, exactly the byte documented in the driver source — which is
+the proof that it works.
+
+The scanner has to report its buttons through a USB interrupt endpoint.
+Most do; which endpoint it is, SCANSuite determines on its own.
+
+## Why not through SANE
+
+SANE has button options (`button-1`, `button-2`), and querying them
+would be the obvious route. It does not hold up: in the `pixma` backend
+`update_button_state()` seeds the flags with their **previous** value,
+so they can only rise from 0 to 1; the accompanying fields are written
+only when a flag has just changed.
+
+After opening the device, exactly **two** button events can be received
+— after that the query is dead. Useless for a service meant to listen
+for hours. Measured and documented in
+[forschung/messprotokoll.md](forschung/messprotokoll.md) (German).
+
+SCANSuite therefore reads the buttons itself at the USB interrupt
+endpoint. For **scanning**, SANE remains the foundation.
+
+## Requirements
+
+| | |
+|---|---|
+| Python | 3.10 or newer |
+| PySide6 | for the interface |
+| Pillow | for images and PDF |
+| libusb-1.0 | for the buttons |
+| libsane | for scanning |
+| ocrmypdf | optional, for text recognition |
+| CUPS, Thunderbird | optional, for copy and attach |
+
+`libusb` and `libsane` are called through ctypes rather than Python
+packages — they are present on any system that scans at all.
+
+You need to be in a group allowed to access the scanner; depending on
+the distribution that is `lp`, `scanner` or `plugdev`.
+
+## Contributing
+
+Tests run without a scanner:
+
+```
+python3 -m unittest discover -s tests
+```
+
+If you teach SCANSuite a device it does not know yet: the result ends
+up in `~/.config/scansuite/`. It can become a profile everyone
+benefits from.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

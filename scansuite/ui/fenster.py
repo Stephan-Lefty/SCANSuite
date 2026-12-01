@@ -1,0 +1,385 @@
+"""Das Fenster von SCANSuite: Tastenbelegung und Einstellungen.
+
+Aufbau nach dem Vorbild von MailBurg — Kopfbereich mit Kante darunter,
+Reiter für die Bereiche, Statuszeile mit der einen Angabe, die immer
+stimmen muss. Farben kommen aus der Systempalette, nicht von hier.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontDatabase
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
+    QLabel,
+    QLayout, QLineEdit, QMainWindow, QPushButton, QStatusBar,
+    QTabWidget, QVBoxLayout, QWidget,
+)
+
+from .. import aktionen as aktionen_modul
+from .. import einstellungen as einstellungen_modul
+from .. import namen
+from .. import texterkennung
+from . import farben
+from .fliesstext import Fliesstext
+
+#: Auflösungen, die jeder Flachbettscanner kann. Die Liste wird beim
+#: Erkennen eines Geräts durch dessen eigene ersetzt.
+AUFLOESUNGEN = (75, 150, 300, 600, 1200)
+
+MODI = (
+    ("Color", "Farbe"),
+    ("Gray", "Graustufen"),
+    ("Lineart", "Strichzeichnung"),
+)
+
+
+def auswahlfeld():
+    """Ein Auswahlfeld, das so breit wird wie sein längster Eintrag.
+
+    Qt macht eine QComboBox sonst so breit, wie das Layout ihr Platz
+    gibt, und schneidet längere Einträge ab — und zwar genau dann, wenn
+    man sie lesen will. In MailBurg waren davon alle vierzehn
+    Auswahlfelder betroffen; hier wird es gleich an einer Stelle
+    erledigt, damit das fünfte, das später dazukommt, es auch bekommt.
+    """
+    feld = QComboBox()
+    feld.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+    return feld
+
+
+class Tastenseite(QWidget):
+    """Je Taste ein Auswahlfeld mit der Aktion dahinter."""
+
+    def __init__(self, scanner, einstellungen, eltern=None):
+        super().__init__(eltern)
+        self.einstellungen = einstellungen
+        self.felder = {}
+
+        aufbau = QVBoxLayout(self)
+
+        if scanner is None:
+            aufbau.addWidget(Fliesstext(
+                "<b>Kein Scanner gefunden.</b><br><br>"
+                "Hängt das Gerät am USB und ist es eingeschaltet? "
+                "Wenn ja, reichen vermutlich die Rechte nicht — unter "
+                "Linux gehört der Scanner je nach Distribution der "
+                "Gruppe <tt>lp</tt>, <tt>scanner</tt> oder "
+                "<tt>plugdev</tt>."))
+            aufbau.addStretch(1)
+            return
+
+        aufbau.addWidget(Fliesstext(
+            "Jede Taste am Gerät lässt sich frei belegen. "
+            "Die Vorgabe richtet sich nach der Aufschrift — was "
+            "<i>COPY</i> heißt, kopiert."))
+
+        kasten = QGroupBox("Die Tasten von %s" % scanner.name)
+        formular = QFormLayout(kasten)
+        formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        for taste in scanner.profil.tasten:
+            feld = auswahlfeld()
+            for aktion in aktionen_modul.ALLE:
+                feld.addItem(aktion.name, aktion.kennung)
+            gewaehlt = einstellungen.aktion_fuer(taste.code)
+            stelle = feld.findData(gewaehlt)
+            feld.setCurrentIndex(stelle if stelle >= 0 else 0)
+            feld.setToolTip(
+                aktionen_modul.aktion_fuer(gewaehlt).erklaerung)
+            feld.currentIndexChanged.connect(
+                lambda _, f=feld: f.setToolTip(
+                    aktionen_modul.aktion_fuer(f.currentData()).erklaerung))
+            self.felder[taste.code] = feld
+            formular.addRow("%s" % taste.name, feld)
+
+        aufbau.addWidget(kasten)
+
+        if not scanner.profil.bestaetigt:
+            hinweis = Fliesstext(
+                "<b>Hinweis:</b> Dieses Geräteprofil stammt aus dem "
+                "Quelltext des SANE-Treibers und wurde an keinem Gerät "
+                "überprüft. Melden Sie gern, ob die Tasten richtig "
+                "erkannt werden.")
+            hinweis.setStyleSheet(farben.stil(False))
+            aufbau.addWidget(hinweis)
+
+        aufbau.addStretch(1)
+
+    def uebernehmen(self):
+        for code, feld in self.felder.items():
+            self.einstellungen.belege(code, feld.currentData())
+
+
+class Scanseite(QWidget):
+    """Auflösung, Farbmodus und wohin die Dateien kommen."""
+
+    def __init__(self, einstellungen, eltern=None):
+        super().__init__(eltern)
+        self.einstellungen = einstellungen
+
+        aufbau = QVBoxLayout(self)
+
+        kasten = QGroupBox("Wie gescannt wird")
+        formular = QFormLayout(kasten)
+        formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        self.aufloesung = auswahlfeld()
+        for dpi in AUFLOESUNGEN:
+            self.aufloesung.addItem("%d dpi" % dpi, dpi)
+        stelle = self.aufloesung.findData(einstellungen.scan.aufloesung)
+        self.aufloesung.setCurrentIndex(stelle if stelle >= 0 else 2)
+        formular.addRow("Auflösung", self.aufloesung)
+
+        self.modus = auswahlfeld()
+        for wert, name in MODI:
+            self.modus.addItem(name, wert)
+        stelle = self.modus.findData(einstellungen.scan.modus)
+        self.modus.setCurrentIndex(stelle if stelle >= 0 else 0)
+        formular.addRow("Farbe", self.modus)
+
+        aufbau.addWidget(kasten)
+
+        ablage = QGroupBox("Wohin die Dateien kommen")
+        ablageaufbau = QFormLayout(ablage)
+        ablageaufbau.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        zeile = QWidget()
+        nebeneinander = QHBoxLayout(zeile)
+        nebeneinander.setContentsMargins(0, 0, 0, 0)
+        self.ordner = QLineEdit(str(einstellungen.ziel_pfad))
+        self.ordner.setMinimumWidth(farben.feldbreite(
+            self.ordner.fontMetrics(), self.ordner.text()))
+        nebeneinander.addWidget(self.ordner, 1)
+        self.suchen = QPushButton("Durchsuchen …")
+        self.suchen.clicked.connect(self._ordner_waehlen)
+        nebeneinander.addWidget(self.suchen)
+        ablageaufbau.addRow("Zielordner", zeile)
+
+        self.schema = auswahlfeld()
+        for kennung, bezeichnung, _beispiel, erklaerung in namen.SCHEMATA:
+            self.schema.addItem(bezeichnung, kennung)
+            self.schema.setItemData(self.schema.count() - 1, erklaerung,
+                                    Qt.ToolTipRole)
+        stelle = self.schema.findData(einstellungen.namensschema)
+        self.schema.setCurrentIndex(stelle if stelle >= 0 else 0)
+        self.schema.currentIndexChanged.connect(self._vorschau_erneuern)
+        ablageaufbau.addRow("Benennung", self.schema)
+
+        self.eigener_name = QLineEdit(einstellungen.eigener_name)
+        self.eigener_name.setPlaceholderText("zum Beispiel Rechnung")
+        self.eigener_name.textChanged.connect(self._vorschau_erneuern)
+        ablageaufbau.addRow("Eigener Name", self.eigener_name)
+
+        self.vorschau = QLabel()
+        self.vorschau.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        ablageaufbau.addRow("Heißt dann", self.vorschau)
+
+        aufbau.addWidget(ablage)
+        aufbau.addStretch(1)
+        self._vorschau_erneuern()
+
+    def _ordner_waehlen(self):
+        gewaehlt = QFileDialog.getExistingDirectory(
+            self, "Wohin sollen die Scans?", self.ordner.text() or
+            str(Path.home()))
+        if gewaehlt:
+            self.ordner.setText(gewaehlt)
+
+    def _vorschau_erneuern(self):
+        """Zeigt, wie die nächste Datei heißen wird.
+
+        Ein Beispiel sagt mehr als jede Erklärung — und es verhindert,
+        dass jemand erst nach dem Scannen merkt, dass der Name nicht
+        der ist, den er wollte.
+        """
+        schema = self.schema.currentData()
+        # Bei der Vorgabe ist der eigene Name ohne Wirkung. Das Feld
+        # auszugrauen sagt das deutlicher als jeder Hinweistext.
+        braucht_namen = schema != namen.STANDARD
+        self.eigener_name.setEnabled(braucht_namen)
+
+        self.vorschau.setText("<tt>%s.png</tt>" % namen.beispiel(
+            schema, self.eigener_name.text()))
+
+    def uebernehmen(self):
+        self.einstellungen.scan.aufloesung = self.aufloesung.currentData()
+        self.einstellungen.scan.modus = self.modus.currentData()
+        self.einstellungen.zielordner = self.ordner.text().strip()
+        self.einstellungen.namensschema = self.schema.currentData()
+        self.einstellungen.eigener_name = namen.saeubere(
+            self.eigener_name.text())
+
+
+class Texterkennungsseite(QWidget):
+    """Texterkennung — optional, und das steht auch da."""
+
+    def __init__(self, einstellungen, lage, eltern=None):
+        super().__init__(eltern)
+        self.einstellungen = einstellungen
+
+        aufbau = QVBoxLayout(self)
+        aufbau.addWidget(Fliesstext(
+            "Die Texterkennung legt den erkannten Text als unsichtbare "
+            "Ebene in das PDF. Das Bild bleibt unverändert — das "
+            "Dokument wird nur durchsuchbar."))
+
+        kasten = QGroupBox("Texterkennung")
+        formular = QFormLayout(kasten)
+        formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        self.an = QCheckBox("Gescannte PDF durchsuchbar machen")
+        self.an.setChecked(einstellungen.texterkennung and lage.bereit)
+        self.an.setEnabled(lage.bereit)
+        formular.addRow(self.an)
+
+        self.sprache = auswahlfeld()
+        for kuerzel, name in lage.sprachen:
+            self.sprache.addItem(name, kuerzel)
+        stelle = self.sprache.findData(einstellungen.texterkennung_sprache)
+        if stelle >= 0:
+            self.sprache.setCurrentIndex(stelle)
+        self.sprache.setEnabled(lage.bereit)
+        formular.addRow("Sprache", self.sprache)
+
+        aufbau.addWidget(kasten)
+
+        self.zustand = Fliesstext(lage.meldung)
+        self.zustand.setStyleSheet(farben.stil(lage.bereit))
+        aufbau.addWidget(self.zustand)
+
+        # **Ein Knopf, kein Befehl zum Abtippen.** Wer SCANSuite auf
+        # einem fertigen System vorfindet, soll nicht erst ein Terminal
+        # suchen müssen — das ist die Stelle, an der jemand aufhört.
+        self.nachruesten = QPushButton("Fehlendes nachrüsten …")
+        self.nachruesten.setVisible(not lage.bereit)
+        self.nachruesten.clicked.connect(self._nachruesten)
+        aufbau.addWidget(self.nachruesten)
+
+        aufbau.addStretch(1)
+
+    def _nachruesten(self):
+        from .nachruesten import fehlendes_nachruesten
+
+        if not fehlendes_nachruesten(self):
+            return
+        # Nachgesehen, nicht geglaubt: Die Lage wird neu erhoben.
+        lage = texterkennung.pruefe()
+        self.zustand.setText(lage.meldung)
+        self.zustand.setStyleSheet(farben.stil(lage.bereit))
+        self.nachruesten.setVisible(not lage.bereit)
+        self.an.setEnabled(lage.bereit)
+        self.sprache.setEnabled(lage.bereit)
+        if lage.bereit and self.sprache.count() == 0:
+            for kuerzel, name in lage.sprachen:
+                self.sprache.addItem(name, kuerzel)
+
+    def uebernehmen(self):
+        self.einstellungen.texterkennung = self.an.isChecked()
+        if self.sprache.currentData():
+            self.einstellungen.texterkennung_sprache = \
+                self.sprache.currentData()
+
+
+class Hauptfenster(QMainWindow):
+    """Das Fenster von SCANSuite."""
+
+    def __init__(self, scanner, einstellungen, ocr_lage, eltern=None):
+        super().__init__(eltern)
+        self.scanner = scanner
+        self.einstellungen = einstellungen
+
+        self.setWindowTitle("SCANSuite")
+
+        mitte = QWidget()
+        aufbau = QVBoxLayout(mitte)
+        aufbau.setContentsMargins(0, 0, 0, 0)
+        aufbau.setSpacing(0)
+
+        aufbau.addWidget(self._kopf(scanner))
+
+        inhalt = QWidget()
+        innen = QVBoxLayout(inhalt)
+
+        self.reiter = QTabWidget()
+        self.tastenseite = Tastenseite(scanner, einstellungen)
+        self.scanseite = Scanseite(einstellungen)
+        self.ocrseite = Texterkennungsseite(einstellungen, ocr_lage)
+        self.reiter.addTab(self.tastenseite, "Tasten")
+        self.reiter.addTab(self.scanseite, "Scannen")
+        self.reiter.addTab(self.ocrseite, "Texterkennung")
+        innen.addWidget(self.reiter)
+
+        knoepfe = QHBoxLayout()
+        self.einrichten = QPushButton("Einrichtung wiederholen …")
+        self.einrichten.setToolTip(
+            "Führt Schritt für Schritt durch alle Einstellungen, "
+            "mit Testscan am Ende.")
+        self.einrichten.clicked.connect(self._einrichten)
+        knoepfe.addWidget(self.einrichten)
+        knoepfe.addStretch(1)
+        self.schliessen = QPushButton("Schließen")
+        self.speichern = QPushButton("Speichern")
+        self.speichern.setDefault(True)
+        knoepfe.addWidget(self.schliessen)
+        knoepfe.addWidget(self.speichern)
+        innen.addLayout(knoepfe)
+
+        aufbau.addWidget(inhalt, 1)
+        self.setCentralWidget(mitte)
+
+        leiste = QStatusBar()
+        leiste.showMessage(self._zustandstext(scanner))
+        self.setStatusBar(leiste)
+
+        self.speichern.clicked.connect(self._speichern)
+        self.schliessen.clicked.connect(self.close)
+
+        # Bindet die Mindestgröße dauerhaft ans Layout: Wächst der Text,
+        # weil jemand die Schrift vergrößert, wächst das Fenster mit.
+        aufbau.setSizeConstraint(QLayout.SetMinimumSize)
+
+    def _kopf(self, scanner):
+        kopf = QWidget()
+        kopf.setObjectName("kopfbereich")
+        aufbau = QHBoxLayout(kopf)
+
+        if scanner is None:
+            titel = QLabel("<b>Kein Scanner gefunden</b>")
+        else:
+            titel = QLabel("<b>%s</b>" % scanner.name)
+            titel.setToolTip(scanner.kennung)
+        aufbau.addWidget(titel)
+        aufbau.addStretch(1)
+
+        self.zustand = QLabel(
+            "lauscht auf Tasten" if scanner else "kein Gerät")
+        self.zustand.setStyleSheet(farben.stil(scanner is not None))
+        aufbau.addWidget(self.zustand)
+        return kopf
+
+    @staticmethod
+    def _zustandstext(scanner):
+        if scanner is None:
+            return "Kein Gerät — Einstellungen lassen sich trotzdem ändern."
+        anzahl = len(scanner.profil.tasten)
+        return "%d Tasten erkannt · Profil %s%s" % (
+            anzahl, scanner.profil.kennung,
+            "" if scanner.profil.bestaetigt else " (ungeprüft)")
+
+    def _einrichten(self):
+        from .assistent import Einrichtungsassistent
+
+        assistent = Einrichtungsassistent(self.einstellungen, self)
+        if assistent.exec():
+            self.statusBar().showMessage(
+                "Einrichtung gespeichert. Für die neue Tastenbelegung "
+                "SCANSuite bitte neu starten.", 0)
+
+    def _speichern(self):
+        for seite in (self.tastenseite, self.scanseite, self.ocrseite):
+            seite.uebernehmen()
+        ziel = einstellungen_modul.speichere(self.einstellungen)
+        self.statusBar().showMessage("Gespeichert in %s" % ziel, 5000)

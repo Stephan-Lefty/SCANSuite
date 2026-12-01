@@ -1,0 +1,191 @@
+"""Einstiegspunkt der Oberfläche.
+
+    python3 -m scansuite.ui              Fenster und Tray, Dienst läuft
+    python3 -m scansuite.ui --nur-fenster   nur die Einstellungen
+"""
+
+import argparse
+import logging
+import sys
+
+from PySide6.QtCore import QObject
+from PySide6.QtWidgets import (QApplication, QDialog, QMessageBox,
+                               QSystemTrayIcon)
+
+from .. import bilder
+from .. import einstellungen as einstellungen_modul
+from .. import texterkennung
+from ..tasten.geraete import finde_scanner
+from ..tasten.usb import UsbFehler
+from . import farben
+from .arbeit import DienstFaden
+from .fenster import Hauptfenster
+from .tray import Trayicon, symbol
+
+logger = logging.getLogger(__name__)
+
+
+def _scanner_suchen():
+    """Den ersten Scanner finden, oder None.
+
+    Ohne Gerät soll das Fenster trotzdem aufgehen — Einstellungen
+    ändern will man auch, wenn der Scanner nicht angesteckt ist.
+    """
+    try:
+        gefunden = finde_scanner()
+    except UsbFehler as fehler:
+        logger.warning("Suche nach Scannern gescheitert: %s", fehler)
+        return None
+    return gefunden[0] if gefunden else None
+
+
+class Anwendung(QObject):
+    """Hält Fenster, Tray und den Dienstfaden zusammen."""
+
+    def __init__(self, anwendung, scanner, einstellungen, mit_dienst=True):
+        super().__init__()
+        self.anwendung = anwendung
+        self.scanner = scanner
+        self.einstellungen = einstellungen
+        self.faden = None
+
+        self.fenster = Hauptfenster(scanner, einstellungen,
+                                    texterkennung.pruefe())
+
+        self.tray = None
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            self.tray = Trayicon(self.fenster)
+            # **Methoden, keine Lambdas.** Siehe arbeit.py.
+            self.tray.pause.toggled.connect(self._pause_umgelegt)
+            self.tray.beenden.triggered.connect(self._beenden)
+            self.tray.show()
+        else:
+            logger.info("Keine Ablage für Symbole in dieser "
+                        "Arbeitsumgebung — SCANSuite läuft ohne Tray.")
+
+        if mit_dienst and scanner is not None:
+            self._dienst_starten()
+
+    # ------------------------------------------------------------ Dienst
+
+    def _dienst_starten(self):
+        if self.faden is not None and self.faden.isRunning():
+            return
+        self.faden = DienstFaden(self.scanner, self.einstellungen)
+        self.faden.gemeldet.connect(self._auf_meldung)
+        self.faden.beendet.connect(self._auf_dienstende)
+        self.faden.start()
+
+    def _dienst_anhalten(self):
+        if self.faden is None or not self.faden.isRunning():
+            return
+        self.faden.anhalten()
+        # Ein laufender Scan braucht seine Zeit; danach kehrt die
+        # Schleife zurück. Wir warten, damit das Gerät wirklich frei
+        # ist, bevor jemand ein anderes Programm startet.
+        if not self.faden.wait(30000):
+            logger.warning("Der Dienstfaden endet nicht, er wird "
+                           "liegen gelassen")
+
+    def _pause_umgelegt(self, angehalten):
+        if angehalten:
+            self._setze_zustand("wird angehalten …")
+            self._dienst_anhalten()
+            self._setze_zustand("angehalten — Scanner ist frei")
+        else:
+            self._dienst_starten()
+            self._setze_zustand("lauscht auf Tasten")
+
+    # ----------------------------------------------------------- Meldungen
+
+    def _auf_meldung(self, text, gut):
+        """Läuft im Hauptfaden, weil es eine Methode ist."""
+        self.fenster.statusBar().showMessage(text, 0 if not gut else 15000)
+        self.fenster.zustand.setText(text)
+        self.fenster.zustand.setStyleSheet(farben.stil(gut))
+
+    def _auf_dienstende(self):
+        if self.tray is not None and self.tray.pause.isChecked():
+            return
+        self._setze_zustand("Dienst beendet")
+
+    def _setze_zustand(self, text):
+        if self.tray is not None:
+            self.tray.zustand_setzen(text)
+        self.fenster.zustand.setText(text)
+
+    # ------------------------------------------------------------ Beenden
+
+    def _beenden(self):
+        self._dienst_anhalten()
+        self.anwendung.quit()
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="python3 -m scansuite.ui")
+    p.add_argument("--nur-fenster", action="store_true",
+                   help="den Dienst nicht starten")
+    p.add_argument("--versteckt", action="store_true",
+                   help="nur ins Tray starten, ohne Fenster")
+    args, qt_argv = p.parse_known_args(
+        (argv if argv is not None else sys.argv)[1:])
+
+    logging.basicConfig(level=logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
+
+    anwendung = QApplication([sys.argv[0]] + qt_argv)
+    anwendung.setApplicationName("SCANSuite")
+    anwendung.setApplicationDisplayName("SCANSuite")
+    anwendung.setDesktopFileName("org.scansuite.SCANSuite")
+    anwendung.setWindowIcon(symbol())
+
+    # Erst das Stylesheet, dann alles andere - so herum wie in MailBurg.
+    anwendung.setStyleSheet(farben.bereichsrahmen())
+    farben.platzhalter_aufhellen(anwendung)
+
+    # **Beim ersten Start führt der Assistent.** Woran der erste Start
+    # erkannt wird: Es gibt noch keine Einstellungsdatei. Nicht an einer
+    # leeren Tastenbelegung - die wäre auch dann leer, wenn jemand
+    # bewusst alle Tasten auf »nichts« gesetzt hat.
+    erstmals = not einstellungen_modul.pfad().exists()
+    einstellungen = einstellungen_modul.lade()
+
+    if erstmals and not args.nur_fenster:
+        from .assistent import Einrichtungsassistent
+        assistent = Einrichtungsassistent(einstellungen)
+        if assistent.exec() != QDialog.Accepted:
+            # Wer abbricht, bekommt trotzdem ein brauchbares Programm -
+            # nur eben mit den Vorgaben.
+            logger.info("Einrichtung abgebrochen, es gelten die Vorgaben")
+        einstellungen = assistent.einstellungen
+
+    scanner = _scanner_suchen()
+    if scanner is not None and not einstellungen.tastenbelegung:
+        einstellungen.tastenbelegung = einstellungen_modul.standardbelegung(
+            scanner.profil)
+
+    fuehrung = Anwendung(anwendung, scanner, einstellungen,
+                         mit_dienst=not args.nur_fenster)
+
+    versteckt = args.versteckt and fuehrung.tray is not None
+    if not versteckt:
+        fuehrung.fenster.show()
+
+    # Ohne Tray darf das Schließen des Fensters das Programm beenden -
+    # sonst liefe ein Dienst weiter, den niemand mehr erreichen kann.
+    anwendung.setQuitOnLastWindowClosed(fuehrung.tray is None)
+
+    if scanner is None and not args.nur_fenster:
+        QMessageBox.information(
+            fuehrung.fenster, "Kein Scanner",
+            "Es wurde kein Scanner gefunden. Die Einstellungen lassen "
+            "sich trotzdem ändern; der Tastendienst startet erst, wenn "
+            "ein Gerät da ist.")
+
+    ergebnis = anwendung.exec()
+    fuehrung._dienst_anhalten()
+    return ergebnis
+
+
+if __name__ == "__main__":
+    sys.exit(main())

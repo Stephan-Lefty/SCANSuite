@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scansuite"
+version = "0.1.0"
+description = "Scansuite für Linux: belegt die Tasten des Scanners mit frei wählbaren Funktionen"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Stephan Rösner" }]
+keywords = ["scanner", "sane", "scan", "ocr", "linux"]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: German",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: Capture :: Scanners",
+]
+
+# libusb und libsane werden über ctypes angesprochen, nicht über ein
+# Python-Paket - deshalb stehen sie hier nicht. Sie liegen ohnehin auf
+# jedem System, auf dem überhaupt gescannt wird.
+dependencies = [
+    "PySide6 >= 6.5",
+    "Pillow >= 9.0",
+]
+
+[project.optional-dependencies]
+# Die Texterkennung ist bewusst keine harte Abhängigkeit: Ohne sie
+# arbeitet alles andere weiter, und ocrmypdf zieht einiges nach sich.
+texterkennung = ["ocrmypdf >= 14.0"]
+
+[project.urls]
+Quelltext = "https://github.com/Stephan-Lefty/SCANSuite"
+
+[project.scripts]
+scansuite = "scansuite.__main__:main"
+
+[project.gui-scripts]
+scansuite-fenster = "scansuite.ui.app:main"
+
+[tool.setuptools.packages.find]
+include = ["scansuite*"]
+
+[tool.setuptools.package-data]
+# **Die Symbole und die AppStream-Datei gehören ins Paket.** In MailBurg
+# hat genau das einmal gefehlt: pip install nimmt nur mit, was im Paket
+# steht. Auf einem Rechner mit Quelltext fällt es nie auf, weil die
+# Dateien im Repo gefunden werden - beim Anwender kommt nichts an.
+scansuite = [
+    "bilder/hicolor/*/apps/*.png",
+    "paketdaten/*.desktop",
+    "paketdaten/*.xml",
+]

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SCANSuite
+Comment=Hört auf die Tasten des Scanners
+Exec=scansuite-fenster --versteckt
+Icon=scansuite
+Terminal=false
+Categories=Graphics;Scanning;
+X-GNOME-Autostart-enabled=true

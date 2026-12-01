@@ -1,0 +1,658 @@
+"""Die geführte Einrichtung.
+
+Sieben Schritte, nach Stephans Vorgabe vom 01.12.2026:
+Voraussetzungen — Scanner suchen — Tasten erkennen — Tasten zuordnen —
+Ablage — Auflösung — Testscan.
+
+**Die Ersteinrichtung ist der Moment, in dem Vertrauen entsteht.**
+Deshalb hier lieber ausführlich als knapp, kein Fachjargon, und nichts
+behaupten, was die Oberfläche nicht auch zeigt.
+
+Der dritte Schritt ist der eigentliche Grund für diesen Assistenten:
+Bei einem bekannten Gerät zeigt er nur, was er gefunden hat. Bei einem
+unbekannten lernt er die Tasten an — und erst das macht SCANSuite zu
+einem Programm für alle Scanner statt für die, die wir kennen.
+"""
+
+import logging
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import (
+    QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWizard,
+    QWizardPage,
+)
+
+from .. import aktionen as aktionen_modul
+from .. import anlernen as anlern_modul
+from .. import einstellungen as einstellungen_modul
+from .. import namen as namen_modul
+from .. import nachruesten as nachruest_modul
+from .. import texterkennung
+from ..tasten.geraete import Scanner, finde_scanner
+from ..tasten.usb import UsbFehler
+from . import farben
+from .arbeit import Scanfaden, Tastenfaenger
+from .fenster import AUFLOESUNGEN, MODI, auswahlfeld
+from .fliesstext import Fliesstext
+
+logger = logging.getLogger(__name__)
+
+#: Wie groß die Vorschau des Testscans höchstens wird.
+VORSCHAUBREITE = 360
+
+
+class Seite(QWizardPage):
+    """Gemeinsames für alle Seiten."""
+
+    def __init__(self, assistent, titel, untertitel=""):
+        super().__init__()
+        self.assistent = assistent
+        self.setTitle(titel)
+        if untertitel:
+            self.setSubTitle(untertitel)
+
+
+# --------------------------------------------------------- 1. Voraussetzungen
+
+
+class VoraussetzungsSeite(Seite):
+    """Was da ist und was fehlt — bevor irgendetwas anderes passiert."""
+
+    def __init__(self, assistent):
+        super().__init__(
+            assistent, "Willkommen bei SCANSuite",
+            "Zuerst sehe ich nach, ob alles da ist.")
+        aufbau = QVBoxLayout(self)
+        aufbau.addWidget(Fliesstext(
+            "SCANSuite belegt die Tasten Ihres Scanners mit "
+            "Funktionen: scannen und ablegen, ein mehrseitiges PDF "
+            "sammeln, kopieren oder als Anhang verschicken."))
+
+        self.liste = QListWidget()
+        aufbau.addWidget(self.liste)
+
+        self.nachruestknopf = QPushButton("Fehlendes nachrüsten …")
+        self.nachruestknopf.clicked.connect(self._nachruesten)
+        aufbau.addWidget(self.nachruestknopf)
+
+        self.hinweis = Fliesstext("")
+        aufbau.addWidget(self.hinweis)
+
+    def initializePage(self):
+        self._pruefen()
+
+    def _eintrag(self, gut, text, nebensatz=""):
+        zeichen = "✓" if gut else "○"
+        eintrag = QListWidgetItem("%s  %s" % (zeichen, text))
+        if nebensatz:
+            eintrag.setToolTip(nebensatz)
+        if not gut:
+            eintrag.setForeground(Qt.GlobalColor.gray)
+        self.liste.addItem(eintrag)
+
+    def _pruefen(self):
+        self.liste.clear()
+        lage = texterkennung.pruefe()
+
+        # Ohne libusb keine Tasten, ohne libsane kein Scan - beides
+        # zeigt sich erst beim Laden.
+        usb_da, usb_grund = self._bibliothek("tasten")
+        sane_da, sane_grund = self._bibliothek("scannen")
+
+        self._eintrag(usb_da, "Zugriff auf die Scannertasten (libusb)",
+                      usb_grund)
+        self._eintrag(sane_da, "Scannen (libsane)", sane_grund)
+        self._eintrag(lage.bereit, "Texterkennung (freiwillig)",
+                      lage.meldung)
+
+        fehlt = nachruest_modul.fehlendes()
+        self.nachruestknopf.setVisible(bool(fehlt)
+                                       and not nachruest_modul.warum_nicht())
+
+        if not usb_da or not sane_da:
+            self.hinweis.setText(
+                "Ohne diese Bibliotheken kann SCANSuite nicht arbeiten. "
+                "Sie gehören zu jedem Linux, auf dem gescannt wird.")
+            self.hinweis.setStyleSheet(farben.stil(False))
+        elif fehlt:
+            self.hinweis.setText(
+                "Die Texterkennung ist freiwillig — alles andere "
+                "arbeitet auch ohne sie. Sie lässt sich jederzeit "
+                "nachrüsten.")
+            self.hinweis.setStyleSheet("")
+        else:
+            self.hinweis.setText("Alles da.")
+            self.hinweis.setStyleSheet(farben.stil(True))
+
+        self._bereit = usb_da and sane_da
+        self.completeChanged.emit()
+
+    @staticmethod
+    def _bibliothek(welche):
+        try:
+            if welche == "tasten":
+                from ..tasten.usb import lade_libusb
+                _, pfad = lade_libusb()
+            else:
+                from ..scannen.sane import lade_libsane
+                _, pfad = lade_libsane()
+            return True, pfad
+        except Exception as fehler:
+            return False, str(fehler)
+
+    def _nachruesten(self):
+        from .nachruesten import fehlendes_nachruesten
+
+        fehlendes_nachruesten(self)
+        self._pruefen()
+
+    def isComplete(self):
+        return getattr(self, "_bereit", False)
+
+
+# ------------------------------------------------------------ 2. Scanner
+
+
+class ScannerSeite(Seite):
+    """Welches Gerät."""
+
+    def __init__(self, assistent):
+        super().__init__(assistent, "Scanner suchen",
+                         "Welches Gerät soll SCANSuite bedienen?")
+        aufbau = QVBoxLayout(self)
+        self.text = Fliesstext("")
+        aufbau.addWidget(self.text)
+
+        self.liste = QListWidget()
+        self.liste.currentRowChanged.connect(self._gewaehlt)
+        aufbau.addWidget(self.liste)
+
+        self.nochmal = QPushButton("Noch einmal suchen")
+        self.nochmal.clicked.connect(self._suchen)
+        aufbau.addWidget(self.nochmal)
+
+        self.gefunden = []
+
+    def initializePage(self):
+        self._suchen()
+
+    def _suchen(self):
+        self.liste.clear()
+        try:
+            self.gefunden = [s for s in finde_scanner()
+                             if s.geraet.lauschstelle is not None]
+        except UsbFehler as fehler:
+            self.gefunden = []
+            self.text.setText("Die Suche ist gescheitert: %s" % fehler)
+            self.text.setStyleSheet(farben.stil(False))
+            self.completeChanged.emit()
+            return
+
+        if not self.gefunden:
+            self.text.setText(
+                "Kein Scanner mit Tasten gefunden.<br><br>"
+                "Hängt das Gerät am USB und ist es eingeschaltet? "
+                "Wenn ja, reichen vermutlich die Rechte nicht — unter "
+                "Linux gehört der Scanner je nach Distribution der "
+                "Gruppe <tt>lp</tt>, <tt>scanner</tt> oder "
+                "<tt>plugdev</tt>. Nach einer Änderung daran müssen "
+                "Sie sich einmal ab- und wieder anmelden.")
+            self.text.setStyleSheet(farben.stil(False))
+        else:
+            self.text.setText(
+                "Gefunden. Bei mehreren Geräten wählen Sie bitte eines.")
+            self.text.setStyleSheet("")
+            for scanner in self.gefunden:
+                bekannt = ("bekanntes Gerät"
+                           if scanner.profil.bestaetigt
+                           else "unbekanntes Gerät — die Tasten werden "
+                                "gleich angelernt")
+                self.liste.addItem("%s  (%s)" % (scanner.name, bekannt))
+            self.liste.setCurrentRow(0)
+        self.completeChanged.emit()
+
+    def _gewaehlt(self, zeile):
+        if 0 <= zeile < len(self.gefunden):
+            self.assistent.scanner = self.gefunden[zeile]
+        self.completeChanged.emit()
+
+    def isComplete(self):
+        return self.assistent.scanner is not None
+
+
+# -------------------------------------------------------------- 3. Tasten
+
+
+class TastenSeite(Seite):
+    """Welche Tasten das Gerät hat — bekannt oder angelernt."""
+
+    def __init__(self, assistent):
+        super().__init__(assistent, "Die Tasten Ihres Scanners",
+                         "Welche Tasten hat das Gerät?")
+        aufbau = QVBoxLayout(self)
+        self.text = Fliesstext("")
+        aufbau.addWidget(self.text)
+
+        self.liste = QListWidget()
+        aufbau.addWidget(self.liste)
+
+        zeile = QHBoxLayout()
+        self.namensfeld = QLineEdit()
+        self.namensfeld.setPlaceholderText(
+            "Aufschrift der Taste, zum Beispiel COPY")
+        zeile.addWidget(self.namensfeld, 1)
+        self.lernknopf = QPushButton("Taste aufnehmen")
+        self.lernknopf.clicked.connect(self._aufnehmen)
+        zeile.addWidget(self.lernknopf)
+        aufbau.addLayout(zeile)
+
+        self.stand = Fliesstext("")
+        aufbau.addWidget(self.stand)
+
+        self.faenger = None
+        self.proben = []
+
+    def initializePage(self):
+        scanner = self.assistent.scanner
+        self.liste.clear()
+        self.proben = []
+
+        if scanner.profil.tasten and scanner.profil.bestaetigt:
+            self._zeige_bekannte(scanner)
+        else:
+            self._zeige_anlernen(scanner)
+
+    def _zeige_bekannte(self, scanner):
+        self.text.setText(
+            "Dieses Gerät ist bekannt. SCANSuite hat diese Tasten "
+            "hinterlegt — im nächsten Schritt legen Sie fest, was "
+            "jede davon tun soll.")
+        self.text.setStyleSheet("")
+        for taste in scanner.profil.tasten:
+            self.liste.addItem("%s  (Code 0x%02x)"
+                               % (taste.name, taste.code))
+        self.namensfeld.setVisible(False)
+        self.lernknopf.setVisible(False)
+        self.stand.setText("")
+
+    def _zeige_anlernen(self, scanner):
+        self.text.setText(
+            "Dieses Gerät kennt SCANSuite noch nicht — das ist kein "
+            "Fehler, es gibt sehr viele Scannermodelle.<br><br>"
+            "<b>Die Tasten lassen sich anlernen:</b> Tragen Sie die "
+            "Aufschrift einer Taste ein, klicken Sie auf "
+            "<i>Taste aufnehmen</i> und drücken Sie diese Taste am "
+            "Gerät. Wiederholen Sie das für jede Taste. Zwei genügen, "
+            "damit SCANSuite sie auseinanderhalten kann.")
+        self.text.setStyleSheet("")
+        self.namensfeld.setVisible(True)
+        self.lernknopf.setVisible(True)
+        self.stand.setText("")
+
+    def _aufnehmen(self):
+        name = self.namensfeld.text().strip()
+        if not name:
+            self._sage("Bitte zuerst die Aufschrift der Taste eintragen.",
+                       False)
+            return
+
+        scanner = self.assistent.scanner
+        self.lernknopf.setEnabled(False)
+        self._sage("Bitte jetzt die Taste <b>%s</b> am Gerät drücken …"
+                   % name)
+
+        self.faenger = Tastenfaenger(scanner,
+                                     scanner.geraet.lauschstelle, self)
+        self._offener_name = name
+        self.faenger.fertig.connect(self._aufgenommen)
+        self.faenger.gescheitert.connect(self._lernfehler)
+        self.faenger.start()
+
+    def _aufgenommen(self, pakete):
+        self.lernknopf.setEnabled(True)
+        if not pakete:
+            self._sage("Es kam nichts an. Noch einmal versuchen?", False)
+            return
+
+        self.proben.append(anlern_modul.Probe(self._offener_name,
+                                              list(pakete)))
+        self.liste.addItem("%s  (%d Paket(e) empfangen)"
+                           % (self._offener_name, len(pakete)))
+        self.namensfeld.clear()
+        self._auswerten()
+
+    def _lernfehler(self, text):
+        self.lernknopf.setEnabled(True)
+        self._sage("Das hat nicht geklappt: %s" % text, False)
+
+    def _auswerten(self):
+        if len(self.proben) < 1:
+            return
+        try:
+            profil, stelle = anlern_modul.auswerten(
+                self.proben,
+                kennung="angelernt-%04x" %
+                        self.assistent.scanner.geraet.produkt_id,
+                bezeichnung=self.assistent.scanner.name,
+                lauschstelle=self.assistent.scanner.geraet.lauschstelle)
+        except anlern_modul.AnlernFehler as fehler:
+            self._sage(str(fehler), False)
+            return
+
+        # Das angelernte Profil tritt an die Stelle des generischen.
+        self.assistent.scanner = Scanner(
+            geraet=self.assistent.scanner.geraet, profil=profil)
+        self._sage("Erkannt: %d Taste(n). %s"
+                   % (len(self.proben),
+                      anlern_modul.beschreibe(self.proben, stelle)
+                      .splitlines()[0]),
+                   True)
+        self.completeChanged.emit()
+
+    def _sage(self, text, gut=None):
+        self.stand.setText(text)
+        self.stand.setStyleSheet(farben.stil(gut))
+
+    def cleanupPage(self):
+        if self.faenger is not None and self.faenger.isRunning():
+            self.faenger.abbrechen()
+            self.faenger.wait(3000)
+
+    def isComplete(self):
+        scanner = self.assistent.scanner
+        return bool(scanner and scanner.profil.tasten)
+
+
+# ----------------------------------------------------------- 4. Zuordnung
+
+
+class ZuordnungsSeite(Seite):
+    """Was jede Taste auslösen soll."""
+
+    def __init__(self, assistent):
+        super().__init__(assistent, "Was die Tasten tun sollen",
+                         "Für jede Taste eine Funktion.")
+        self.aufbau = QVBoxLayout(self)
+        self.aufbau.addWidget(Fliesstext(
+            "Die Vorgabe richtet sich nach der Aufschrift — was "
+            "<i>COPY</i> heißt, kopiert. Ändern lässt sich das hier "
+            "und später jederzeit in den Einstellungen."))
+        self.kasten = None
+        self.felder = {}
+
+    def initializePage(self):
+        if self.kasten is not None:
+            self.kasten.setParent(None)
+        self.felder = {}
+
+        scanner = self.assistent.scanner
+        einstellungen = self.assistent.einstellungen
+        if not einstellungen.tastenbelegung:
+            einstellungen.tastenbelegung = \
+                einstellungen_modul.standardbelegung(scanner.profil)
+
+        self.kasten = QGroupBox("Die Tasten von %s" % scanner.name)
+        formular = QFormLayout(self.kasten)
+        formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        for taste in scanner.profil.tasten:
+            feld = auswahlfeld()
+            for aktion in aktionen_modul.ALLE:
+                feld.addItem(aktion.name, aktion.kennung)
+                feld.setItemData(feld.count() - 1, aktion.erklaerung,
+                                 Qt.ToolTipRole)
+            stelle = feld.findData(einstellungen.aktion_fuer(taste.code))
+            feld.setCurrentIndex(stelle if stelle >= 0 else 0)
+            self.felder[taste.code] = feld
+            formular.addRow(taste.name, feld)
+
+        self.aufbau.insertWidget(1, self.kasten)
+
+    def validatePage(self):
+        for code, feld in self.felder.items():
+            self.assistent.einstellungen.belege(code, feld.currentData())
+        return True
+
+
+# -------------------------------------------------------------- 5. Ablage
+
+
+class AblageSeite(Seite):
+    """Wohin und unter welchem Namen."""
+
+    def __init__(self, assistent):
+        super().__init__(assistent, "Wohin die Scans kommen",
+                         "Ordner und Dateiname.")
+        aufbau = QVBoxLayout(self)
+        formular = QFormLayout()
+        formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        zeile = QHBoxLayout()
+        self.ordner = QLineEdit()
+        zeile.addWidget(self.ordner, 1)
+        knopf = QPushButton("Durchsuchen …")
+        knopf.clicked.connect(self._waehlen)
+        zeile.addWidget(knopf)
+        huelle = QLabel()
+        formular.addRow("Ordner", self._als_widget(zeile))
+
+        self.schema = auswahlfeld()
+        for kennung, bezeichnung, _b, erklaerung in namen_modul.SCHEMATA:
+            self.schema.addItem(bezeichnung, kennung)
+            self.schema.setItemData(self.schema.count() - 1, erklaerung,
+                                    Qt.ToolTipRole)
+        self.schema.currentIndexChanged.connect(self._vorschau)
+        formular.addRow("Benennung", self.schema)
+
+        self.eigener = QLineEdit()
+        self.eigener.setPlaceholderText("zum Beispiel Rechnung")
+        self.eigener.textChanged.connect(self._vorschau)
+        formular.addRow("Eigener Name", self.eigener)
+
+        self.beispiel = QLabel()
+        formular.addRow("Heißt dann", self.beispiel)
+
+        aufbau.addLayout(formular)
+        aufbau.addWidget(Fliesstext(
+            "Der Ordner wird angelegt, falls es ihn noch nicht gibt. "
+            "Eine vorhandene Datei wird nie überschrieben — SCANSuite "
+            "zählt dann hoch."))
+        huelle.hide()
+
+    @staticmethod
+    def _als_widget(aufbau):
+        from PySide6.QtWidgets import QWidget
+        huelle = QWidget()
+        aufbau.setContentsMargins(0, 0, 0, 0)
+        huelle.setLayout(aufbau)
+        return huelle
+
+    def initializePage(self):
+        e = self.assistent.einstellungen
+        self.ordner.setText(str(e.ziel_pfad))
+        stelle = self.schema.findData(e.namensschema)
+        self.schema.setCurrentIndex(stelle if stelle >= 0 else 0)
+        self.eigener.setText(e.eigener_name)
+        self._vorschau()
+
+    def _waehlen(self):
+        from pathlib import Path
+
+        from PySide6.QtWidgets import QFileDialog
+        gewaehlt = QFileDialog.getExistingDirectory(
+            self, "Wohin sollen die Scans?",
+            self.ordner.text() or str(Path.home()))
+        if gewaehlt:
+            self.ordner.setText(gewaehlt)
+
+    def _vorschau(self):
+        schema = self.schema.currentData()
+        self.eigener.setEnabled(schema != namen_modul.STANDARD)
+        self.beispiel.setText("<tt>%s.png</tt>" % namen_modul.beispiel(
+            schema, self.eigener.text()))
+
+    def validatePage(self):
+        e = self.assistent.einstellungen
+        e.zielordner = self.ordner.text().strip()
+        e.namensschema = self.schema.currentData()
+        e.eigener_name = namen_modul.saeubere(self.eigener.text())
+        return True
+
+
+# ------------------------------------------------------------ 6. Qualität
+
+
+class QualitaetsSeite(Seite):
+    """Auflösung und Farbe."""
+
+    def __init__(self, assistent):
+        super().__init__(assistent, "Wie gescannt wird",
+                         "Auflösung und Farbe.")
+        aufbau = QVBoxLayout(self)
+        formular = QFormLayout()
+        formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+
+        self.aufloesung = auswahlfeld()
+        for dpi in AUFLOESUNGEN:
+            self.aufloesung.addItem("%d dpi" % dpi, dpi)
+        formular.addRow("Auflösung", self.aufloesung)
+
+        self.modus = auswahlfeld()
+        for wert, name in MODI:
+            self.modus.addItem(name, wert)
+        formular.addRow("Farbe", self.modus)
+
+        aufbau.addLayout(formular)
+        aufbau.addWidget(Fliesstext(
+            "<b>300 dpi</b> ist für Papier die übliche Wahl: gut "
+            "lesbar, auch für die Texterkennung, und die Datei bleibt "
+            "handlich. 600 dpi lohnt sich für Fotos, vervierfacht aber "
+            "die Dateigröße. Die Scandauer hängt kaum davon ab — sie "
+            "geht fast ganz für die Fahrt des Schlittens drauf."))
+
+    def initializePage(self):
+        e = self.assistent.einstellungen
+        stelle = self.aufloesung.findData(e.scan.aufloesung)
+        self.aufloesung.setCurrentIndex(stelle if stelle >= 0 else 2)
+        stelle = self.modus.findData(e.scan.modus)
+        self.modus.setCurrentIndex(stelle if stelle >= 0 else 0)
+
+    def validatePage(self):
+        e = self.assistent.einstellungen
+        e.scan.aufloesung = self.aufloesung.currentData()
+        e.scan.modus = self.modus.currentData()
+        return True
+
+
+# ------------------------------------------------------------ 7. Testscan
+
+
+class TestscanSeite(Seite):
+    """Einmal wirklich scannen."""
+
+    def __init__(self, assistent):
+        super().__init__(assistent, "Testscan",
+                         "Zum Schluss einmal ausprobieren.")
+        aufbau = QVBoxLayout(self)
+        aufbau.addWidget(Fliesstext(
+            "Legen Sie etwas auf den Scanner und klicken Sie auf "
+            "<i>Testscan starten</i>. Ein Scan dauert rund zehn "
+            "Sekunden."))
+
+        self.knopf = QPushButton("Testscan starten")
+        self.knopf.clicked.connect(self._scannen)
+        aufbau.addWidget(self.knopf)
+
+        self.stand = Fliesstext("")
+        aufbau.addWidget(self.stand)
+
+        self.vorschau = QLabel()
+        self.vorschau.setAlignment(Qt.AlignCenter)
+        aufbau.addWidget(self.vorschau, 1)
+
+        self.faden = None
+        self.geschafft = False
+
+    def initializePage(self):
+        self.setButtonText(QWizard.FinishButton, "Fertig")
+
+    def _scannen(self):
+        self.knopf.setEnabled(False)
+        self._sage("Wird gescannt … bitte warten.")
+        self.faden = Scanfaden(self.assistent.scanner,
+                               self.assistent.einstellungen, self)
+        self.faden.fertig.connect(self._fertig)
+        self.faden.gescheitert.connect(self._fehler)
+        self.faden.start()
+
+    def _fertig(self, bild):
+        self.knopf.setEnabled(True)
+        self.knopf.setText("Noch einmal scannen")
+        self.geschafft = True
+        self._sage("Hat geklappt: %d × %d Bildpunkte."
+                   % (bild.size[0], bild.size[1]), True)
+        self._zeigen(bild)
+        self.completeChanged.emit()
+
+    def _zeigen(self, bild):
+        from io import BytesIO
+
+        klein = bild.copy()
+        klein.thumbnail((VORSCHAUBREITE, VORSCHAUBREITE))
+        puffer = BytesIO()
+        klein.convert("RGB").save(puffer, format="PNG")
+        karte = QPixmap()
+        karte.loadFromData(puffer.getvalue())
+        self.vorschau.setPixmap(karte)
+
+    def _fehler(self, text):
+        self.knopf.setEnabled(True)
+        self._sage("Der Scan ist gescheitert: %s" % text, False)
+
+    def _sage(self, text, gut=None):
+        self.stand.setText(text)
+        self.stand.setStyleSheet(farben.stil(gut))
+
+    def cleanupPage(self):
+        if self.faden is not None and self.faden.isRunning():
+            self.faden.wait(30000)
+
+    def isComplete(self):
+        # Weitergehen darf man auch ohne Testscan - wer keinen Scanner
+        # zur Hand hat, soll nicht festsitzen.
+        return True
+
+
+# ------------------------------------------------------------- Assistent
+
+
+class Einrichtungsassistent(QWizard):
+    """Die geführte Einrichtung von SCANSuite."""
+
+    def __init__(self, einstellungen=None, eltern=None):
+        super().__init__(eltern)
+        self.setWindowTitle("SCANSuite einrichten")
+        self.setWizardStyle(QWizard.ModernStyle)
+        self.setOption(QWizard.NoBackButtonOnStartPage, True)
+
+        self.einstellungen = einstellungen or einstellungen_modul.Einstellungen()
+        self.scanner = None
+
+        self.addPage(VoraussetzungsSeite(self))
+        self.addPage(ScannerSeite(self))
+        self.addPage(TastenSeite(self))
+        self.addPage(ZuordnungsSeite(self))
+        self.addPage(AblageSeite(self))
+        self.addPage(QualitaetsSeite(self))
+        self.addPage(TestscanSeite(self))
+
+        self.setButtonText(QWizard.NextButton, "Weiter")
+        self.setButtonText(QWizard.BackButton, "Zurück")
+        self.setButtonText(QWizard.CancelButton, "Abbrechen")
+        self.setButtonText(QWizard.FinishButton, "Fertig")
+
+    def accept(self):
+        einstellungen_modul.speichere(self.einstellungen)
+        super().accept()

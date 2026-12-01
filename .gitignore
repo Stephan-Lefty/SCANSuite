@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+
+# Messdaten aus der Forschungsphase: die Protokolle gehören ins Repo,
+# die Rohdateien und Zwischenstände nicht.
+forschung/*.log
+forschung/*.stdout
+forschung/*.pnm
+forschung/*.png
+forschung/*.pdf
+
+# Vom Werkzeug erzeugt
+*.swp
+.DS_Store

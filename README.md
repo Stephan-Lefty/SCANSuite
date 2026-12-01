@@ -1,0 +1,142 @@
+# SCANSuite
+
+**Die Tasten Ihres Scanners tun endlich etwas.**
+
+[English](README.en.md) · [Änderungen](CHANGELOG.md)
+
+Viele Flachbettscanner haben Tasten am Gerät — für PDF, Kopie oder
+E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf diese
+Tasten und führt aus, was Sie ihnen zugeordnet haben.
+
+![SCANSuite](grafik/scansuite.png)
+
+## Was eine Taste auslösen kann
+
+| Aktion | Was passiert |
+|---|---|
+| Scannen und ablegen | Eine Seite als Bilddatei im Zielordner |
+| Seite an PDF anhängen | Sammelt Seiten, schreibt noch nichts |
+| PDF abschließen | Schreibt die gesammelten Seiten als ein PDF |
+| Kopie an den Drucker | Scannt und schickt es an CUPS |
+| Als Anhang an Thunderbird | Öffnet eine neue Nachricht mit dem PDF |
+| Nichts tun | Die Taste bleibt unbelegt |
+
+Dazu eine **optionale Texterkennung**: Ist `ocrmypdf` vorhanden, legt
+SCANSuite den erkannten Text als unsichtbare Ebene in das PDF. Das Bild
+bleibt unverändert, das Dokument wird durchsuchbar. Fehlt das Programm,
+arbeitet alles andere unverändert weiter — und SCANSuite bietet an, es
+per Klick nachzurüsten.
+
+## Einrichten
+
+```
+git clone https://github.com/Stephan-Lefty/SCANSuite.git
+cd SCANSuite
+./install.sh
+```
+
+Beim ersten Start führt ein Assistent durch alles: Voraussetzungen
+prüfen, Scanner suchen, Tasten erkennen, Tasten zuordnen, Ablage,
+Auflösung und zum Schluss ein Testscan.
+
+Soll SCANSuite mit der Anmeldung starten:
+
+```
+./install.sh --mit-autostart
+```
+
+## Benutzen
+
+```
+scansuite-fenster     Fenster und Tastendienst
+scansuite             nur der Dienst, ohne Fenster
+scansuite --zeigen    was erkannt und eingestellt ist
+```
+
+Im Tray-Symbol lässt sich SCANSuite **anhalten**. Das ist nötig, wenn
+Sie mit einem anderen Programm scannen wollen: Solange SCANSuite auf
+die Tasten hört, hält es den Scanner belegt.
+
+## Wie die Dateien heißen
+
+Vier Schemata, keine Formatzeichen zum Auswendiglernen:
+
+| Schema | Beispiel |
+|---|---|
+| Scan-Datum-Uhrzeit | `Scan-20261201-103045.png` |
+| Eigener Name-Nummer | `Rechnung-000001.png` |
+| Eigener Name-Datum-Nummer | `Rechnung-20261201-000001.png` |
+| Eigener Name-Datum-Uhrzeit | `Rechnung-20261201-103045.png` |
+
+Die fortlaufende Nummer kommt aus dem Zielordner, nicht aus einem
+gemerkten Zähler. Ein Zähler liefe auseinander, sobald jemand Dateien
+verschiebt — und dann würde eine Vorlage überschrieben, die sich nicht
+wiederherstellen lässt. **Eine vorhandene Datei wird nie überschrieben.**
+
+## Welche Scanner
+
+Geprüft ist bisher genau ein Gerät: die **Canon CanoScan LiDE 400**.
+Weitere Profile sind aus dem Quelltext des SANE-Treibers übernommen und
+an keinem Gerät nachgemessen; sie sind im Programm entsprechend
+gekennzeichnet.
+
+**Für unbekannte Geräte gibt es das Anlernen.** Der Assistent nimmt
+nacheinander Ihre Tastendrücke auf, vergleicht die Pakete und findet
+selbst heraus, an welcher Stelle der Tastencode steht. Dasselbe
+Verfahren liefert bei der LiDE 400 genau das Byte, das auch im
+Treiberquelltext steht — das ist der Prüfstein dafür, dass es trägt.
+
+Voraussetzung ist, dass der Scanner seine Tasten über einen
+USB-Interrupt-Endpunkt meldet. Die meisten tun das; welcher Endpunkt es
+ist, ermittelt SCANSuite selbst.
+
+## Warum nicht über SANE
+
+SANE kennt Tastenoptionen (`button-1`, `button-2`), und der nächstliegende
+Weg wäre, sie abzufragen. Das trägt nicht: Im `pixma`-Backend werden die
+Fahnen in `update_button_state()` mit ihrem **alten** Wert vorbelegt und
+können deshalb nur von 0 auf 1 steigen; die Begleitfelder werden nur
+geschrieben, wenn sich eine Fahne gerade geändert hat.
+
+Nach dem Öffnen des Geräts sind damit **genau zwei** Tastenereignisse
+empfangbar — danach ist die Abfrage tot. Für einen Dienst, der stundenlang
+lauschen soll, ist das unbrauchbar. Gemessen und belegt in
+[forschung/messprotokoll.md](forschung/messprotokoll.md).
+
+SCANSuite liest die Tasten deshalb selbst am USB-Interrupt-Endpunkt.
+Zum **Scannen** bleibt SANE die Grundlage.
+
+## Voraussetzungen
+
+| | |
+|---|---|
+| Python | 3.10 oder neuer |
+| PySide6 | für die Oberfläche |
+| Pillow | für Bilder und PDF |
+| libusb-1.0 | für die Tasten |
+| libsane | für das Scannen |
+| ocrmypdf | freiwillig, für die Texterkennung |
+| CUPS, Thunderbird | freiwillig, für Kopie und Anhang |
+
+`libusb` und `libsane` werden über ctypes angesprochen, nicht über
+Python-Pakete — sie liegen ohnehin auf jedem System, auf dem gescannt
+wird.
+
+Sie müssen in einer Gruppe sein, die auf den Scanner zugreifen darf;
+je nach Distribution heißt sie `lp`, `scanner` oder `plugdev`.
+
+## Mitarbeiten
+
+Tests laufen ohne Scanner:
+
+```
+python3 -m unittest discover -s tests
+```
+
+Wenn Sie ein Gerät anlernen, das SCANSuite noch nicht kennt: Das
+Ergebnis steht in `~/.config/scansuite/`. Daraus lässt sich ein Profil
+machen, von dem alle etwas haben.
+
+## Lizenz
+
+MIT. Siehe [LICENSE](LICENSE).
