@@ -1,3 +1,15 @@
+scansuite (0.1.3) unstable; urgency=medium
+
+  * Behoben: SCANSuite liess sich auf Debian nicht starten. Im Paket
+    fehlte python3-pyside6.qtnetwork; auf Arch ist PySide6 ein
+    einziges Paket, auf Debian sind es Dutzende.
+  * Alle benutzten Qt-Module stehen jetzt einzeln unter Depends.
+  * Die Paketpruefung laedt jetzt auch die Oberflaeche, nicht nur den
+    Dienst - genau deshalb war es nicht aufgefallen.
+  * Installation mit einem Befehl, der die neueste Fassung holt.
+
+ -- Stephan Roesner <noreply@github.com>  Wed, 02 Dec 2026 19:30:00 +0100
+
 scansuite (0.1.2) unstable; urgency=medium
 
   * Angelernte Geräteprofile lassen sich beisteuern: per Mail (ohne

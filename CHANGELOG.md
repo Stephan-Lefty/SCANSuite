@@ -6,7 +6,23 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.1.3] – 2026-12-02
+
+**Behebt einen Fehler, der SCANSuite auf Debian gar nicht starten
+ließ.** Wer 0.1.2 als `.deb` installiert hat, sollte wechseln.
+
+### Behoben
+
+- **SCANSuite startete auf Debian nicht.** Im Paket fehlte
+  `python3-pyside6.qtnetwork`; der Start brach mit »No module named
+  'PySide6.QtNetwork'« ab, mitten in der Einmalwache. Auf Arch ist
+  PySide6 ein einziges Paket, auf Debian sind es Dutzende — und
+  `QtCore` und `QtGui` kamen über `qtwidgets` mit, `QtNetwork` nicht.
+  Jetzt steht jedes benutzte Modul einzeln unter `Depends`.
+- **Warum die CI das nicht fand:** Sie rief `scansuite --help`, also
+  den Dienst *ohne* Fenster — und der braucht `QtNetwork` gar nicht.
+  Die Paketprüfung lädt jetzt auch die Oberfläche. Ein Test im Repo
+  vergleicht außerdem jeden `PySide6`-Import mit `debian/control`.
 
 ### Einfacher installieren
 
@@ -246,7 +262,8 @@ Erste Fassung. An einem Tag entstanden, an einem Gerät belegt.
 - Während eines Scans hört SCANSuite **keine Tasten** — das USB-Interface
   ist dann an SANE abgegeben. Ein Scan dauert rund zehn Sekunden.
 
-[Unveröffentlicht]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.2...HEAD
+[Unveröffentlicht]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Stephan-Lefty/SCANSuite/releases/tag/v0.1.0

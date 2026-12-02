@@ -23,8 +23,20 @@ Architecture: all
 # libusb-1.0-0 und libsane1 werden über ctypes geladen, also nicht
 # über ein Python-Paket. Ohne libusb gibt es keine Tastenerkennung,
 # ohne libsane kein Scannen - beides ist der Zweck des Programms.
+# **Jedes benutzte Qt-Modul einzeln.** Auf Arch ist PySide6 ein
+# Paket, auf Debian sind es Dutzende. Bis zum 02.12.2026 stand hier
+# nur qtwidgets - QtCore und QtGui kamen als dessen Abhängigkeit mit,
+# QtNetwork nicht. Auf GuideOS brach SCANSuite beim Start ab:
+# »No module named 'PySide6.QtNetwork'«, mitten in der Einmalwache.
+#
+# Gefunden hat es Stephan, nicht die CI: Die rief `scansuite --help`,
+# also den Dienst ohne Fenster, und der braucht QtNetwork nicht.
+# Seitdem lädt paket_pruefen.py die Oberfläche mit.
 Depends: ${python3:Depends},
          ${misc:Depends},
+         python3-pyside6.qtcore,
+         python3-pyside6.qtgui,
+         python3-pyside6.qtnetwork,
          python3-pyside6.qtwidgets,
          python3-pil,
          libusb-1.0-0,

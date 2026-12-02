@@ -109,6 +109,26 @@ def main():
            str(profilmodul.PROFILORDNER).startswith(_erlaubte_orte()),
            str(profilmodul.PROFILORDNER))
 
+    # **Auch die Oberfläche, nicht nur der Kern.** Bis zum 02.12.2026
+    # prüfte die CI mit `scansuite --help` den Dienst ohne Fenster -
+    # und der braucht QtNetwork nicht. Auf GuideOS brach SCANSuite
+    # dann beim Start ab: »No module named 'PySide6.QtNetwork'«.
+    # Gefunden hat es Stephan, nicht der grüne Lauf.
+    #
+    # Importieren reicht und braucht keine Anzeige; erst ein
+    # QApplication() bräuchte eine. Genau der Import war das, was
+    # fehlschlug.
+    for modul in ("scansuite.ui.app", "scansuite.ui.einmalstart",
+                  "scansuite.ui.fenster", "scansuite.ui.assistent",
+                  "scansuite.ui.cloudseite", "scansuite.ui.sendefrage",
+                  "scansuite.ui.beisteuern", "scansuite.ui.hilfe",
+                  "scansuite.ui.tray"):
+        try:
+            __import__(modul)
+            pruefe("Oberfläche: %s lädt" % modul, True)
+        except Exception as fehler:
+            pruefe("Oberfläche: %s lädt" % modul, False, str(fehler))
+
     # Die Kernmodule müssen sich laden lassen, ohne dass ein Scanner
     # da ist - auf einem Bauserver gibt es keinen.
     for modul in ("scansuite.tasten.profile", "scansuite.tasten.dekoder",

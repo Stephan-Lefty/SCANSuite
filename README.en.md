@@ -61,8 +61,12 @@ target folder either way.
 One command — it fetches the latest release and installs it:
 
 ```
-cd /tmp && wget -q https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
+sudo apt install -y wget && cd /tmp && wget -qO scansuite.deb https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
 ```
+
+The leading `apt install -y wget` is deliberate: on a lean system
+`wget` is missing, and the command would fail on its first step. If
+it is already there, `apt` says so and carries on.
 
 Prefer to download it yourself? The package is attached to the
 [releases](https://github.com/Stephan-Lefty/SCANSuite/releases); install

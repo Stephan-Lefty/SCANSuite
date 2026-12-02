@@ -61,8 +61,12 @@ jedem Fall im Zielordner.
 Ein Befehl — er holt die neueste Fassung und installiert sie:
 
 ```
-cd /tmp && wget -q https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
+sudo apt install -y wget && cd /tmp && wget -qO scansuite.deb https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
 ```
+
+Das `apt install -y wget` davor ist Absicht: Auf einem schlanken
+System fehlt `wget`, und dann scheiterte der Befehl an der ersten
+Zeile. Ist es schon da, sagt `apt` das und macht weiter.
 
 Danach steht SCANSuite im Startmenü unter *Grafik*.
 
