@@ -1,3 +1,5 @@
+[Übersicht](../README.md) | [English](../README.en.md) | [Änderungsprotokoll](../CHANGELOG.md) | [TODO](../TODO.md) | [Anleitungen](../docs/README.md) | [Datenschutz](../DATENSCHUTZ.md)
+
 # Pakete bauen
 
 ## Debian, Ubuntu, GuideOS

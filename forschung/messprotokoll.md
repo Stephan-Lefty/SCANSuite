@@ -1,3 +1,5 @@
+[Übersicht](../README.md) | [English](../README.en.md) | [Änderungsprotokoll](../CHANGELOG.md) | [TODO](../TODO.md) | [Anleitungen](../docs/README.md) | [Datenschutz](../DATENSCHUTZ.md)
+
 # SCANSuite — Messprotokoll Tastenabfrage
 
 Rechner: Manjaro, KDE Plasma 6.7.4, Wayland, SANE 1.4.0

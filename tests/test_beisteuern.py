@@ -380,8 +380,11 @@ class TestZuschriftenBleibenDraussen(unittest.TestCase):
     def test_der_lader_steigt_nicht_in_unterordner(self):
         """Hier festgehalten, falls jemand `glob` zu `rglob` macht:
         Dann würde eine ungeprüfte Zuschrift zum Profil."""
+        import logging
         import tempfile
         from pathlib import Path as P
+        self.addCleanup(logging.disable, logging.NOTSET)
+        logging.disable(logging.CRITICAL)
         with tempfile.TemporaryDirectory() as ordner:
             tief = P(ordner, "eingang")
             tief.mkdir()

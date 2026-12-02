@@ -1,3 +1,5 @@
+[Deutsch](README.md) | [English](README.en.md) | [Änderungsprotokoll](CHANGELOG.md) | [TODO](TODO.md) | [Anleitungen](docs/README.md) | [Geräteprofile](scansuite/geraeteprofile/README.md) | [Datenschutz](DATENSCHUTZ.md)
+
 # Änderungen
 
 Alle bemerkenswerten Änderungen an SCANSuite.

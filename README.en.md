@@ -1,8 +1,8 @@
+[Deutsch](README.md) | [English](README.en.md) | [Changelog](CHANGELOG.md) | [TODO](TODO.md) | [Docs](docs/README.md) | [Device profiles](scansuite/geraeteprofile/README.md) | [Privacy](DATENSCHUTZ.md)
+
 # SCANSuite for Linux
 
 **Your scanner's buttons finally do something — on Linux.**
-
-[Deutsch](README.md) · [Changelog](CHANGELOG.md)
 
 Many flatbed scanners have buttons on the device — for PDF, copy or
 e-mail. Under Linux they usually do nothing. SCANSuite listens for

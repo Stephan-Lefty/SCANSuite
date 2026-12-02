@@ -1,8 +1,8 @@
+[Deutsch](README.md) | [English](README.en.md) | [Änderungsprotokoll](CHANGELOG.md) | [TODO](TODO.md) | [Anleitungen](docs/README.md) | [Geräteprofile](scansuite/geraeteprofile/README.md) | [Datenschutz](DATENSCHUTZ.md)
+
 # SCANSuite für Linux
 
 **Die Tasten Ihres Scanners tun endlich etwas — unter Linux.**
-
-[English](README.en.md) · [Änderungen](CHANGELOG.md)
 
 Viele Flachbettscanner haben Tasten am Gerät — für PDF, Kopie oder
 E-Mail. Unter Linux tun sie meistens nichts. SCANSuite hört auf diese

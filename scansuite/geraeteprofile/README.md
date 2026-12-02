@@ -1,3 +1,5 @@
+[Übersicht](../../README.md) | [Änderungsprotokoll](../../CHANGELOG.md) | [TODO](../../TODO.md) | [Anleitungen](../../docs/README.md) | [Datenschutz](../../DATENSCHUTZ.md)
+
 # Geräteprofile
 
 Je Gerät eine Datei. Hier steht, wie ein Scanner seine Tastendrücke im

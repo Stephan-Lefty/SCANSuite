@@ -1,3 +1,5 @@
+[Deutsch](README.md) | [English](README.en.md) | [Änderungsprotokoll](CHANGELOG.md) | [TODO](TODO.md) | [Anleitungen](docs/README.md) | [Geräteprofile](scansuite/geraeteprofile/README.md) | [Datenschutz](DATENSCHUTZ.md)
+
 # TODO — SCANSuite
 
 SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
