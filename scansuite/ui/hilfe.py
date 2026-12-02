@@ -58,6 +58,11 @@ Auswahlfeld. Die Vorgabe richtet sich nach der Aufschrift — was
 Wenn das bei Ihnen nicht stimmt, ist das Geräteprofil falsch herum —
 bitte melden Sie es.</p>
 
+<p>Kennt SCANSuite Ihr Gerät nicht, lernt die Einrichtung die Tasten
+an. Dort lässt sich auch <b>ein geprüftes Profil übernehmen</b>, falls
+Ihr Modell in der Liste steht — die Geräte darin hat jemand an echter
+Hardware nachgemessen.</p>
+
 <h3>Was eine Taste auslösen kann</h3>
 <dl>
 <dt><b>Scannen und ablegen</b></dt>
@@ -86,6 +91,22 @@ Zielordner.</dd>
 <p><b>Gesammelte PDF-Seiten liegen im Arbeitsspeicher.</b> Wer
 SCANSuite beendet, bevor er abgeschlossen hat, verliert sie. Das ist
 Absicht: Lieber nichts als ein halbes Dokument auf der Platte.</p>
+
+<h3>Ein angelerntes Profil beisteuern</h3>
+<p>Haben Sie Ihr Gerät selbst angelernt, steht hier der Knopf
+<i>Profil beisteuern …</i>. Damit muss der Nächste mit demselben
+Scanner die Arbeit nicht wiederholen.</p>
+
+<p><b>Sie sehen vorher, was hinausginge</b> — Modellkennung und
+Tastennamen, sonst nichts. Keine Seriennummer, kein Name, kein Pfad;
+die Kennungen darin trägt jedes Gerät dieses Typs. SCANSuite sieht
+zusätzlich jedes Feld daraufhin durch und verweigert die Meldung,
+wenn doch etwas Persönliches darin steht.</p>
+
+<p><b>Verschickt wird nichts von selbst.</b> Es entsteht nur ein Text;
+abgeschickt wird er von Ihnen. Vier Wege stehen zur Wahl: per Mail
+(dafür brauchen Sie <i>kein</i> Konto), als vorbereitete Meldung auf
+GitHub, in die Zwischenablage oder als Datei zum Weitergeben.</p>
 """),
 
         ("Wohin die Scans kommen", """

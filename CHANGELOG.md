@@ -4,6 +4,32 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu: Geräteprofile teilen
+
+- **Knopf *Profil beisteuern …*** im Reiter *Tasten* — sichtbar nur
+  bei einem selbst angelernten Gerät. Wer einen Scanner anlernt, muss
+  die Arbeit nicht für sich behalten.
+- **Vier Wege, und keiner im Hintergrund:** per Mail (**ohne
+  GitHub-Konto**), als vorbereitetes Issue, in die Zwischenablage oder
+  als Datei. Der Text steht sichtbar im Fenster, bevor etwas passiert;
+  abgeschickt wird er von einem Menschen.
+- **Was hinausginge, wird geprüft — nicht behauptet.** Eine
+  Erlaubnisliste lässt nur Modellkennung, Tastennamen und Anmerkung
+  durch; zusätzlich durchsucht SCANSuite jedes Feld nach Mailadressen,
+  Benutzerpfaden und Seriennummern. Findet sich etwas, verweigert es
+  die Meldung — statt stillschweigend zu löschen, was der Benutzer
+  dann nicht mehr sähe.
+- **Auswahl geprüfter Geräte** in der Einrichtung, nach Hersteller und
+  Typ sortiert. Steht das eigene Modell dabei, lässt sich das Profil
+  übernehmen, statt jede Taste einzeln anzulernen. Nur nachgemessene
+  Geräte stehen darin — eine Liste, in der Vermutungen neben Messungen
+  stehen, sagt dem Suchenden das Falsche.
+- Die geprüften Geräte stehen auch in beiden README. Ein Test hält
+  Tabelle und Programm zusammen.
+- Issue-Vorlage für Geräteprofile.
+
 ## [0.1.1] – 2026-12-01
 
 Scans in die Cloud — und alles, was am ersten Tag im Betrieb auffiel.

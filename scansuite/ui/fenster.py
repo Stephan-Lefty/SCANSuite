@@ -109,7 +109,38 @@ class Tastenseite(QWidget):
             hinweis.setStyleSheet(farben.stil(False))
             aufbau.addWidget(hinweis)
 
+        # **Nur bei einem selbst angelernten Gerät.** Ein mitgeliefertes
+        # Profil beizusteuern hätte keinen Wert — es ist schon da.
+        self.scanner = scanner
+        if self._ist_angelernt(scanner):
+            self.beisteuern = QPushButton("Profil beisteuern …")
+            self.beisteuern.setToolTip(
+                "Ihr angelerntes Profil anderen zur Verfügung stellen. "
+                "SCANSuite verschickt nichts von selbst — Sie sehen "
+                "vorher, was hinausginge.")
+            self.beisteuern.clicked.connect(self._beisteuern)
+            aufbau.addWidget(self.beisteuern)
+
         aufbau.addStretch(1)
+
+    @staticmethod
+    def _ist_angelernt(scanner):
+        """Stammt das Profil vom Benutzer, nicht aus der Mitlieferung?"""
+        from .. import eigeneprofile
+        eigene = eigeneprofile.lade()
+        schluessel = (scanner.geraet.hersteller_id, scanner.geraet.produkt_id)
+        return schluessel in eigene
+
+    def _beisteuern(self):
+        from .. import eigeneprofile
+        from .beisteuern import profil_beisteuern
+
+        schluessel = (self.scanner.geraet.hersteller_id,
+                      self.scanner.geraet.produkt_id)
+        profil = eigeneprofile.lade().get(schluessel)
+        daten = (eigeneprofile._als_dict(profil, schluessel[1], schluessel[0])
+                 if profil else None)
+        profil_beisteuern(daten, self)
 
     def uebernehmen(self):
         for code, feld in self.felder.items():

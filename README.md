@@ -132,10 +132,16 @@ wiederherstellen lässt. **Eine vorhandene Datei wird nie überschrieben.**
 
 ## Welche Scanner
 
-Geprüft ist bisher genau ein Gerät: die **Canon CanoScan LiDE 400**.
-Weitere Profile sind aus dem Quelltext des SANE-Treibers übernommen und
-an keinem Gerät nachgemessen; sie sind im Programm entsprechend
-gekennzeichnet.
+**Geprüft an echter Hardware:**
+
+| Hersteller | Modell | Tasten |
+|---|---|---|
+| Canon | CanoScan LiDE 400 | PDF, PDF-Abschluss, AUTO SCAN, COPY, SEND |
+
+Steht Ihr Gerät dabei, lässt sich das Profil in der Einrichtung direkt
+auswählen. Weitere Profile sind aus dem Quelltext des SANE-Treibers
+übernommen und an keinem Gerät nachgemessen; sie greifen automatisch
+über die USB-Kennung und sind im Programm als ungeprüft gekennzeichnet.
 
 **Für unbekannte Geräte gibt es das Anlernen.** Der Assistent nimmt
 nacheinander Ihre Tastendrücke auf, vergleicht die Pakete und findet
@@ -146,6 +152,17 @@ Treiberquelltext steht — das ist der Prüfstein dafür, dass es trägt.
 Voraussetzung ist, dass der Scanner seine Tasten über einen
 USB-Interrupt-Endpunkt meldet. Die meisten tun das; welcher Endpunkt es
 ist, ermittelt SCANSuite selbst.
+
+### Ein angelerntes Profil beisteuern
+
+Wer ein Gerät angelernt hat, findet im Reiter *Tasten* den Knopf
+*Profil beisteuern …*. Er zeigt, **was hinausginge** — Modellkennung
+und Tastennamen, nichts Persönliches —, und bietet vier Wege: per Mail
+(ohne GitHub-Konto), als vorbereitetes Issue, in die Zwischenablage
+oder als Datei.
+
+**SCANSuite verschickt nichts von selbst.** Der Text entsteht, der
+Mensch drückt ab.
 
 ## Warum nicht über SANE
 

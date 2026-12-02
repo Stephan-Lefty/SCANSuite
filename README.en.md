@@ -130,9 +130,16 @@ and then an original would be overwritten that cannot be recovered.
 
 ## Which scanners
 
-Exactly one device has been verified so far: the **Canon CanoScan
-LiDE 400**. Further profiles are taken from the SANE driver source and
-have not been measured on any device; the program marks them as such.
+**Verified on real hardware:**
+
+| Make | Model | Buttons |
+|---|---|---|
+| Canon | CanoScan LiDE 400 | PDF, PDF finish, AUTO SCAN, COPY, SEND |
+
+If your device is listed, you can pick its profile during setup. Other
+profiles are taken from the SANE driver source and have not been
+measured on any device; they still apply automatically via the USB id
+and are marked as unverified in the program.
 
 **For unknown devices there is learning mode.** The wizard records your
 button presses one by one, compares the packets and works out by itself
@@ -142,6 +149,17 @@ the proof that it works.
 
 The scanner has to report its buttons through a USB interrupt endpoint.
 Most do; which endpoint it is, SCANSuite determines on its own.
+
+### Contributing a learned profile
+
+Once you have taught SCANSuite a device, the *Tasten* tab offers
+*Profil beisteuern …*. It shows **exactly what would leave your
+machine** — model id and button names, nothing personal — and offers
+four ways: by mail (no GitHub account needed), as a prepared issue, to
+the clipboard, or as a file.
+
+**SCANSuite never sends anything on its own.** It prepares the text;
+a human sends it.
 
 ## Why not through SANE
 

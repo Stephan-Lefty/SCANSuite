@@ -62,6 +62,10 @@ Stand: 01.12.2026, nach Fassung 0.1.1
 
 - [ ] **Anlernen an einem fremden Scanner erproben.** Am eigenen Gerät
       greift es nicht, weil das Profil bekannt ist.
+- [x] Angelerntes Profil beisteuern (02.12.2026) — vier Wege, einer davon
+      ohne GitHub-Konto; Auswahl geprüfter Geräte in der Einrichtung
+- [ ] Der Beisteuern-Knopf ist nie gedrückt worden: Dafür braucht es ein
+      angelerntes Gerät, und das eigene ist bekannt.
 - [x] Kopie an den Drucker: am Brother HL-L2350DW im WLAN belegt
 - [x] Anhang an Thunderbird: belegt, mit Textebene im PDF
 - [x] Hilfe im Programm (nicht nur README) — acht Kapitel, F1

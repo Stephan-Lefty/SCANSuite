@@ -77,6 +77,32 @@ class Profil:
 
     anmerkung: str = ""
 
+    hersteller: str = "Canon"
+    """Wer das Gerät baut — für die Auswahlliste.
+
+    **Steht hier und wird nicht aus der Bezeichnung geraten.** Sobald
+    das erste Gerät eines anderen Herstellers dazukommt, müsste man
+    sonst Zeichenketten zerlegen, und »HP ScanJet« und »Hewlett-Packard
+    ScanJet« wären zwei Hersteller."""
+
+    hersteller_id: int = VENDOR_CANON
+    """USB-Herstellerkennung. Zusammen mit `produkte` erkennt SCANSuite
+    das Gerät, ohne dass jemand etwas auswählen muss."""
+
+    modell: str = ""
+    """Die Typenbezeichnung allein, ohne Hersteller — danach wird
+    sortiert. Leer heißt: `bezeichnung` ohne den Herstellernamen."""
+
+    @property
+    def typ(self):
+        """Die Typenbezeichnung für die Auswahlliste."""
+        if self.modell:
+            return self.modell
+        name = self.bezeichnung
+        if name.startswith(self.hersteller + " "):
+            return name[len(self.hersteller) + 1:]
+        return name
+
 
 # --------------------------------------------------------------------------
 # LiDE 400 — am Gerät bestätigt am 01.12.2026
@@ -196,6 +222,34 @@ GENERISCH = Profil(
 
 
 ALLE_PROFILE = (LIDE400, LIDE300, EINZELTASTE, MEHRTASTEN, GENERISCH)
+
+
+def geprueft():
+    """Die Profile, die an einem echten Gerät nachgemessen sind.
+
+    Sortiert nach Hersteller, dann nach Typenbezeichnung — so, wie
+    jemand ein Gerät sucht. **Nur bestätigte**: Eine Auswahlliste, in
+    der ungeprüfte Vermutungen neben gemessenen Geräten stehen, sagt
+    dem Suchenden das Falsche. Die ungeprüften greifen weiterhin
+    automatisch über die USB-Kennung.
+    """
+    return tuple(sorted(
+        (p for p in ALLE_PROFILE if p.bestaetigt),
+        key=lambda p: (p.hersteller.casefold(), p.typ.casefold())))
+
+
+def nach_hersteller(profile=None):
+    """Geprüfte Profile als `[(Hersteller, [Profil, …]), …]`.
+
+    Für eine Auswahl mit Zwischenüberschriften. Die Reihenfolge ist
+    dieselbe wie in `geprueft()`.
+    """
+    gruppen = []
+    for profil in (geprueft() if profile is None else profile):
+        if not gruppen or gruppen[-1][0] != profil.hersteller:
+            gruppen.append((profil.hersteller, []))
+        gruppen[-1][1].append(profil)
+    return [(name, tuple(liste)) for name, liste in gruppen]
 
 
 def profil_fuer(produkt_id, hersteller_id=VENDOR_CANON):

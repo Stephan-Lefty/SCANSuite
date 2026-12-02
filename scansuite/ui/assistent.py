@@ -18,6 +18,7 @@ einem Programm für alle Scanner statt für die, die wir kennen.
 """
 
 import logging
+from dataclasses import replace
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QGuiApplication, QPixmap
@@ -30,9 +31,11 @@ from PySide6.QtWidgets import (
 from .. import aktionen as aktionen_modul
 from .. import anlernen as anlern_modul
 from .. import einstellungen as einstellungen_modul
+from .. import eigeneprofile as eigeneprofile_modul
 from .. import namen as namen_modul
 from .. import nachruesten as nachruest_modul
 from .. import texterkennung
+from ..tasten import profile as profile_modul
 from ..tasten.geraete import Scanner, finde_scanner
 from ..tasten.usb import UsbFehler
 from . import farben
@@ -294,8 +297,94 @@ class TastenSeite(Seite):
         self.stand = Fliesstext("")
         aufbau.addWidget(self.stand)
 
+        # **Der Weg für alle, deren Gerät schon jemand gemessen hat.**
+        # Anlernen ist das Mittel der Wahl für ein unbekanntes Gerät —
+        # aber wer dasselbe Modell wie ein anderer hat, soll die Arbeit
+        # nicht wiederholen müssen. Die USB-Kennung trifft nicht immer:
+        # Manche Hersteller vergeben für dieselbe Mechanik mehrere.
+        self.fertigkasten = QGroupBox("Oder: Ein geprüftes Profil nehmen")
+        innen = QVBoxLayout(self.fertigkasten)
+        innen.addWidget(Fliesstext(
+            "Diese Geräte hat jemand an echter Hardware nachgemessen. "
+            "Steht Ihr Modell dabei, können Sie das Profil übernehmen, "
+            "statt die Tasten einzeln anzulernen."))
+
+        zeile2 = QHBoxLayout()
+        self.fertigfeld = auswahlfeld()
+        self._fertige_fuellen()
+        zeile2.addWidget(self.fertigfeld, 1)
+        self.fertigknopf = QPushButton("Übernehmen")
+        self.fertigknopf.clicked.connect(self._fertiges_uebernehmen)
+        zeile2.addWidget(self.fertigknopf)
+        innen.addLayout(zeile2)
+        aufbau.addWidget(self.fertigkasten)
+
         self.faenger = None
         self.proben = []
+
+    def _fertige_fuellen(self):
+        """Die geprüften Profile eintragen, nach Hersteller gruppiert.
+
+        Die Hersteller stehen als nicht wählbare Zwischenzeile darin —
+        eine flache Liste aus zwanzig Modellen liest sich sonst wie
+        eine Fehlermeldung.
+        """
+        from PySide6.QtGui import QStandardItem
+
+        self.fertigfeld.addItem("— bitte wählen —", None)
+        for hersteller, profile in profile_modul.nach_hersteller():
+            self.fertigfeld.addItem(hersteller, None)
+            stelle = self.fertigfeld.count() - 1
+            eintrag = self.fertigfeld.model().item(stelle)
+            if isinstance(eintrag, QStandardItem):
+                eintrag.setEnabled(False)
+            for profil in profile:
+                self.fertigfeld.addItem("    %s" % profil.typ, profil.kennung)
+                self.fertigfeld.setItemData(
+                    self.fertigfeld.count() - 1,
+                    "%d Tasten: %s" % (len(profil.tasten),
+                                       ", ".join(t.name for t in profil.tasten)),
+                    Qt.ToolTipRole)
+
+    def _fertiges_uebernehmen(self):
+        """Das gewählte Profil für dieses Gerät festhalten.
+
+        **Gespeichert wird es unter der echten USB-Kennung dieses
+        Geräts**, nicht unter der des Vorbilds. Sonst griffe es beim
+        nächsten Start nicht.
+        """
+        kennung = self.fertigfeld.currentData()
+        if not kennung:
+            self.stand.setText("Bitte erst ein Modell auswählen.")
+            self.stand.setStyleSheet(farben.stil(False))
+            return
+
+        vorbild = next((p for p in profile_modul.ALLE_PROFILE
+                        if p.kennung == kennung), None)
+        if vorbild is None:            # pragma: no cover
+            return
+
+        scanner = self.assistent.scanner
+        uebernommen = replace(
+            vorbild,
+            produkte=(scanner.geraet.produkt_id,),
+            # **Nicht als bestätigt ausgeben.** Gemessen wurde an einem
+            # anderen Exemplar; ob es hier trägt, zeigt erst der
+            # Testscan am Ende.
+            bestaetigt=False,
+            anmerkung=(vorbild.anmerkung + " Übernommen vom Profil »%s«."
+                       % vorbild.bezeichnung).strip())
+        scanner.profil = uebernommen
+        eigeneprofile_modul.speichere(uebernommen,
+                                      scanner.geraet.hersteller_id,
+                                      scanner.geraet.produkt_id)
+        self.initializePage()
+        self.stand.setText(
+            "Profil »%s« übernommen. Ob es trägt, zeigt der Testscan "
+            "am Ende — und die Tasten im nächsten Schritt."
+            % vorbild.bezeichnung)
+        self.stand.setStyleSheet(farben.stil(True))
+        self.completeChanged.emit()
 
     def initializePage(self):
         scanner = self.assistent.scanner
@@ -323,6 +412,7 @@ class TastenSeite(Seite):
         auf_inhalt_begrenzen(self.liste)
         self.namensfeld.setVisible(False)
         self.lernknopf.setVisible(False)
+        self.fertigkasten.setVisible(False)
         self.stand.setText("")
 
     def _zeige_anlernen(self, scanner):
@@ -342,6 +432,8 @@ class TastenSeite(Seite):
         self.text.setStyleSheet("")
         self.namensfeld.setVisible(True)
         self.lernknopf.setVisible(True)
+        # Nur anbieten, wenn es überhaupt etwas zu wählen gibt.
+        self.fertigkasten.setVisible(bool(profile_modul.geprueft()))
         self.stand.setText("")
 
     def _aufnehmen(self):
