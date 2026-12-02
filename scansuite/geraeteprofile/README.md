@@ -1,4 +1,4 @@
-[Übersicht](../../README.md) | [Änderungsprotokoll](../../CHANGELOG.md) | [TODO](../../TODO.md) | [Anleitungen](../../docs/README.md) | [Datenschutz](../../DATENSCHUTZ.md)
+[Übersicht](../../README.md) | [English](../../README.en.md) | [Änderungsprotokoll](../../CHANGELOG.md) | [TODO](../../TODO.md) | [Anleitungen](../../docs/README.md) | [Datenschutz](../../DATENSCHUTZ.md)
 
 # Geräteprofile
 
