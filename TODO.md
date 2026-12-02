@@ -96,6 +96,14 @@ Stand: 01.12.2026, nach Fassung 0.1.1
       bleiben.
 - [ ] Lesbarkeitswerkzeug nach MailBurgs Vorbild, das jedes Fenster bei
       9 bis 24 pt durchspielt
+- [ ] **Übersicht »Getestet auf« ins README** (Stephan, 02.12.2026):
+      Welche Systeme, welche Arbeitsumgebungen, welche Geräte — und
+      ausdrücklich, was *nicht* geprüft ist. Belegt ist bisher:
+      Manjaro/KDE Wayland (Arbeitsrechner, LiDE 400 am Gerät),
+      GuideOS 1.1 in einer VM (`.deb` installiert und gestartet,
+      ohne Scanner), Debian 13 im CI-Container (Paket gebaut,
+      installiert, entfernt). Ungeprüft: GNOME, X11, jedes andere
+      Scannermodell.
 - [ ] **`TODO.en.md`** — MailBurg hat eins, SCANSuite nicht; die englische
       Leiste zeigt bisher auf die deutsche Fassung. 123 Zeilen, rund zwanzig
       Minuten.
