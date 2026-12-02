@@ -4,6 +4,17 @@ Je Gerät eine Datei. Hier steht, wie ein Scanner seine Tastendrücke im
 USB-Paket ablegt — als Daten, nicht als Programmzeilen. **Ein neues
 Gerät ist ein Dateieintrag, keine neue Programmfassung.**
 
+## Wo die rohen Zuschriften liegen
+
+**Nicht hier, sondern neben dem Repo** im Ordner
+`SCANSuite-Zuschriften/`.
+Eine Zuschrift kommt von einem fremden Rechner, und was einmal in
+einem öffentlichen Repo steht, steht dort — auch in der Historie. Ein
+Ordner im Repo wäre nur eine `.gitignore` weit von einem Unfall
+entfernt.
+
+In diesen Ordner wandert erst, was durchgesehen und ergänzt ist.
+
 ## Ein beigesteuertes Profil einpflegen
 
 Was aus SCANSuite herauskommt (Reiter *Tasten*, *Profil beisteuern …*),

@@ -357,3 +357,45 @@ class TestProfildateien(unittest.TestCase):
         text = anleitung.read_text(encoding="utf-8")
         for feld in ("fassung", "bestaetigt", "hersteller", "produkte"):
             self.assertIn(feld, text)
+
+
+class TestZuschriftenBleibenDraussen(unittest.TestCase):
+    """Rohe Zuschriften liegen **außerhalb** des Repos.
+
+    Sie stammen von fremden Rechnern; in einer Gerätebezeichnung kann
+    stehen, was jemand von Hand eingetippt hat. Was einmal in einem
+    öffentlichen Repo steht, steht dort — auch in der Historie. Ein
+    Ordner im Repo wäre nur eine `.gitignore` weit von einem Unfall
+    entfernt.
+
+    Abgelegt werden sie neben dem Repo, wie die Release-Texte.
+    """
+
+    def test_im_profilordner_liegen_nur_dateien(self):
+        """Kein Unterordner, in dem etwas liegenbleiben könnte."""
+        unterordner = [p.name for p in profile.PROFILORDNER.iterdir()
+                       if p.is_dir()]
+        self.assertEqual(unterordner, [])
+
+    def test_der_lader_steigt_nicht_in_unterordner(self):
+        """Hier festgehalten, falls jemand `glob` zu `rglob` macht:
+        Dann würde eine ungeprüfte Zuschrift zum Profil."""
+        import tempfile
+        from pathlib import Path as P
+        with tempfile.TemporaryDirectory() as ordner:
+            tief = P(ordner, "eingang")
+            tief.mkdir()
+            (tief / "zuschrift.json").write_text(json.dumps({
+                "fassung": profile.DATEIFASSUNG, "kennung": "zuschrift",
+                "bezeichnung": "Ungeprüft", "art": "tastenbyte",
+                "produkte": [1]}), encoding="utf-8")
+            self.assertEqual(profile.lade_profile(ordner), ())
+
+    def test_das_paketmuster_erfasst_keine_unterordner(self):
+        """`geraeteprofile/*.json` ist Absicht — hier festgehalten,
+        damit niemand daraus `**/*.json` macht."""
+        from pathlib import Path as P
+        toml = (P(__file__).resolve().parent.parent
+                / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("geraeteprofile/*.json", toml)
+        self.assertNotIn("geraeteprofile/**", toml)
