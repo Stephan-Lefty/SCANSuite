@@ -89,6 +89,23 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.2" date="2026-12-02">
+      <description>
+        <p>
+          Wer einen Scanner anlernt, den SCANSuite noch nicht kennt,
+          kann das Profil beisteuern — per Mail, als Meldung auf
+          GitHub, über die Zwischenablage oder als Datei. SCANSuite
+          verschickt nichts von selbst und zeigt vorher, was
+          hinausginge.
+        </p>
+        <p>
+          Geprüfte Geräte lassen sich in der Einrichtung direkt
+          auswählen, statt die Tasten einzeln anzulernen. Die Profile
+          liegen jetzt als Dateien im Paket: Ein neues Gerät ist ein
+          Dateieintrag, keine neue Programmfassung.
+        </p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-01">
       <description>
         <p>

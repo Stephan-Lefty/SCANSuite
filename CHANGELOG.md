@@ -4,7 +4,9 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.1.2] – 2026-12-02
+
+Geräteprofile teilen — damit niemand zweimal dieselbe Arbeit macht.
 
 ### Neu: Geräteprofile teilen
 
@@ -221,6 +223,7 @@ Erste Fassung. An einem Tag entstanden, an einem Gerät belegt.
 - Während eines Scans hört SCANSuite **keine Tasten** — das USB-Interface
   ist dann an SANE abgegeben. Ein Scan dauert rund zehn Sekunden.
 
-[Unveröffentlicht]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.1...HEAD
+[Unveröffentlicht]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Stephan-Lefty/SCANSuite/releases/tag/v0.1.0

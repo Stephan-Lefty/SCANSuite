@@ -62,7 +62,7 @@ Das fertige Paket liegt bei den
 [Veröffentlichungen](https://github.com/Stephan-Lefty/SCANSuite/releases):
 
 ```
-sudo apt install ./scansuite_0.1.1_all.deb
+sudo apt install ./scansuite_0.1.2_all.deb
 ```
 
 Danach steht SCANSuite im Startmenü unter *Grafik*.

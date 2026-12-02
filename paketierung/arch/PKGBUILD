@@ -10,7 +10,7 @@
 # seine eigene Umgebung; dafür braucht es keine Sonderrechte.
 
 pkgname=scansuite
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="SCANSuite für Linux: belegt die Tasten von Flachbettscannern mit frei wählbaren Funktionen"
 arch=('any')

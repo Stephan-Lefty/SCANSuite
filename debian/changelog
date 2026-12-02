@@ -1,3 +1,18 @@
+scansuite (0.1.2) unstable; urgency=medium
+
+  * Angelernte Geräteprofile lassen sich beisteuern: per Mail (ohne
+    GitHub-Konto), als vorbereitetes Issue, über die Zwischenablage
+    oder als Datei. SCANSuite verschickt nichts von selbst.
+  * Vor dem Versenden wird geprüft, dass nichts Persoenliches im
+    Profil steht - eine Erlaubnisliste plus Suche nach Mailadressen,
+    Benutzerpfaden und Seriennummern.
+  * Auswahl geprüfter Geräte in der Einrichtung, nach Hersteller und
+    Typ sortiert.
+  * Die Geraeteprofile liegen jetzt als Dateien im Paket, nicht mehr
+    als Python-Tabelle. Ein neues Geraet ist ein Dateieintrag.
+
+ -- Stephan Roesner <noreply@github.com>  Wed, 02 Dec 2026 18:30:00 +0100
+
 scansuite (0.1.1) unstable; urgency=medium
 
   * Scans in die Cloud: synchronisierter Ordner, Nextcloud/WebDAV oder
