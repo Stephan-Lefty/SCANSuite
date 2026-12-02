@@ -2,6 +2,45 @@
 
 # Pakete bauen
 
+## Eine Fassung veröffentlichen
+
+**Das Release legt den Tag an — nicht umgekehrt.** Bis zum 02.12.2026
+wurde erst getaggt; der Paketbau startete dann, bevor es ein Release
+gab, an das sich etwas hängen ließ. Das war ein Wettrennen, und
+zweimal in Folge hat die CI verloren.
+
+1. Version setzen: `scansuite/__init__.py`, `paketierung/arch/PKGBUILD`,
+   `debian/changelog`, `CHANGELOG.md` und der Release-Eintrag in
+   `scansuite/paketdaten/*.metainfo.xml`. Ein Test meldet sich, wenn
+   die AppStream-Datei die Fassung nicht kennt.
+2. Installieren und **im Programm nachsehen**, ob die neue Nummer
+   dasteht — `./install.sh`, dann Hilfe mit F1. Der Code ist dabei
+   selten das Problem; der Stand auf der Platte schon.
+3. Alles committen und pushen.
+4. Release-Text neben dem Repo ablegen
+   (`../.scansuite-releasetexte/vX.Y.Z.md`).
+5. Veröffentlichen — **mit `--target main`, ohne vorher zu taggen:**
+
+   ```
+   gh release create v0.1.3 --repo Stephan-Lefty/SCANSuite --target main --title "…" --notes-file "../.scansuite-releasetexte/v0.1.3.md"
+   ```
+
+   Das legt Tag und Release in einem Schritt an und stößt den
+   Paketbau an. Er hängt zwei Dateien an: `scansuite_X.Y.Z_all.deb`
+   und dieselbe noch einmal als `scansuite.deb` — nur so bleibt der
+   Installationsbefehl im README gültig, ohne dass jemand die Nummer
+   nachzieht.
+6. Nachsehen, ob das Paket wirklich dranhängt, und hineinschauen:
+
+   ```
+   gh release view v0.1.3 --json assets -q '.assets[].name'
+   ```
+
+7. **Zuletzt in den Zuschriften-Ordner sehen**
+   (`../SCANSuite-Zuschriften/`) — liegt dort ein Geräteprofil, kommt
+   es mit der nächsten Fassung mit.
+
+
 ## Debian, Ubuntu, GuideOS
 
 Das `.deb` entsteht aus dem Verzeichnis `debian/` im Wurzelverzeichnis:

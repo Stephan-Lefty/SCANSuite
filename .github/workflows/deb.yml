@@ -1,8 +1,15 @@
 name: Debian-Paket
 
+# **Auf das Release, nicht auf den Tag.** Bis zum 02.12.2026 startete
+# dieser Lauf beim Tag-Push — also bevor es ein Release gab, an das
+# sich etwas hängen ließe. Daraus wurde ein Wettrennen: Die CI wartete
+# zehn Minuten, und zweimal in Folge hat sie verloren.
+#
+# Jetzt legt `gh release create --target main` Tag und Release in
+# einem Schritt an; beim Lauf ist das Ziel also schon da.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 jobs:
@@ -81,7 +88,7 @@ jobs:
   # nirgends ankam. *Ein Auffangnetz darf keine Auskunft erfinden.*
   anhaengen:
     needs: bauen
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -93,22 +100,22 @@ jobs:
           path: ausgabe
 
       - name: An das Release hängen
-        # **Auf das Release warten, statt daran zu scheitern.** Der Tag
-        # wird gepusht, bevor das Release angelegt ist — der Lauf
-        # startet also, wenn es die Stelle zum Anhängen noch gar nicht
-        # gibt. Am 01.12.2026 bei 0.1.1 genau so passiert: Das Paket
-        # war gebaut, installiert, geprüft und wieder entfernt, alles
-        # grün, und der letzte Schritt sagte »release not found«.
+        # Das Release ist da — dieser Lauf wurde ja davon ausgelöst.
+        # Die Warteschleife bleibt trotzdem stehen, als Netz für einen
+        # Lauf, den jemand von Hand anstößt (`workflow_dispatch`).
         #
-        # Angelegt wird es hier **nicht**. Ein Release ist eine
+        # Angelegt wird das Release hier **nicht**. Es ist eine
         # Veröffentlichung mit einem Text, den ein Mensch schreibt;
         # eine CI, die das nebenbei tut, erzeugt leere Releases.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Bei einem Release-Ereignis steht der Tag hier drin; bei
+          # einem Lauf von Hand springt GITHUB_REF_NAME ein.
+          MARKE: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           ls -l ausgabe/
           for versuch in $(seq 1 20); do
-            if gh release view "${GITHUB_REF_NAME}" \
+            if gh release view "${MARKE}" \
                  --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
               break
             fi
@@ -116,7 +123,7 @@ jobs:
                  "(Versuch ${versuch}/20) — es wird gewartet."
             sleep 30
           done
-          if ! gh release view "${GITHUB_REF_NAME}" \
+          if ! gh release view "${MARKE}" \
                  --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
             echo "::error::Das Release ${GITHUB_REF_NAME} wurde nach " \
                  "zehn Minuten nicht angelegt. Das Paket liegt als " \
@@ -124,7 +131,7 @@ jobs:
                  "»gh run rerun <id> --failed«."
             exit 1
           fi
-          gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite_*.deb \
+          gh release upload "${MARKE}" ausgabe/scansuite_*.deb \
             --clobber --repo "${GITHUB_REPOSITORY}"
 
           # **Dieselbe Datei noch einmal, ohne Versionsnummer im
@@ -136,14 +143,15 @@ jobs:
           # nachgezogen werden - und genau das vergisst man, worauf
           # Leute einen Befehl kopieren, der ins Leere führt.
           cp ausgabe/scansuite_*.deb ausgabe/scansuite.deb
-          gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite.deb \
+          gh release upload "${MARKE}" ausgabe/scansuite.deb \
             --clobber --repo "${GITHUB_REPOSITORY}"
 
       - name: Nachsehen, ob es wirklich dranhängt
         # »Erledigt« heißt nachgesehen, nicht geglaubt.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKE: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
-          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+          gh release view "${MARKE}" --repo "${GITHUB_REPOSITORY}" \
             --json assets -q '.assets[].name' | grep -q '\.deb$'
           echo "Das Paket hängt am Release."
