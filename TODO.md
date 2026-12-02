@@ -96,6 +96,13 @@ Stand: 01.12.2026, nach Fassung 0.1.1
       bleiben.
 - [ ] Lesbarkeitswerkzeug nach MailBurgs Vorbild, das jedes Fenster bei
       9 bis 24 pt durchspielt
+- [ ] **`TODO.en.md`** — MailBurg hat eins, SCANSuite nicht; die englische
+      Leiste zeigt bisher auf die deutsche Fassung. 123 Zeilen, rund zwanzig
+      Minuten.
+- [ ] Offen: ob `DATENSCHUTZ.md` eine englische Fassung bekommt. MailBurg
+      hält `RECHTLICHES.md` auch nur deutsch — aber wer wissen will, ob ein
+      Programm seine Scans irgendwohin schickt, sollte das in seiner Sprache
+      lesen können.
 
 ## Veröffentlichung
 
