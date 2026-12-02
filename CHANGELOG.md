@@ -30,6 +30,28 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   Tabelle und Programm zusammen.
 - Issue-Vorlage für Geräteprofile.
 
+### Geändert: Profile sind jetzt Daten
+
+- **Die Geräteprofile liegen als Dateien** in
+  `scansuite/geraeteprofile/`, eine je Gerät. Der Modulkopf von
+  `profile.py` versprach das schon lange — »die Dekodierung steckt
+  bewusst in Daten, nicht in Code« — über einer Tabelle aus 110 Zeilen
+  Python. Aufgefallen ist der Widerspruch, als der Weg zum Beisteuern
+  entstand: Eine Zuschrift hätte jemand von Hand nach Python
+  übersetzen müssen.
+- Ein neues Gerät ist damit ein Dateieintrag, keine Programmfassung.
+  Was SCANSuite beim Beisteuern erzeugt, ist bis auf vier Felder schon
+  der fertige Eintrag; was ergänzt werden muss, entscheidet ohnehin
+  ein Mensch. Eine Anleitung liegt im Ordner.
+- Beim Umzug wurde Feld für Feld verglichen — die fünf Profile sind
+  nachweislich dieselben wie vorher.
+- **Die Dateien sind im Paket**, und das prüft `paket_pruefen.py` am
+  installierten Stand. Daten bleiben beim Paketieren am leichtesten
+  liegen; in MailBurg ist so einmal die AppStream-Datei verlorengegangen.
+- Eine unlesbare Profildatei wird übergangen, nicht zum Startfehler:
+  Ohne passendes Profil greift `generisch`, und die Tasten lassen sich
+  anlernen.
+
 ## [0.1.1] – 2026-12-01
 
 Scans in die Cloud — und alles, was am ersten Tag im Betrieb auffiel.

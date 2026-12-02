@@ -1,0 +1,24 @@
+{
+  "fassung": 1,
+  "anmerkung": "Meldet nur, dass gedrückt wurde, nicht welche Taste. Nicht am Gerät geprüft.",
+  "art": "druckmarke",
+  "bestaetigt": false,
+  "bezeichnung": "Canon PIXMA mit einzelner Scan-Taste",
+  "endpunkt": 137,
+  "hersteller": "Canon",
+  "hersteller_id": 1193,
+  "kennung": "einzeltaste",
+  "modell": "",
+  "produkte": [
+    5958,
+    5986
+  ],
+  "schnittstelle": 0,
+  "tasten": [
+    {
+      "code": 1,
+      "name": "SCAN",
+      "knopf": 1
+    }
+  ]
+}

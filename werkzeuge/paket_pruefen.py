@@ -89,6 +89,26 @@ def main():
                gefunden[0] if gefunden else
                "an keinem von %s" % ", ".join(_datenorte()))
 
+    # **Die Geräteprofile sind Daten im Paket** - und Daten sind das,
+    # was beim Paketieren am leichtesten liegenbleibt. Fehlen sie,
+    # startet SCANSuite trotzdem und kennt einfach kein Gerät mehr:
+    # Jeder Scanner sähe aus wie ein unbekannter, und niemand käme auf
+    # die Idee, das an einer fehlenden Datei festzumachen.
+    from scansuite.tasten import profile as profilmodul
+
+    pruefe("Der Profilordner liegt im Paket",
+           profilmodul.PROFILORDNER.is_dir(),
+           str(profilmodul.PROFILORDNER))
+    pruefe("Profile sind mitgeliefert",
+           len(profilmodul.ALLE_PROFILE) >= 5,
+           "%d gefunden" % len(profilmodul.ALLE_PROFILE))
+    pruefe("Mindestens ein geprüftes Gerät ist dabei",
+           bool(profilmodul.geprueft()),
+           ", ".join(p.bezeichnung for p in profilmodul.geprueft()))
+    pruefe("Die Profile kommen aus der Installation",
+           str(profilmodul.PROFILORDNER).startswith(_erlaubte_orte()),
+           str(profilmodul.PROFILORDNER))
+
     # Die Kernmodule müssen sich laden lassen, ohne dass ein Scanner
     # da ist - auf einem Bauserver gibt es keinen.
     for modul in ("scansuite.tasten.profile", "scansuite.tasten.dekoder",

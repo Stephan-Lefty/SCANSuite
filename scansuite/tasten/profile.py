@@ -1,18 +1,31 @@
 """Geräteprofile: wie ein Scanner seine Tastendrücke im USB-Paket ablegt.
 
-Die Dekodierung steckt bewusst in Daten, nicht in Code. Ein neues Scannermodell
-soll ein Eintrag in diesen Tabellen sein, keine neue Programmfassung.
+**Die Profile sind Daten, keine Programmzeilen** — je Gerät eine Datei
+in `scansuite/geraeteprofile/`. Ein neues Scannermodell ist ein
+Dateieintrag, keine neue Programmfassung.
+
+Bis zum 02.12.2026 stand hier dieselbe Behauptung über einer Tabelle
+aus 110 Zeilen Python. Aufgefallen ist es, als der erste Weg entstand,
+ein Profil beizusteuern: Was ein Anwender schickt, hätte jemand von
+Hand nach Python übersetzen müssen — und sich dabei vertippen können,
+ohne dass es auffällt. Jetzt wandert die Datei fast unverändert ins
+Repo; ergänzt wird nur, was ohnehin ein Mensch entscheidet.
 
 Quelle der Angaben ist `backend/pixma/pixma_mp150.c` der sane-backends,
 Funktion `handle_interrupt()`. Dort sind fünf verschiedene Paketaufbauten
-umgesetzt; sie finden sich unten als die fünf Dekodierarten wieder.
+umgesetzt; sie finden sich als die fünf Dekodierarten wieder.
 
-Bestätigt am echten Gerät ist bisher nur die CanoScan LiDE 400. Alle anderen
-Einträge geben den Quellcode wieder und sind ungetestet; sie sind unten
-entsprechend gekennzeichnet.
+Bestätigt am echten Gerät ist bisher nur die CanoScan LiDE 400. Alle
+anderen Einträge geben den Quellcode wieder und sind ungetestet; das
+Feld `bestaetigt` sagt es, und die Oberfläche zeigt es an.
 """
 
-from dataclasses import dataclass, field
+import json
+import logging
+from dataclasses import dataclass, field, fields
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 VENDOR_CANON = 0x04A9
 
@@ -105,123 +118,109 @@ class Profil:
 
 
 # --------------------------------------------------------------------------
-# LiDE 400 — am Gerät bestätigt am 01.12.2026
+# Die Profile liegen als Dateien in `scansuite/geraeteprofile/` — eine
+# je Gerät.
 #
-# pixma_mp150.c:
-#   target in buf[0x13] 01=copy; 02=auto; 03=send; 05=start PDF; 06=finish PDF
-#   "Finish PDF" is Button-2, all others are Button-1
-# --------------------------------------------------------------------------
-
-LIDE400 = Profil(
-    kennung="lide400",
-    bezeichnung="Canon CanoScan LiDE 400",
-    art="tastenbyte",
-    produkte=(0x1912,),
-    tasten=(
-        Taste(0x05, "PDF", knopf=1),
-        Taste(0x06, "PDF-Abschluss", knopf=2),
-        Taste(0x02, "AUTO SCAN", knopf=1),
-        Taste(0x01, "COPY", knopf=1),
-        Taste(0x03, "SEND", knopf=1),
-    ),
-    bestaetigt=True,
-    anmerkung="Fünf Tasten. Paket ist 32 Byte lang, buf[4] ist die "
-              "Druckmarke, buf[0x13] trägt den Tastencode.",
-)
-
-# --------------------------------------------------------------------------
-# LiDE 300 — wie die 400, nur ohne PDF-Abschluss. Ungetestet.
+# **Das war bis zum 02.12.2026 anders**, und der Modulkopf behauptete
+# schon damals, die Dekodierung stecke »in Daten, nicht in Code«.
+# Tatsächlich standen hier 110 Zeilen Python. Ein beigesteuertes
+# Profil hätte jemand von Hand übersetzen müssen — und sich dabei
+# vertippen können, ohne dass es auffällt.
 #
-# pixma_mp150.c:
-#   target in buf[0x13] 01=copy; 02=auto; 03=send; 05=start PDF
-#   "Send" is Button-2, all others are Button-1
+# Jetzt ist die Datei, die ein Anwender schickt, bis auf vier Felder
+# dieselbe, die ins Repo wandert. Was ergänzt werden muss, ist genau
+# das, was ohnehin ein Mensch entscheidet: ob es bestätigt ist, wie
+# der Hersteller heißt und für welche USB-Kennungen es gilt.
 # --------------------------------------------------------------------------
 
-LIDE300 = Profil(
-    kennung="lide300",
-    bezeichnung="Canon CanoScan LiDE 300",
-    art="tastenbyte",
-    produkte=(0x1913,),
-    tasten=(
-        Taste(0x05, "PDF", knopf=1),
-        Taste(0x02, "AUTO SCAN", knopf=1),
-        Taste(0x01, "COPY", knopf=1),
-        Taste(0x03, "SEND", knopf=2),
-    ),
-    anmerkung="Vier Tasten, kein PDF-Abschluss. Hier ist SEND der Button-2. "
-              "Nicht am Gerät geprüft.",
-)
+#: Fassung des Dateiformats. Eine Datei aus einer neueren SCANSuite
+#: soll sich erkennen lassen, statt halb gelesen zu werden.
+DATEIFASSUNG = 1
 
-# --------------------------------------------------------------------------
-# Geräte mit einer einzigen Taste. Ungetestet.
-#
-# pixma_mp150.c: SCAN button sends a packet with buf[4] = 01 when pressed
-# --------------------------------------------------------------------------
-
-EINZELTASTE = Profil(
-    kennung="einzeltaste",
-    bezeichnung="Canon PIXMA mit einzelner Scan-Taste",
-    art="druckmarke",
-    produkte=(
-        0x1746,  # MP280
-        0x1762,  # MG3200
-    ),
-    tasten=(Taste(0x01, "SCAN", knopf=1),),
-    anmerkung="Meldet nur, dass gedrückt wurde, nicht welche Taste. "
-              "Nicht am Gerät geprüft.",
-)
-
-# --------------------------------------------------------------------------
-# Mehrtastengeräte mit Begleitangaben. Ungetestet.
-#
-# pixma_mp150.c:
-#   button no. in buf[7]   (Bit 0 = Farbe -> Button-1, Bit 1 = s/w -> Button-2)
-#   size   in buf[10] 01=A4; 02=Letter; 08=10x15; 09=13x18; 0b=auto
-#   format in buf[11] 01=JPEG; 02=TIFF; 03=PDF; 04=Kompakt-PDF
-#   dpi    in buf[12] 01=75; 02=150; 03=300; 04=600
-# --------------------------------------------------------------------------
-
-MEHRTASTEN = Profil(
-    kennung="mehrtasten",
-    bezeichnung="Canon PIXMA mit Format- und Auflösungswahl",
-    art="formatpaket",
-    produkte=(
-        0x1741,  # MX340
-        0x1754,  # MG5300
-        0x1755,  # MG6200
-        0x1764,  # MG5400
-        0x1765,  # MG6300
-        0x1769,  # MX520
-        0x176A,  # MX720
-        0x176B,  # MX920
-        0x1776,  # MB5000
-        0x1779,  # MB2300
-        0x178E,  # MG5700
-        0x178F,  # MB5400
-        0x1854,  # TR4500
-    ),
-    anmerkung="Der Scanner schickt zusätzlich Format, Papiergröße und "
-              "Auflösung mit. Nicht am Gerät geprüft.",
-)
-
-# --------------------------------------------------------------------------
-# Rückfall für alle übrigen Geräte des Treibers. Ungetestet.
-#
-# pixma_mp150.c:
-#   button no. in buf[0]  (Bit 0 = Farbe, Bit 1 = s/w), original in buf[0]>>4
-#   target in buf[1]
-# --------------------------------------------------------------------------
-
-GENERISCH = Profil(
-    kennung="generisch",
-    bezeichnung="Canon PIXMA, allgemein",
-    art="generisch",
-    anmerkung="Rückfallebene für Geräte ohne eigenen Zweig im Treiber. "
-              "Nicht am Gerät geprüft.",
-)
+PROFILORDNER = Path(__file__).resolve().parent.parent / "geraeteprofile"
 
 
-ALLE_PROFILE = (LIDE400, LIDE300, EINZELTASTE, MEHRTASTEN, GENERISCH)
+def _aus_datei(daten):
+    """Ein Profil aus den gelesenen Daten bauen."""
+    tasten = tuple(
+        Taste(code=int(t["code"]), name=str(t["name"]),
+              knopf=int(t.get("knopf", 1)))
+        for t in daten.get("tasten", []))
+    erlaubt = {f.name for f in fields(Profil)} - {"tasten", "produkte"}
+    rest = {k: v for k, v in daten.items() if k in erlaubt}
+    return Profil(produkte=tuple(int(x) for x in daten.get("produkte", ())),
+                  tasten=tasten, **rest)
+
+
+def lade_profile(ordner=None):
+    """Alle mitgelieferten Profile lesen.
+
+    **Eine unlesbare Datei übergeht SCANSuite und läuft weiter.** Ein
+    Profil ist eine Bequemlichkeit, keine Voraussetzung: Ohne das
+    passende greift `GENERISCH`, und die Tasten lassen sich anlernen.
+    Ein Programm, das wegen einer kaputten Datendatei nicht startet,
+    wäre der schlechtere Tausch.
+    """
+    ordner = Path(ordner) if ordner else PROFILORDNER
+    gefunden = []
+    try:
+        dateien = sorted(ordner.glob("*.json"))
+    except OSError as fehler:          # pragma: no cover
+        logger.error("Der Profilordner %s ist nicht lesbar: %s",
+                     ordner, fehler)
+        return ()
+
+    for datei in dateien:
+        try:
+            daten = json.loads(datei.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as fehler:
+            logger.error("Das Profil %s ist unlesbar und wird übergangen: "
+                         "%s", datei.name, fehler)
+            continue
+        if daten.get("fassung") != DATEIFASSUNG:
+            logger.warning(
+                "Das Profil %s hat Fassung %r, erwartet wird %d — es wird "
+                "übergangen.", datei.name, daten.get("fassung"),
+                DATEIFASSUNG)
+            continue
+        try:
+            gefunden.append(_aus_datei(daten))
+        except (KeyError, TypeError, ValueError) as fehler:
+            logger.error("Das Profil %s passt nicht zum erwarteten Aufbau "
+                         "(%s) und wird übergangen.", datei.name, fehler)
+    if not gefunden:
+        logger.error(
+            "In %s liegt kein brauchbares Profil. SCANSuite arbeitet "
+            "weiter, kennt aber keine Tastennamen.", ordner)
+    return tuple(gefunden)
+
+
+ALLE_PROFILE = lade_profile()
+
+#: Die bekannten Profile unter ihrer Kennung — damit Code und Tests
+#: ein bestimmtes greifen können, ohne die Liste zu durchsuchen.
+NACH_KENNUNG = {p.kennung: p for p in ALLE_PROFILE}
+
+
+def _benannt(kennung, ersatzbezeichnung):
+    """Ein Profil unter seinem Namen, oder ein leeres als Rückfall.
+
+    **Ohne Rückfall stürzt der Import ab**, wenn eine Datei fehlt —
+    und damit das ganze Programm, wegen einer fehlenden Datendatei.
+    """
+    gefunden = NACH_KENNUNG.get(kennung)
+    if gefunden is not None:
+        return gefunden
+    logger.error("Das Profil %r fehlt im Profilordner.", kennung)
+    return Profil(kennung=kennung, bezeichnung=ersatzbezeichnung,
+                  art="tastenbyte")
+
+
+LIDE400 = _benannt("lide400", "Canon CanoScan LiDE 400")
+LIDE300 = _benannt("lide300", "Canon CanoScan LiDE 300")
+EINZELTASTE = _benannt("einzeltaste", "Canon PIXMA mit einer Scan-Taste")
+MEHRTASTEN = _benannt("mehrtasten", "Canon PIXMA mit Formatwahl")
+GENERISCH = _benannt("generisch", "Canon PIXMA, allgemein")
 
 
 def geprueft():

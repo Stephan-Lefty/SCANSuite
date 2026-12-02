@@ -1,0 +1,43 @@
+{
+  "fassung": 1,
+  "anmerkung": "Fünf Tasten. Paket ist 32 Byte lang, buf[4] ist die Druckmarke, buf[0x13] trägt den Tastencode.",
+  "art": "tastenbyte",
+  "bestaetigt": true,
+  "bezeichnung": "Canon CanoScan LiDE 400",
+  "endpunkt": 137,
+  "hersteller": "Canon",
+  "hersteller_id": 1193,
+  "kennung": "lide400",
+  "modell": "",
+  "produkte": [
+    6418
+  ],
+  "schnittstelle": 0,
+  "tasten": [
+    {
+      "code": 5,
+      "name": "PDF",
+      "knopf": 1
+    },
+    {
+      "code": 6,
+      "name": "PDF-Abschluss",
+      "knopf": 2
+    },
+    {
+      "code": 2,
+      "name": "AUTO SCAN",
+      "knopf": 1
+    },
+    {
+      "code": 1,
+      "name": "COPY",
+      "knopf": 1
+    },
+    {
+      "code": 3,
+      "name": "SEND",
+      "knopf": 1
+    }
+  ]
+}

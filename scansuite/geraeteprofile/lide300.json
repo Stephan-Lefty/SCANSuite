@@ -1,0 +1,38 @@
+{
+  "fassung": 1,
+  "anmerkung": "Vier Tasten, kein PDF-Abschluss. Hier ist SEND der Button-2. Nicht am Gerät geprüft.",
+  "art": "tastenbyte",
+  "bestaetigt": false,
+  "bezeichnung": "Canon CanoScan LiDE 300",
+  "endpunkt": 137,
+  "hersteller": "Canon",
+  "hersteller_id": 1193,
+  "kennung": "lide300",
+  "modell": "",
+  "produkte": [
+    6419
+  ],
+  "schnittstelle": 0,
+  "tasten": [
+    {
+      "code": 5,
+      "name": "PDF",
+      "knopf": 1
+    },
+    {
+      "code": 2,
+      "name": "AUTO SCAN",
+      "knopf": 1
+    },
+    {
+      "code": 1,
+      "name": "COPY",
+      "knopf": 1
+    },
+    {
+      "code": 3,
+      "name": "SEND",
+      "knopf": 2
+    }
+  ]
+}

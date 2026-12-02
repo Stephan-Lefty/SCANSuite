@@ -60,4 +60,7 @@ scansuite = [
     "bilder/hicolor/*/apps/*.png",
     "paketdaten/*.desktop",
     "paketdaten/*.xml",
+    # Die Geräteprofile. Ohne sie kennt SCANSuite keine Tastennamen —
+    # es liefe weiter, aber jedes Gerät sähe aus wie ein unbekanntes.
+    "geraeteprofile/*.json",
 ]

@@ -1,0 +1,29 @@
+{
+  "fassung": 1,
+  "anmerkung": "Der Scanner schickt zusätzlich Format, Papiergröße und Auflösung mit. Nicht am Gerät geprüft.",
+  "art": "formatpaket",
+  "bestaetigt": false,
+  "bezeichnung": "Canon PIXMA mit Format- und Auflösungswahl",
+  "endpunkt": 137,
+  "hersteller": "Canon",
+  "hersteller_id": 1193,
+  "kennung": "mehrtasten",
+  "modell": "",
+  "produkte": [
+    5953,
+    5972,
+    5973,
+    5988,
+    5989,
+    5993,
+    5994,
+    5995,
+    6006,
+    6009,
+    6030,
+    6031,
+    6228
+  ],
+  "schnittstelle": 0,
+  "tasten": []
+}

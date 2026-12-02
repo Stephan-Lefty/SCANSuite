@@ -225,8 +225,11 @@ Tests laufen ohne Scanner:
 python3 -m unittest discover -s tests
 ```
 
-Wenn Sie ein Gerät anlernen, das SCANSuite noch nicht kennt: Das
-Ergebnis steht in `~/.config/scansuite/`. Daraus lässt sich ein Profil
+Wenn Sie ein Gerät anlernen, das SCANSuite noch nicht kennt: Der
+Knopf *Profil beisteuern …* im Reiter *Tasten* bereitet alles vor. Die
+Profile liegen als Dateien in
+[scansuite/geraeteprofile/](scansuite/geraeteprofile/) — eine je Gerät,
+mit einer Anleitung daneben. Daraus lässt sich ein Profil
 machen, von dem alle etwas haben.
 
 ## Lizenz

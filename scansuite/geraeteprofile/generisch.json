@@ -1,0 +1,15 @@
+{
+  "fassung": 1,
+  "anmerkung": "Rückfallebene für Geräte ohne eigenen Zweig im Treiber. Nicht am Gerät geprüft.",
+  "art": "generisch",
+  "bestaetigt": false,
+  "bezeichnung": "Canon PIXMA, allgemein",
+  "endpunkt": 137,
+  "hersteller": "Canon",
+  "hersteller_id": 1193,
+  "kennung": "generisch",
+  "modell": "",
+  "produkte": [],
+  "schnittstelle": 0,
+  "tasten": []
+}

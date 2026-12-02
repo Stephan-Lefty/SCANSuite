@@ -253,3 +253,107 @@ class TestGeraetelisteImReadme(unittest.TestCase):
             geprueft = {p.typ for p in profile.geprueft()}
             with self.subTest(datei=datei):
                 self.assertEqual(genannt, geprueft)
+
+
+class TestProfildateien(unittest.TestCase):
+    """Die Profile liegen als Dateien, nicht als Python.
+
+    **Bis zum 02.12.2026 war das anders**, obwohl der Modulkopf schon
+    damals »Daten, nicht Code« versprach. Ein beigesteuertes Profil
+    hätte jemand von Hand übersetzen müssen.
+    """
+
+    def test_jedes_profil_hat_eine_datei(self):
+        dateien = {p.stem for p in profile.PROFILORDNER.glob("*.json")}
+        self.assertEqual({p.kennung for p in profile.ALLE_PROFILE}, dateien)
+
+    def test_die_dateien_sind_lesbares_json(self):
+        for datei in profile.PROFILORDNER.glob("*.json"):
+            with self.subTest(datei=datei.name):
+                daten = json.loads(datei.read_text(encoding="utf-8"))
+                self.assertEqual(daten.get("fassung"),
+                                 profile.DATEIFASSUNG)
+                self.assertEqual(daten.get("kennung"), datei.stem)
+
+    def test_eine_kaputte_datei_verhindert_den_start_nicht(self):
+        """Ein Profil ist eine Bequemlichkeit, keine Voraussetzung.
+        Ohne das passende greift GENERISCH."""
+        import logging
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as ordner:
+            heil = profile.PROFILORDNER / "lide400.json"
+            Path(ordner, "lide400.json").write_text(
+                heil.read_text(encoding="utf-8"), encoding="utf-8")
+            Path(ordner, "kaputt.json").write_text("{kein json",
+                                                   encoding="utf-8")
+            logging.disable(logging.CRITICAL)
+            try:
+                geladen = profile.lade_profile(ordner)
+            finally:
+                logging.disable(logging.NOTSET)
+        self.assertEqual([p.kennung for p in geladen], ["lide400"])
+
+    def test_eine_fremde_fassung_wird_uebergangen(self):
+        """Lieber kein Profil als eines, das halb gelesen wurde."""
+        import logging
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as ordner:
+            Path(ordner, "neu.json").write_text(
+                json.dumps({"fassung": 99, "kennung": "neu",
+                            "bezeichnung": "Aus der Zukunft",
+                            "art": "tastenbyte"}), encoding="utf-8")
+            logging.disable(logging.CRITICAL)
+            try:
+                self.assertEqual(profile.lade_profile(ordner), ())
+            finally:
+                logging.disable(logging.NOTSET)
+
+    def test_ein_leerer_ordner_ist_kein_absturz(self):
+        import logging
+        import tempfile
+        with tempfile.TemporaryDirectory() as ordner:
+            logging.disable(logging.CRITICAL)
+            try:
+                self.assertEqual(profile.lade_profile(ordner), ())
+            finally:
+                logging.disable(logging.NOTSET)
+
+    def test_die_konstanten_zeigen_auf_die_geladenen(self):
+        """21 Stellen im Code benutzen sie — sie müssen dieselben
+        sein, nicht nur gleich heißen."""
+        self.assertIs(profile.LIDE400, profile.NACH_KENNUNG["lide400"])
+        self.assertIs(profile.GENERISCH, profile.NACH_KENNUNG["generisch"])
+
+    def test_die_profile_stehen_in_der_paketliste(self):
+        """**Sonst fehlen sie beim Anwender.** Auf einem Rechner mit
+        Quelltext fällt das nie auf; genau so ist in MailBurg einmal
+        die AppStream-Datei liegengeblieben."""
+        from pathlib import Path
+        toml = (Path(__file__).resolve().parent.parent
+                / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("geraeteprofile/*.json", toml)
+
+    def test_die_datei_heisst_wie_die_kennung(self):
+        """Steht so in scansuite/geraeteprofile/README.md."""
+        for datei in profile.PROFILORDNER.glob("*.json"):
+            daten = json.loads(datei.read_text(encoding="utf-8"))
+            with self.subTest(datei=datei.name):
+                self.assertEqual(datei.stem, daten["kennung"])
+
+    def test_bestaetigte_profile_haben_tasten(self):
+        """Ein geprüftes Gerät ohne Tastennamen wäre eine leere
+        Zusage — in der Auswahlliste stünde es trotzdem."""
+        for p in profile.geprueft():
+            with self.subTest(geraet=p.kennung):
+                self.assertTrue(p.tasten)
+
+    def test_der_ordner_hat_eine_anleitung(self):
+        """Wer ein Profil einpflegt, soll nicht raten müssen, welche
+        Felder die Zuschrift nicht mitbringt."""
+        anleitung = profile.PROFILORDNER / "README.md"
+        self.assertTrue(anleitung.is_file())
+        text = anleitung.read_text(encoding="utf-8")
+        for feld in ("fassung", "bestaetigt", "hersteller", "produkte"):
+            self.assertIn(feld, text)
