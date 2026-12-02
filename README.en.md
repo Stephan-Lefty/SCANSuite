@@ -58,12 +58,19 @@ target folder either way.
 
 ### Debian, Ubuntu, GuideOS
 
-The built package is attached to the
-[releases](https://github.com/Stephan-Lefty/SCANSuite/releases):
+One command — it fetches the latest release and installs it:
 
 ```
-sudo apt install ./scansuite_0.1.2_all.deb
+cd /tmp && wget -q https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
 ```
+
+Prefer to download it yourself? The package is attached to the
+[releases](https://github.com/Stephan-Lefty/SCANSuite/releases); install
+it with `sudo apt install ./scansuite.deb` — **with the `./`**, or
+`apt` will look for a package of that name in the repositories.
+
+> If `apt` says »unsupported file«, the file usually is not in the
+> current directory at all. The message is misleading; `ls` settles it.
 
 ### Arch, Manjaro, EndeavourOS
 

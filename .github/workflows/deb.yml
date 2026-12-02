@@ -127,6 +127,18 @@ jobs:
           gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite_*.deb \
             --clobber --repo "${GITHUB_REPOSITORY}"
 
+          # **Dieselbe Datei noch einmal, ohne Versionsnummer im
+          # Namen.** Nur so lässt sich ein Download-Befehl schreiben,
+          # der nicht bei jedem Release veraltet:
+          # releases/latest/download/scansuite.deb
+          #
+          # Ohne das müsste im README bei jeder Fassung die Nummer
+          # nachgezogen werden - und genau das vergisst man, worauf
+          # Leute einen Befehl kopieren, der ins Leere führt.
+          cp ausgabe/scansuite_*.deb ausgabe/scansuite.deb
+          gh release upload "${GITHUB_REF_NAME}" ausgabe/scansuite.deb \
+            --clobber --repo "${GITHUB_REPOSITORY}"
+
       - name: Nachsehen, ob es wirklich dranhängt
         # »Erledigt« heißt nachgesehen, nicht geglaubt.
         env:

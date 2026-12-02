@@ -58,14 +58,23 @@ jedem Fall im Zielordner.
 
 ### Debian, Ubuntu, GuideOS
 
-Das fertige Paket liegt bei den
-[Veröffentlichungen](https://github.com/Stephan-Lefty/SCANSuite/releases):
+Ein Befehl — er holt die neueste Fassung und installiert sie:
 
 ```
-sudo apt install ./scansuite_0.1.2_all.deb
+cd /tmp && wget -q https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
 ```
 
 Danach steht SCANSuite im Startmenü unter *Grafik*.
+
+Wer lieber selbst herunterlädt: Das Paket liegt bei den
+[Veröffentlichungen](https://github.com/Stephan-Lefty/SCANSuite/releases)
+und wird mit `sudo apt install ./scansuite.deb` installiert — **mit
+dem `./` davor**, sonst sucht `apt` ein Paket dieses Namens in den
+Paketquellen.
+
+> Sagt `apt` »Nicht unterstützte Datei«, liegt die Datei meist gar
+> nicht im aktuellen Verzeichnis. Die Meldung ist irreführend; `ls`
+> schafft Klarheit.
 
 ### Arch, Manjaro, EndeavourOS
 

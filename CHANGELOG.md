@@ -6,6 +6,27 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Einfacher installieren
+
+- **Ein Befehl für Debian, Ubuntu und GuideOS** — er holt die neueste
+  Fassung und installiert sie, ohne dass vorher jemand eine Datei
+  herunterladen muss:
+
+  ```
+  cd /tmp && wget -q https://github.com/Stephan-Lefty/SCANSuite/releases/latest/download/scansuite.deb && sudo apt install ./scansuite.deb
+  ```
+
+- Dafür hängt an jedem Release jetzt **zusätzlich eine Datei ohne
+  Versionsnummer** (`scansuite.deb`). Ohne sie müsste im README bei
+  jeder Fassung die Nummer nachgezogen werden — und genau das
+  vergisst man, worauf Leute einen Befehl kopieren, der ins Leere
+  führt.
+- Das README nennt jetzt auch die irreführendste Meldung von `apt`:
+  »Nicht unterstützte Datei« heißt meist, dass die Datei gar nicht im
+  aktuellen Verzeichnis liegt.
+
 ## [0.1.2] – 2026-12-02
 
 Geräteprofile teilen — damit niemand zweimal dieselbe Arbeit macht.
