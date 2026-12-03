@@ -64,6 +64,46 @@ ABSENDERZEILE_OBEN = 0.30
 #: oben links, sie ist **kleiner als alles andere auf dem Blatt**.
 KLEINGEDRUCKT = 0.0125
 
+# ------------------------------------------------- Das Anschriftenfeld
+#
+# **Hier steht der Empfänger — und das ist die bessere Auskunft als
+# jede Namensliste.** Die erste Fassung ließ den Anwender seine eigene
+# Anschrift eintragen, damit sie nicht zum Absender wird. Stephan hat
+# am 03.12.2026 den Einwand gebracht, der das erledigt: Er verwaltet
+# auch die Post seiner Eltern, mit anderer Anschrift. Eine Liste wird
+# so nie vollständig — und für jeden anderen Anwender ist sie eine
+# Hürde, die er nicht versteht.
+#
+# Nach DIN 5008 hat das Anschriftenfeld einen festen Platz: links,
+# unterhalb der kleingedruckten Absenderzeile. Wer dort steht, ist der
+# Empfänger, **ganz gleich wie er heißt**.
+#
+# An den sechs echten Dokumenten gemessen:
+#
+#     Absenderzeile      links  8–11 %   oben 11–16 %
+#     Anschriftenfeld    links 11–13 %   oben 20–24 %
+
+#: Wie weit rechts das Anschriftenfeld reicht.
+#:
+#: Großzügig: Es beginnt links, aber lange Zeilen reichen weiter. Was
+#: rechts davon steht, gehört nicht dazu — in einem Behördenbrief
+#: stand dort die Sachbearbeiterin (»Frau Reiff«, 66 % von links), und
+#: die ist weder Absender noch Empfänger.
+EMPFAENGERFELD_RECHTS = 0.40
+
+#: Wo das Anschriftenfeld anfängt und endet, wenn **keine**
+#: Absenderzeile gefunden wurde.
+#:
+#: Mit Absenderzeile wird von ihr aus gerechnet — das ist
+#: selbstkalibrierend und besser als eine feste Grenze: Gemessen lag
+#: die Absenderzeile einmal bei 16 % und das Feld bei 20 %, also nur
+#: vier Prozentpunkte darunter.
+EMPFAENGERFELD_OBEN = 0.18
+EMPFAENGERFELD_UNTEN = 0.33
+
+#: Wie weit unter der Absenderzeile das Anschriftenfeld reicht.
+EMPFAENGERFELD_HOEHE = 0.17
+
 #: Bis zu welcher Zeile das Briefdatum zu erwarten ist.
 #:
 #: Etwas weiter als `KOPFZEILEN`: Das Datum steht nach Briefkopf und
@@ -800,6 +840,52 @@ def absenderzeile_name(zeile):
     return name
 
 
+def empfaengerfeld(alle):
+    """Von wo bis wo auf dem Blatt der Empfänger steht.
+
+    Gibt ein Paar aus oberer und unterer Grenze zurück, als Anteil der
+    Seitenhöhe — oder `None`, wenn sich die Lage nicht bestimmen lässt.
+
+    **Gerechnet wird von der Absenderzeile aus**, nicht von festen
+    Prozentwerten: Sie ist die Zeile für den Fensterumschlag, und das
+    Anschriftenfeld liegt direkt darunter. An echter Post lagen die
+    beiden einmal nur vier Prozentpunkte auseinander — eine feste
+    Grenze hätte das eine für das andere genommen.
+
+    Fehlt die Absenderzeile, gilt die gemessene Zone. Sie ist
+    schlechter, aber besser als nichts.
+    """
+    for zeile in alle[:KOPFZEILEN]:
+        if not getattr(zeile, "vermessen", False):
+            continue
+        if (zeile.links <= ABSENDERZEILE_LINKS
+                and zeile.oben <= ABSENDERZEILE_OBEN
+                and zeile.hoehe is not None
+                and zeile.hoehe <= KLEINGEDRUCKT
+                and absenderzeile_name(zeile.text)):
+            unten = zeile.oben + EMPFAENGERFELD_HOEHE
+            return (zeile.oben + zeile.hoehe, unten)
+
+    if any(getattr(z, "vermessen", False) for z in alle[:KOPFZEILEN]):
+        return (EMPFAENGERFELD_OBEN, EMPFAENGERFELD_UNTEN)
+    return None
+
+
+def _steht_im_empfaengerfeld(lage, feld):
+    """Steht diese Zeile im Anschriftenfeld?
+
+    Dann nennt sie den Empfänger — **ganz gleich wie er heißt**. Das
+    ist die Auskunft, die eine Liste eigener Anschriften nie geben
+    kann: Wer die Post seiner Eltern mitverwaltet, bekommt Briefe an
+    einen Namen, der in keiner Liste steht.
+    """
+    if feld is None or lage is None or not lage.vermessen:
+        return False
+    oben, unten = feld
+    return (lage.links <= EMPFAENGERFELD_RECHTS
+            and oben <= lage.oben <= unten)
+
+
 def _ist_eigene_anschrift(zeile, eigene):
     """Steht hier der Empfänger — also der Anwender selbst?
 
@@ -823,7 +909,7 @@ def _ist_eigene_anschrift(zeile, eigene):
     return False
 
 
-def _absender_bewerten(zeile, nummer, eigene, lage=None):
+def _absender_bewerten(zeile, nummer, eigene, lage=None, feld=None):
     """Wie sehr diese Zeile nach dem Absender aussieht.
 
     `lage` ist die vermessene Zeile, falls Koordinaten vorlagen. Die
@@ -835,9 +921,18 @@ def _absender_bewerten(zeile, nummer, eigene, lage=None):
     punkte = 0
     gruende = []
 
+    if _steht_im_empfaengerfeld(lage, feld):
+        # **Aus dem Rennen, und ohne dass jemand etwas eintragen
+        # musste.** Wer im Anschriftenfeld steht, ist der Empfänger —
+        # ganz gleich wie er heißt. Das trägt auch für Post, die man
+        # für andere verwaltet.
+        return None, ("Anschriftenfeld",)
+
     if _ist_eigene_anschrift(zeile, eigene):
-        # Kein Abzug, sondern aus dem Rennen: Die eigene Anschrift ist
-        # der Empfänger, und zwar sicher.
+        # Dasselbe über den Namen — für den Fall, dass keine
+        # Koordinaten vorliegen. Dann ist das Anschriftenfeld nicht zu
+        # bestimmen, und die eingetragene Anschrift ist alles, was
+        # bleibt.
         return None, ("eigene Anschrift",)
 
     if _ist_fliesstext(zeile):
@@ -1050,10 +1145,11 @@ def finde_absender(text, eigene_anschrift=()):
     alle = zeilen(text)
     kandidaten = []
 
+    feld = empfaengerfeld(alle)
     for nummer, lage in enumerate(alle[:KOPFZEILEN]):
         zeile = lage.text
         punkte, gruende = _absender_bewerten(
-            zeile, nummer, eigene_anschrift, lage=lage)
+            zeile, nummer, eigene_anschrift, lage=lage, feld=feld)
         if punkte is None:
             continue
         # **Bei der Absenderzeile steht der Name vor der

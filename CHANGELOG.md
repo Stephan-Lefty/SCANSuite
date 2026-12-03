@@ -6,6 +6,34 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- **Der Empfänger wird über die Lage erkannt, nicht über eine
+  Namensliste.** Stephans Einwand am 03.12.2026: Er verwaltet auch die
+  Post seiner Eltern, mit anderer Anschrift — eine Liste eigener
+  Anschriften wird so nie vollständig, und für jeden anderen Anwender
+  ist sie eine Hürde, die er nicht versteht.
+
+  Nach DIN 5008 hat das Anschriftenfeld einen festen Platz: links,
+  unterhalb der kleingedruckten Absenderzeile. Wer dort steht, ist der
+  Empfänger — **ganz gleich wie er heißt und ohne dass jemand etwas
+  einträgt.**
+
+  Gerechnet wird von der Absenderzeile aus, nicht von festen
+  Prozentwerten: An echter Post lagen die beiden nur vier
+  Prozentpunkte auseinander, und eine feste Grenze hätte das eine für
+  das andere genommen.
+
+  An den sechs Dokumenten gemessen, **mit leerem Adressfeld**: fünf
+  benannt, keiner nach dem Empfänger. Das Feld in den Einstellungen
+  bleibt als Rückfall für den Fall ohne Koordinaten — etwa eine
+  Textdatei oder ein PDF, das keine hergibt.
+
+  Offen: Ob das Feld in der Oberfläche überhaupt noch angeboten werden
+  soll. Das wird in Ruhe entschieden.
+
 ## [0.1.5] – 2026-12-03
 
 ### Behoben

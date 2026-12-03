@@ -115,6 +115,27 @@ Scanner zu, und die Klassenliste kann daran nichts unterscheiden.
       antwortet nicht, während SCANSuite das Gerät hält. Bis dahin
       trägt die Fehlstart-Sperre.
 
+## Die eigene Anschrift: offen (03.12.2026)
+
+Stephan verwaltet auch die Post seiner Eltern, mit anderer Anschrift.
+**Eine Liste eigener Anschriften wird so nie vollständig** — und für
+jeden anderen Anwender ist sie eine Hürde, die er nicht versteht.
+
+- [x] **Gebaut: Der Empfänger wird über die Lage erkannt.** Nach DIN
+      5008 steht das Anschriftenfeld links unterhalb der
+      Absenderzeile; wer dort steht, ist der Empfänger, ganz gleich
+      wie er heißt. An den sechs Dokumenten mit **leerem Adressfeld**
+      gemessen: fünf benannt, keiner nach dem Empfänger.
+- [ ] **Offen: Soll das Feld in der Oberfläche bleiben?** Es ist der
+      Rückfall, wenn keine Koordinaten vorliegen — bei einer
+      Textdatei oder einem PDF, das keine hergibt. Als Pflichtangabe
+      taugt es nicht mehr; als stiller Zusatz vielleicht. Wird in Ruhe
+      entschieden.
+- [ ] Dazu gehört die Frage, ob die Hinweistexte in Einrichtung und
+      Hilfe noch stimmen: Sie sagen derzeit, ohne die Angabe hieße
+      jede zweite Datei nach dem Anwender selbst. Mit der Lage-
+      Erkennung gilt das nicht mehr.
+
 ## Dateiname aus dem Dokument (03.12.2026)
 
 Gebaut und an nachgestellten Briefen gemessen, **aber nicht an echter

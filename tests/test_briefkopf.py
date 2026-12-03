@@ -745,6 +745,79 @@ class TestLageAufDemBlatt(unittest.TestCase):
         self.assertEqual(brief.absender, "Stadtwerke Musterstadt")
         self.assertEqual(brief.datum, date(2026, 11, 27))
 
+    def test_das_anschriftenfeld_schliesst_aus(self):
+        """**Die Lösung für Post, die man für andere verwaltet.**
+        Stephans Einwand am 03.12.2026: Er verwaltet auch die Post
+        seiner Eltern, mit anderer Anschrift. Eine Liste eigener
+        Anschriften wird so nie vollständig.
+
+        Nach DIN 5008 hat das Anschriftenfeld einen festen Platz:
+        links, unterhalb der kleingedruckten Absenderzeile. Wer dort
+        steht, ist der Empfänger — **ganz gleich wie er heißt**, und
+        ohne dass jemand etwas eintragen muss."""
+        zeilen = [
+            briefkopf.Lose("Musterwerke GmbH - Weg 1 - 12345 Musterstadt",
+                           links=0.10, oben=0.15, hoehe=0.009),
+            briefkopf.Lose("Herrn", links=0.11, oben=0.20, hoehe=0.012),
+            briefkopf.Lose("Fremder Name", links=0.11, oben=0.21,
+                           hoehe=0.012),
+            briefkopf.Lose("27.11.2026", links=0.67, oben=0.19,
+                           hoehe=0.012),
+        ]
+        # **Ohne jede eingetragene Anschrift.**
+        brief = briefkopf.lies(zeilen, heute=HEUTE)
+        self.assertEqual(brief.absender, "Musterwerke")
+        self.assertEqual(brief.datum, date(2026, 11, 27))
+
+        _, gruende = briefkopf._absender_bewerten(
+            "Fremder Name", 2, (), lage=zeilen[2],
+            feld=briefkopf.empfaengerfeld(zeilen))
+        self.assertIn("Anschriftenfeld", gruende)
+
+    def test_das_feld_wird_von_der_absenderzeile_aus_gerechnet(self):
+        """**Nicht von festen Prozentwerten.** An echter Post lagen
+        Absenderzeile (16 %) und Anschriftenfeld (20 %) nur vier
+        Prozentpunkte auseinander — eine feste Grenze hätte das eine
+        für das andere genommen."""
+        zeilen = [
+            briefkopf.Lose("Musterwerke GmbH - Weg 1 - 12345 Musterstadt",
+                           links=0.10, oben=0.16, hoehe=0.009),
+        ]
+        oben, unten = briefkopf.empfaengerfeld(zeilen)
+        self.assertGreater(oben, 0.16)
+        self.assertLess(oben, 0.20)
+        self.assertGreater(unten, 0.30)
+
+    def test_ohne_absenderzeile_gilt_die_gemessene_zone(self):
+        """Schlechter, aber besser als nichts."""
+        zeilen = [briefkopf.Lose("Irgendwas", links=0.5, oben=0.5,
+                                 hoehe=0.012)]
+        self.assertEqual(briefkopf.empfaengerfeld(zeilen),
+                         (briefkopf.EMPFAENGERFELD_OBEN,
+                          briefkopf.EMPFAENGERFELD_UNTEN))
+
+    def test_ohne_koordinaten_kein_feld(self):
+        """Dann bleibt die eingetragene Anschrift alles, was es gibt —
+        deshalb wird das Feld in den Einstellungen nicht abgeschafft."""
+        self.assertIsNone(briefkopf.empfaengerfeld(
+            briefkopf.zeilen(STADTWERKE)))
+
+    def test_rechts_vom_feld_zaehlt_nicht_dazu(self):
+        """In einem Behördenbrief stand dort die Sachbearbeiterin
+        (»Frau Reiff«, 66 % von links) — die ist weder Absender noch
+        Empfänger, und ihr Name darf das Feld nicht aufspannen."""
+        rechts = briefkopf.Lose("Frau Muster", links=0.66, oben=0.19,
+                                hoehe=0.012)
+        self.assertFalse(briefkopf._steht_im_empfaengerfeld(
+            rechts, (0.17, 0.33)))
+
+    def test_die_eingetragene_anschrift_bleibt_wirksam(self):
+        """Sie ist der Rückfall ohne Koordinaten — und sie soll
+        niemandem weggenommen werden, der sie schon eingetragen hat."""
+        absender, _ = briefkopf.finde_absender(
+            NUR_LOGO, eigene_anschrift=("Max Beispiel", "Lindenallee 7"))
+        self.assertNotEqual(absender, "Max Beispiel")
+
     def test_vermessene_zeilen_statt_text(self):
         """`lies()` nimmt beides — Text oder vermessene Zeilen."""
         zeilen = [
