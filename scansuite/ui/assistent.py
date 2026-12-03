@@ -226,8 +226,9 @@ class ScannerSeite(Seite):
     def _suchen(self):
         self.liste.clear()
         try:
-            self.gefunden = [s for s in finde_scanner()
-                             if s.geraet.lauschstelle is not None]
+            # Ohne Interrupt-Endpunkt gibt es keine Tasten zu hören —
+            # ein solches Gerät kann SCANSuite nicht bedienen.
+            self.gefunden = [s for s in finde_scanner() if s.meldet_tasten]
         except UsbFehler as fehler:
             self.gefunden = []
             self.text.setText("Die Suche ist gescheitert: %s" % fehler)
@@ -250,14 +251,30 @@ class ScannerSeite(Seite):
                 "Gefunden. Bei mehreren Geräten wählen Sie bitte eines.")
             self.text.setStyleSheet("")
             for scanner in self.gefunden:
-                bekannt = ("bekanntes Gerät"
-                           if scanner.profil.bestaetigt
-                           else "unbekanntes Gerät — die Tasten werden "
-                                "gleich angelernt")
-                self.liste.addItem("%s  (%s)" % (scanner.name, bekannt))
+                self.liste.addItem("%s  (%s)"
+                                   % (scanner.name, self._einordnung(scanner)))
             self.liste.setCurrentRow(0)
         auf_inhalt_begrenzen(self.liste, mindestens=2)
         self.completeChanged.emit()
+
+    @staticmethod
+    def _einordnung(scanner):
+        """In welchem der drei Fälle dieses Gerät steht.
+
+        **Drei, nicht zwei.** Seit die Suche nicht mehr nur nach
+        Canon fragt, stehen hier auch Geräte, die nur den
+        Klassenfilter überstanden haben — eine Kamera etwa. Die als
+        »unbekannter Scanner« auszugeben wäre eine Behauptung; wer
+        darauf klickt und anlernt, wartet auf Tastendrücke, die nie
+        kommen.
+        """
+        if scanner.profil.bestaetigt:
+            return "bekanntes Gerät"
+        if scanner.sicher_erkannt:
+            return ("bekanntes Gerät, Profil ungeprüft — bitte melden, "
+                    "ob die Tasten stimmen")
+        return ("unbekannt — könnte ein Scanner sein; die Tasten "
+                "werden gleich angelernt")
 
     def _gewaehlt(self, zeile):
         if 0 <= zeile < len(self.gefunden):

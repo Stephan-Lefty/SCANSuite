@@ -56,6 +56,54 @@ def zeigen(scanner, einstellungen):
     return 0
 
 
+def geraete_zeigen():
+    """Jedes USB-Gerät und was SCANSuite davon hält.
+
+    **Für den Fall, dass ein Scanner nicht gefunden wird.** Ohne das
+    bleibt nur Raten: Liegt es an den Rechten, an der Geräteklasse,
+    am fehlenden Interrupt-Endpunkt? Hier steht es Gerät für Gerät.
+    """
+    from .tasten.geraete import (KLASSENNAMEN, sicher_kein_scanner,
+                                 warum_kein_scanner)
+    from .tasten.usb import UsbFehler, UsbKontext
+
+    try:
+        with UsbKontext() as kontext:
+            alle = kontext.geraete()
+    except UsbFehler as fehler:
+        print("Die USB-Geräte ließen sich nicht auflisten: %s" % fehler)
+        return 1
+
+    print("%-11s  %-24s  %-26s  %s"
+          % ("USB-Kennung", "Name", "Interface-Klassen", "Urteil"))
+    kandidaten = 0
+    for geraet in sorted(alle, key=lambda g: (g.hersteller_id,
+                                              g.produkt_id)):
+        klassen = ", ".join(
+            KLASSENNAMEN.get(k, "Klasse %d" % k)
+            for k in sorted(geraet.klassen)) or "nicht lesbar"
+        if sicher_kein_scanner(geraet):
+            urteil = "kein Scanner (%s)" % warum_kein_scanner(geraet)
+        elif geraet.lauschstelle is None:
+            urteil = "könnte scannen, meldet aber keine Tasten"
+            kandidaten += 1
+        else:
+            urteil = "Kandidat — Tasten an Endpunkt 0x%02x" % \
+                geraet.lauschstelle.endpunkt
+            kandidaten += 1
+        print("%04x:%04x    %-24s  %-26s  %s"
+              % (geraet.hersteller_id, geraet.produkt_id,
+                 (geraet.modell or "—")[:24], klassen[:26], urteil))
+
+    print("\n%d Geräte, davon %d Kandidat(en)." % (len(alle), kandidaten))
+    if not kandidaten:
+        print("\nKein Kandidat gefunden. Hängt der Scanner am USB und ist\n"
+              "er eingeschaltet? Steht er oben als »kein Scanner«, obwohl\n"
+              "er einer ist, melden Sie das bitte — dann stimmt die\n"
+              "Klassenliste nicht.")
+    return 0
+
+
 def dienst_starten(scanner, einstellungen, still=False):
     abbruch = threading.Event()
 
@@ -99,6 +147,9 @@ def main(argv=None):
                    help="die Einstellungen öffnen")
     p.add_argument("--zeigen", action="store_true",
                    help="nur zeigen, was erkannt und eingestellt ist")
+    p.add_argument("--geraete", action="store_true",
+                   help="jedes USB-Gerät auflisten und warum es als "
+                        "Scanner gilt oder nicht")
     p.add_argument("--still", action="store_true",
                    help="keine Meldungen auf dem Bildschirm")
     p.add_argument("--ausfuehrlich", action="store_true")
@@ -116,6 +167,12 @@ def main(argv=None):
     if args.fenster:
         from .ui.app import main as fenster_main
         return fenster_main([sys.argv[0]])
+
+    # **Vor der Scannersuche.** Dieses Werkzeug ist genau für den
+    # Fall gebaut, dass keiner gefunden wird — es darf nicht an
+    # derselben Hürde scheitern.
+    if args.geraete:
+        return geraete_zeigen()
 
     scanner = _scanner_oder_meldung()
     if scanner is None:

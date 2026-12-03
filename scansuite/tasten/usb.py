@@ -232,7 +232,8 @@ class GefundenesGeraet:
     """Ein angeschlossenes USB-Gerät, noch nicht geöffnet."""
 
     def __init__(self, hersteller_id, produkt_id, bus, adresse,
-                 modell="", seriennummer="", lauschstelle=None):
+                 modell="", seriennummer="", lauschstelle=None,
+                 klassen=frozenset()):
         self.hersteller_id = hersteller_id
         self.produkt_id = produkt_id
         self.bus = bus
@@ -242,6 +243,10 @@ class GefundenesGeraet:
         self.lauschstelle = lauschstelle
         """Wo die Tasten zu holen sind, oder None - dann meldet das
         Gerät gar keine Interrupt-Ereignisse und hat keine Tasten."""
+        self.klassen = frozenset(klassen)
+        """Die USB-Klassen der Interfaces. Damit lässt sich eine Maus
+        von einem Scanner unterscheiden - siehe `geraete.py`. Leer
+        heißt: nicht lesbar, und dann wird nicht ausgeschlossen."""
 
     @property
     def kennung(self):
@@ -332,6 +337,34 @@ class UsbKontext:
         finally:
             self.lib.libusb_free_config_descriptor(zeiger)
 
+    def klassen(self, dev):
+        """Die USB-Klassen aller Interfaces dieses Geräts.
+
+        **Damit lässt sich eine Maus von einem Scanner unterscheiden.**
+        Ein Scanner meldet meist 255 (herstellereigen) oder 6
+        (Bildgerät); eine Tastatur meldet 3, ein Verteiler 9.
+
+        Leer, wenn sich die Beschreibung nicht lesen lässt — dann
+        entscheidet der Aufrufer, und zwar im Zweifel für das Gerät:
+        Lieber eines zu viel zur Auswahl stellen als den Scanner des
+        Anwenders verschweigen.
+        """
+        zeiger = ctypes.POINTER(Konfigurationsbeschreibung)()
+        if self.lib.libusb_get_active_config_descriptor(
+                dev, ctypes.byref(zeiger)) != ERFOLG:
+            return frozenset()
+        try:
+            konfig = zeiger.contents
+            gefunden = set()
+            for n in range(konfig.bNumInterfaces):
+                schnittstelle = konfig.interface[n]
+                for a in range(schnittstelle.num_altsetting):
+                    gefunden.add(
+                        schnittstelle.altsetting[a].bInterfaceClass)
+            return frozenset(gefunden)
+        finally:
+            self.lib.libusb_free_config_descriptor(zeiger)
+
     def geraete(self, hersteller_id=None):
         """Angeschlossene Geräte auflisten.
 
@@ -376,6 +409,7 @@ class UsbKontext:
                     modell=modell,
                     seriennummer=seriennummer,
                     lauschstelle=self.lauschstelle(dev),
+                    klassen=self.klassen(dev),
                 ))
         finally:
             self.lib.libusb_free_device_list(liste, 1)
