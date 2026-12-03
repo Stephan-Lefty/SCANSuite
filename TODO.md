@@ -96,14 +96,8 @@ Stand: 01.12.2026, nach Fassung 0.1.1
       bleiben.
 - [ ] Lesbarkeitswerkzeug nach MailBurgs Vorbild, das jedes Fenster bei
       9 bis 24 pt durchspielt
-- [ ] **Übersicht »Getestet auf« ins README** (Stephan, 02.12.2026):
-      Welche Systeme, welche Arbeitsumgebungen, welche Geräte — und
-      ausdrücklich, was *nicht* geprüft ist. Belegt ist bisher:
-      Manjaro/KDE Wayland (Arbeitsrechner, LiDE 400 am Gerät),
-      GuideOS 1.1 in einer VM (`.deb` installiert und gestartet,
-      ohne Scanner), Debian 13 im CI-Container (Paket gebaut,
-      installiert, entfernt). Ungeprüft: GNOME, X11, jedes andere
-      Scannermodell.
+- [x] Übersicht »Getestet auf« in beiden README (03.12.2026) — mit dem,
+      was die jeweilige Prüfung aussagt, und was ungeprüft bleibt
 - [x] Entschieden (03.12.2026): **kein englisches TODO, keine englische
       Datenschutzerklärung.** Das Programm selbst gibt es nur auf Deutsch;
       eine englische Nebendokumentation würde mehr versprechen, als dahinter
@@ -130,8 +124,12 @@ Stand: 01.12.2026, nach Fassung 0.1.1
 - [x] Texterkennung am Gerät belegt: 144 Wörter aus einem echten Scan
 - [x] Start, sobald der Scanner angesteckt wird (`--nur-mit-scanner`)
 - [x] udev-Regel mitgeliefert
-- [ ] Das `.deb` auf einem echten Debian ausprobieren. Die CI prüft es im
-      Container; ein Anwender hat eine Arbeitsumgebung, einen Scanner und
-      ein Symbolthema.
+- [x] Das `.deb` auf echtem Debian ausprobiert (02.–03.12.2026): GuideOS 1.1
+      und Debian 13 mit GNOME, beide in einer VM. Dabei kam der Befund
+      heraus, der 0.1.3 nötig machte — `python3-pyside6.qtnetwork` fehlte.
+- [x] Arch + GNOME aus dem PKGBUILD gebaut und gestartet (03.12.2026)
+- [ ] **Der GNOME-Hinweis beim Schließen ist nie an echtem GNOME gesehen
+      worden.** Geprüft sind nur die Code-Pfade mit abgeschalteter
+      Symbolablage unter KDE.
 - [ ] Kein Flatpak: SANE-Backends, USB-Zugriff und udev-Regeln sind in
       der Sandbox nicht tragfähig. Begründung in `paketierung/README.md`.
