@@ -219,7 +219,8 @@ def brief_lesen(pfade, eigene_anschrift=()):
         print()
         if brief.taugt:
             print("  ERGEBNIS  %s%s"
-                  % (namen.aus_brief(brief.absender, brief.datum),
+                  % (namen.aus_brief(brief.absender, brief.datum,
+                                     genau=brief.datum_genau),
                      pfad.suffix))
         else:
             fehlt = []
@@ -236,11 +237,20 @@ def brief_lesen(pfade, eigene_anschrift=()):
 def _text_aus_pdf(pfad, finde):
     """Den Text eines PDF holen, ohne es zu verändern.
 
-    `--output-type none` schreibt kein neues PDF — die Vorlage des
-    Anwenders wird beim Prüfen nicht angefasst.
+    **Zuerst die Textebene, die schon drin ist.** Ein PDF, das
+    SCANSuite mit eingeschalteter Texterkennung geschrieben hat, trägt
+    den Text bereits — `pdftotext` holt ihn in Millisekunden. Ihn neu
+    zu erkennen hieße, dieselbe Arbeit zehn Sekunden pro Seite lang zu
+    wiederholen, und zwar für ein *schlechteres* Ergebnis: Der
+    vorhandene Text ist genau der, mit dem SCANSuite im Betrieb
+    arbeitet. Wer beim Prüfen einen anderen liest, prüft das falsche.
     """
     import subprocess
     import tempfile
+
+    vorhanden = _vorhandene_textebene(pfad)
+    if vorhanden.strip():
+        return vorhanden
 
     programm = finde("ocrmypdf")
     if programm is None:
@@ -265,6 +275,34 @@ def _text_aus_pdf(pfad, finde):
             return nebenbei.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return ""
+
+
+def _vorhandene_textebene(pfad):
+    """Die Textebene eines PDF auslesen, falls es eine hat.
+
+    Leerer String, wenn `pdftotext` fehlt oder das PDF nur Bilder
+    enthält. Beides ist kein Fehler — dann wird eben erkannt.
+    """
+    import shutil
+    import subprocess
+
+    programm = shutil.which("pdftotext")
+    if programm is None:
+        return ""
+    try:
+        fertig = subprocess.run(
+            # **Ohne `-layout`.** Das erhält die Spalten des
+            # Druckbilds und schiebt dafür Leerzeichen zwischen die
+            # Wörter — aus »Stadtwerke GmbH« wird dann eine Zeile mit
+            # dem Empfängerfeld daneben. Die Erkennung sucht Zeilen,
+            # die *ein* Feld enthalten, nicht zwei nebeneinander.
+            [programm, "-enc", "UTF-8", str(pfad), "-"],
+            capture_output=True, timeout=120, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if fertig.returncode != 0:
+        return ""
+    return fertig.stdout.decode("utf-8", errors="replace")
 
 
 def _kandidaten_zeigen(kandidaten, schwelle):

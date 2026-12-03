@@ -128,22 +128,22 @@ class TestDatum(unittest.TestCase):
     def test_ort_und_datum_gewinnt(self):
         """»Musterstadt, 27.11.2026« ist die Datumszeile nach DIN 5008
         — stärker als jedes andere Datum im Brief."""
-        datum, _ = briefkopf.finde_datum(STADTWERKE, heute=HEUTE)
+        datum, _, _ = briefkopf.finde_datum(STADTWERKE, heute=HEUTE)
         self.assertEqual(datum, date(2026, 11, 27))
 
     def test_rechnungsdatum_nicht_faelligkeit(self):
         """**Der teuerste Fehler, der hier möglich ist.** Wer das
         Fälligkeitsdatum nimmt, benennt die Rechnung nach dem Tag, an
         dem er zahlen muss — und findet sie nie wieder."""
-        datum, _ = briefkopf.finde_datum(RECHNUNG, heute=HEUTE)
+        datum, _, _ = briefkopf.finde_datum(RECHNUNG, heute=HEUTE)
         self.assertEqual(datum, date(2026, 11, 18))
 
     def test_behoerde_mit_signalwort(self):
-        datum, _ = briefkopf.finde_datum(FINANZAMT, heute=HEUTE)
+        datum, _, _ = briefkopf.finde_datum(FINANZAMT, heute=HEUTE)
         self.assertEqual(datum, date(2026, 11, 20))
 
     def test_ausgeschriebener_monat(self):
-        datum, _ = briefkopf.finde_datum(NUR_LOGO, heute=HEUTE)
+        datum, _, _ = briefkopf.finde_datum(NUR_LOGO, heute=HEUTE)
         self.assertEqual(datum, date(2026, 11, 15))
 
     def test_zukunft_wird_verworfen(self):
@@ -163,17 +163,17 @@ class TestDatum(unittest.TestCase):
         Datum."""
         self.assertEqual(
             briefkopf.daten_in_zeile("Datum: 01. 12. 2026", HEUTE),
-            [date(2026, 12, 1)])
+            [(date(2026, 12, 1), True)])
 
     def test_zweistelliges_jahr(self):
         self.assertEqual(
             briefkopf.daten_in_zeile("27.11.26", HEUTE),
-            [date(2026, 11, 27)])
+            [(date(2026, 11, 27), True)])
 
     def test_iso_datum(self):
         self.assertEqual(
             briefkopf.daten_in_zeile("Stand 2026-11-27", HEUTE),
-            [date(2026, 11, 27)])
+            [(date(2026, 11, 27), True)])
 
     def test_leistungsdatum_schlaegt_nicht_das_rechnungsdatum(self):
         """**Beide enthalten das Wort »datum«.** Bevor
@@ -193,7 +193,7 @@ class TestDatum(unittest.TestCase):
         self.assertLess(punkte, briefkopf.SCHWELLE_DATUM)
 
     def test_ohne_datum_nichts(self):
-        datum, kandidaten = briefkopf.finde_datum(PRIVATBRIEF, heute=HEUTE)
+        datum, _, kandidaten = briefkopf.finde_datum(PRIVATBRIEF, heute=HEUTE)
         self.assertIsNone(datum)
         self.assertEqual(kandidaten, ())
 
@@ -391,6 +391,191 @@ class TestGanzerBrief(unittest.TestCase):
         for text in ("", None, "\n\n\n", "   "):
             with self.subTest(text=repr(text)):
                 self.assertFalse(briefkopf.lies(text, heute=HEUTE).taugt)
+
+
+class TestAnEchterPostGelernt(unittest.TestCase):
+    """Befunde aus fünf echten Briefen, 03.12.2026.
+
+    **Jeder Fall hier hat die Erkennung vorher zu Fall gebracht.** Die
+    Briefe selbst gehören nicht ins Repo; was hier steht, sind die
+    Formen, in denen sie geschrieben waren — mit erfundenen Namen,
+    aber dem echten Bau.
+
+    Die Reihe ist der eigentliche Beleg dafür, dass nachgestellte
+    Briefe nicht reichen: Vier von fünf echten Briefen fielen durch,
+    während alle sechs erdachten getroffen wurden.
+    """
+
+    # ------------------------------------------------- Absenderzeile
+
+    def test_absenderzeile_ohne_trennzeichen(self):
+        """»Musterkammer Bayern 81920 Musterstadt« — kein Punkt,
+        kein Strich, nur Leerzeichen. Die erste Fassung suchte nach
+        »·« und sah die verlässlichste Zeile im Brief nicht."""
+        self.assertEqual(
+            briefkopf.absenderzeile_name(
+                "Musterkammer Bayern 81920 Musterstadt"),
+            "Musterkammer Bayern")
+
+    def test_der_trenner_als_guillemet(self):
+        """Dieselbe Zeile, anderer Brief: Dort hatte die
+        Texterkennung aus »·« ein »»« gemacht."""
+        self.assertEqual(
+            briefkopf.absenderzeile_name(
+                "Landesmusteramt Musterstadt » 10700 Musterstadt (Postanschrift)"),
+            "Landesmusteramt Musterstadt")
+
+    def test_feldangaben_sind_keine_absenderzeile(self):
+        """»Hausanschrift: …, 81920 Ort« und »Mietsache: …« haben
+        denselben Bau wie eine Absenderzeile. Was vor dem Doppelpunkt
+        steht, ist die Bezeichnung des Feldes."""
+        for zeile in ("Hausanschrift: Musterstraße 31, 81920 Musterstadt",
+                      "Mietsache: Musterweg 6, 54321 Musterdorf"):
+            with self.subTest(zeile=zeile):
+                self.assertIsNone(briefkopf.absenderzeile_name(zeile))
+
+    def test_das_empfaengerfeld_in_einer_zeile(self):
+        """»Herrn Max Beispiel 12345 Musterstadt« hat den Bau einer
+        Absenderzeile und ist das Gegenteil davon."""
+        self.assertIsNone(briefkopf.absenderzeile_name(
+            "Herrn Max Beispiel 12345 Musterstadt"))
+
+    # ------------------------------------------- Datum ohne Tagesangabe
+
+    def test_im_november_ohne_tag(self):
+        """**Das einzige Datum, das ein Versicherungsbrief trug.**
+        Serienbriefe datieren so, weil sie über Tage verschickt
+        werden; alles andere im Brief waren Fälligkeiten."""
+        self.assertEqual(
+            briefkopf.daten_in_zeile("Im November 2026", HEUTE),
+            [(date(2026, 11, 1), False)])
+
+    def test_monat_schraegstrich_jahr(self):
+        """Ein Versorgungsnachweis trug nur »12/2026«."""
+        self.assertEqual(briefkopf.daten_in_zeile("12/2026", HEUTE),
+                         [(date(2026, 12, 1), False)])
+
+    def test_die_seitenzahl_frisst_das_datum_nicht(self):
+        """**Der Fehler, der »12/2026« unsichtbar machte.** Das Muster
+        für »Seite 1/2« war `\\d+/\\d+` und traf auch Monat/Jahr. Der
+        Brief lief auf »kein Datum erkannt«, obwohl die Erkennung das
+        Format beherrschte."""
+        self.assertIn("12/2026", briefkopf.zeilen("12/2026"))
+        # Seitenzahlen bleiben draußen.
+        self.assertEqual(briefkopf.zeilen("1/2"), [])
+        self.assertEqual(briefkopf.zeilen("Seite 2"), [])
+
+    def test_ohne_tag_kein_tag_im_namen(self):
+        """Einen Tag dazuzuschreiben, der im Brief nicht steht, wäre
+        eine Behauptung. Die Sortierung bleibt richtig, weil `202611`
+        vor `20261105` steht."""
+        from scansuite import namen
+        self.assertEqual(
+            namen.aus_brief("Musterka", date(2026, 11, 1), genau=False),
+            "Musterka-202611")
+
+    def test_mit_tag_schlaegt_ohne_tag(self):
+        """In »Rechnung vom 18.11.2026 für 11/2026« ist das erste das
+        Briefdatum, das zweite der Abrechnungsmonat."""
+        self.assertEqual(
+            briefkopf.daten_in_zeile(
+                "Rechnung vom 18.11.2026 für 11/2026", HEUTE),
+            [(date(2026, 11, 18), True)])
+
+    def test_der_punkt_als_doppelpunkt(self):
+        """Ein Behördenbrief war auf »3: November 2026« datiert. Ohne
+        das fiel sein Briefdatum durch — und genommen wurde ein
+        Verweis auf ein früheres Schreiben."""
+        self.assertEqual(
+            briefkopf.daten_in_zeile("3: November 2026", HEUTE),
+            [(date(2026, 11, 3), True)])
+
+    # --------------------------------------------- Verweise auf andere Post
+
+    def test_schreiben_vom_ist_nicht_das_briefdatum(self):
+        """**»Schreiben vom« stand in der Liste der *guten* Wörter.**
+        »ich möchte Sie an mein Schreiben vom 06.08.2026 erinnern« —
+        das Datum gehört einem anderen Brief, und genau dieses wurde
+        genommen, obwohl der Brief selbst drei Monate jünger war."""
+        punkte, _ = briefkopf._datum_bewerten(
+            "ich möchte Sie an mein Schreiben vom 06.08.2026 erinnern,",
+            22, 41)
+        self.assertLess(punkte, briefkopf.SCHWELLE_DATUM)
+
+    def test_das_eigene_datum_gewinnt_gegen_den_verweis(self):
+        brief = """Landesmusteramt Musterstadt
+Landesmusteramt Musterstadt » 10700 Musterstadt (Postanschrift)
+
+Herrn
+Max Beispiel
+
+3: November 2026
+
+Sehr geehrter Herr Beispiel,
+
+ich möchte Sie an mein Schreiben vom 06.08.2026 erinnern,
+"""
+        gelesen = briefkopf.lies(brief, heute=HEUTE)
+        self.assertEqual(gelesen.datum, date(2026, 11, 3))
+        self.assertTrue(gelesen.datum_genau)
+        self.assertEqual(gelesen.absender, "Landesmusteramt Musterstadt")
+
+    # ------------------------------------------------- Webadresse als Beleg
+
+    def test_die_webadresse_belegt_den_namen(self):
+        """**Der Logoschriftzug verunglückt, die Webadresse nicht.**
+        Ein Versicherungskopf kam als »Musterka« / »Mus%« / »Allgemeine
+        Versicherung AG« an — drei Zeilen aus einem Namen, eine davon
+        Müll. Nach Punkten gewann »Allgemeine Versicherung«, und
+        darunter sucht niemand seine Post."""
+        brief = """Musterka
+Mus%
+Allgemeine Versicherung AG
+Geschäftsstelle
+Am Musterturm 13
+13500 Musterstadt
+www.musterka.de/service
+"""
+        absender, kandidaten = briefkopf.finde_absender(brief)
+        self.assertEqual(absender, "Musterka")
+        self.assertIn("durch die Webadresse belegt",
+                      kandidaten[0].gruende)
+
+    def test_der_beleg_verdraengt_nicht_den_besseren(self):
+        """**Die Gegenprobe, und sie hat gefehlt.** Bei einem
+        Schreiben der Bayerischen Versorgungskammer gewann nach
+        Punkten die Absenderzeile »Musterkammer Bayern« (14),
+        und der Beleg schob das kürzere »Versorgungskammer« (9) aus
+        Zeile 1 davor. Wo der Punktsieger die Webadresse schon trägt,
+        ist nichts zu belegen."""
+        brief = """Bayerische
+Musterkammer
+Bayerische Musterkammer 81920 Musterstadt
+nebenkosten@musterkammer.de
+"""
+        absender, _ = briefkopf.finde_absender(brief)
+        self.assertEqual(absender, "Bayerische Musterkammer")
+
+    # ------------------------------------------------------ Behördennamen
+
+    def test_behoerden_wiegen_mehr_als_branchen(self):
+        """»Allgemeine Versicherung« ist eine Gattung, »Finanzamt
+        Musterstadt« ein Name. Als beides gleich viel zählte, gewann
+        die Gattung."""
+        amt, _ = briefkopf._absender_bewerten("Finanzamt Musterstadt", 9, ())
+        gattung, _ = briefkopf._absender_bewerten(
+            "Allgemeine Versicherung", 9, ())
+        self.assertGreater(amt, gattung)
+
+    def test_die_namen_aus_echter_post_stehen_in_der_liste(self):
+        """Ein Versorgungsnachweis des Landesverwaltungsamts und ein
+        Schreiben der Versorgungskammer fielen beide durch, weil die
+        Liste sie nicht kannte."""
+        for name in ("Landesverwaltungsamt Musterstadt",
+                     "Musterkammer Versorgungskammer",
+                     "Landesverwaltungsamt Versorgungsservice"):
+            with self.subTest(name=name):
+                self.assertIsNotNone(briefkopf._behoerde(name))
 
 
 if __name__ == "__main__":

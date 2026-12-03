@@ -53,20 +53,42 @@ RECHTSFORMEN = (
 #: Absender sind. Behördenpost ist der Fall, bei dem ein sprechender
 #: Dateiname am meisten hilft — und der, in dem am wenigsten »GmbH«
 #: steht.
-EINRICHTUNGEN = (
+#:
+#: Die Einträge mit »…amt« und »…kammer« stehen hier, weil sie an
+#: echter Post gefehlt haben: Ein Versorgungsnachweis des
+#: Landesverwaltungsamts und ein Schreiben der Bayerischen
+#: Versorgungskammer fielen am 03.12.2026 beide durch.
+BEHOERDEN = (
     "Finanzamt", "Hauptzollamt", "Zollamt", "Amtsgericht", "Landgericht",
     "Oberlandesgericht", "Verwaltungsgericht", "Sozialgericht",
     "Arbeitsgericht", "Staatsanwaltschaft", "Notariat",
-    "Stadtverwaltung", "Stadtkasse", "Gemeindeverwaltung", "Landratsamt",
+    "Landesverwaltungsamt", "Verwaltungsamt", "Stadtverwaltung",
+    "Stadtkasse", "Gemeindeverwaltung", "Landratsamt",
     "Bezirksamt", "Bürgeramt", "Ordnungsamt", "Jugendamt", "Standesamt",
+    "Sozialamt", "Schulamt", "Grundbuchamt", "Katasteramt",
     "Kraftfahrt-Bundesamt", "Bundesagentur für Arbeit",
     "Agentur für Arbeit", "Jobcenter", "Familienkasse",
     "Deutsche Rentenversicherung", "Rentenversicherung",
-    "Krankenkasse", "Krankenversicherung", "Pflegekasse",
-    "Berufsgenossenschaft", "Handwerkskammer", "Industrie- und Handelskammer",
-    "Universität", "Hochschule", "Schulamt",
+    "Versorgungskammer", "Versorgungsanstalt", "Versorgungswerk",
+    "Versorgungsservice", "Pensionskasse",
+    "Krankenkasse", "Pflegekasse", "Berufsgenossenschaft",
+    "Handwerkskammer", "Industrie- und Handelskammer", "Ärztekammer",
+    "Universität", "Hochschule", "Rundfunkbeitrag", "Beitragsservice",
+)
+
+#: Branchenwörter. **Schwächer als ein Behördenname**, weil sie auch
+#: in Beschreibungen vorkommen: »Allgemeine Versicherung« ist eher
+#: eine Gattung als ein Name, »Finanzamt Musterstadt« ist einer.
+#:
+#: An einem Versicherungsbrief gesehen: »Allgemeine Versicherung AG« bekam mehr
+#: Punkte als »Musterka« und wäre als Dateiname genommen worden — und
+#: unter »Allgemeine Versicherung« sucht niemand seine Post.
+BRANCHEN = (
     "Sparkasse", "Volksbank", "Raiffeisenbank", "Bank", "Bausparkasse",
-    "Versicherung", "Stadtwerke", "Kreiswerke", "Wasserwerke",
+    "Versicherung", "Versicherungen", "Krankenversicherung",
+    "Stadtwerke", "Kreiswerke", "Wasserwerke", "Energie", "Netze",
+    "Verkehrsbetriebe", "Wohnungsbaugenossenschaft", "Hausverwaltung",
+    "Steuerberat", "Rechtsanwält", "Rechtsanwalt", "Notar",
 )
 
 #: Wörter, hinter denen ein Datum steht, das *nicht* das Briefdatum ist.
@@ -95,12 +117,26 @@ GEGEN_DATUM = (
     "liefertermin", "bestelldatum", "auftragsdatum", "zahlungsdatum",
     "valutadatum", "eingangsdatum", "druckdatum", "versanddatum",
     "ausstellungsdatum", "beginndatum", "endedatum", "stichtag",
+    # **Verweise auf andere Post.** »Ihr Schreiben vom«, »mein
+    # Schreiben vom« — das Datum gehört dann einem anderen Brief, fast
+    # immer einem früheren. An echter Behördenpost gefunden: »ich
+    # möchte Sie an mein Schreiben vom 06.08.2026 erinnern« wurde als
+    # Briefdatum genommen, obwohl der Brief selbst drei Monate jünger
+    # war.
+    "schreiben vom", "schreiben v.", "brief vom", "nachricht vom",
+    "antrag vom", "mitteilung vom", "bescheid vom", "anfrage vom",
+    "zuschrift vom", "e-mail vom", "mail vom", "fax vom",
+    "bezug", "ihrem schreiben", "ihr zeichen",
 )
 
 #: Wörter, hinter denen das Briefdatum steht.
+#:
+#: **»Schreiben vom« stand hier und war falsch.** Ein Behördenbrief
+#: enthielt »ich möchte Sie an mein Schreiben vom 06.08.2026
+#: erinnern« — ein Verweis auf *andere* Post, und genau dieses Datum
+#: wurde genommen. Verweise stehen jetzt in `GEGEN_DATUM`.
 FUER_DATUM = (
-    "datum", "briefdatum", "rechnungsdatum", "schreiben vom", "ihr brief vom",
-    "unser schreiben vom", "vom",
+    "briefdatum", "rechnungsdatum", "datum", "vom",
 )
 
 #: Was eine Zeile als Adresse ausweist statt als Name.
@@ -114,14 +150,26 @@ KONTAKT = re.compile(
     r"\b(?:tel\.?|telefon|fax|telefax|mobil|e-?mail|mail|www\.|http)",
     re.IGNORECASE)
 
+#: Anreden im Empfängerfeld. Eine Zeile, die so anfängt, nennt den
+#: Empfänger — nie den Absender.
+ANREDE = re.compile(
+    r"^(?:an\s+|herrn?\b|frau\b|familie\b|firma\b|z\.?\s?h(?:d|dn)?\b|"
+    r"eheleute\b)", re.IGNORECASE)
+
 #: Eine Webadresse — der Notnagel, wenn sonst nichts trägt.
 DOMAIN = re.compile(
     r"\b(?:www\.|https?://(?:www\.)?)([a-z0-9][a-z0-9-]{1,40})\."
     r"(?:de|com|at|ch|org|net|eu|info|berlin)\b", re.IGNORECASE)
 
 #: Zeilen, die in keinem Briefkopf etwas zu suchen haben.
+#:
+#: **Die Seitenzahl ist höchstens zweistellig.** Mit `\d+/\d+` fiel
+#: auch »12/2026« als Seitenangabe durch — und damit das einzige
+#: Datum, das ein Versorgungsnachweis trug. Am 03.12.2026 an echter
+#: Post gefunden: Der Brief war auf »kein Datum erkannt« gelaufen,
+#: obwohl die Erkennung das Format beherrschte.
 MUELL = re.compile(
-    r"^(?:seite\s*\d|blatt\s*\d|\d+\s*/\s*\d+$|-\s*\d+\s*-$)",
+    r"^(?:seite\s*\d|blatt\s*\d|\d{1,2}\s*/\s*\d{1,2}$|-\s*\d+\s*-$)",
     re.IGNORECASE)
 
 #: Der Trenner der Absenderzeile nach DIN 5008.
@@ -129,13 +177,13 @@ MUELL = re.compile(
 #: **Der Mittelpunkt allein reicht nicht.** Am 03.12.2026 an einem
 #: gerenderten Brief durch echtes tesseract gesehen: Aus
 #: »GmbH · Energieweg 12 · 12345 Musterstadt« wird beim Lesen
-#: »GmbH - Energieweg 12 - 12345 Musterstadt«. Der Mittelpunkt ist
-#: ein kleines Zeichen; die Texterkennung macht daraus den
-#: naheliegenden Bindestrich.
+#: »GmbH - Energieweg 12 - 12345 Musterstadt«. An echter Post fand
+#: sich derselbe Mittelpunkt als »»« gelesen. Die Texterkennung macht
+#: aus dem kleinen Zeichen, was ihr naheliegt.
 #:
 #: Der Bindestrich zählt nur mit Leerzeichen auf beiden Seiten — sonst
 #: wäre jedes »Müller-Lüdenscheidt« eine Absenderzeile.
-TRENNER = re.compile(r"\s[-–·•|]\s|[·•|]")
+TRENNER = re.compile(r"\s[-–·•|»<>]\s|[·•|»]")
 
 #: Steuer-, Register- und Kundennummern. Sie enthalten Ziffernfolgen,
 #: die wie Daten aussehen, und stehen gern direkt unter dem Namen.
@@ -169,13 +217,40 @@ DATUM_ZIFFERN = re.compile(
     % (_TAG, _MONAT))
 
 #: `1. Dezember 2026`, `01. Dez 2026`
+#:
+#: **Der Punkt darf ein Doppelpunkt sein.** An echter Post gefunden:
+#: Ein Behördenbrief war auf »3: November 2026« datiert — die
+#: Texterkennung hatte den Punkt nach der Tageszahl als Doppelpunkt
+#: gelesen. Ohne diese Zeile fiel das Briefdatum durch, und genommen
+#: wurde ein Verweis auf ein früheres Schreiben.
 DATUM_WORT = re.compile(
-    r"(?<!\d)(%s)\.?\s+([A-Za-zÄÖÜäöüß]{3,10})\.?\s+((?:19|20)\d{2})(?!\d)"
-    % _TAG)
+    r"(?<!\d)(%s)[.:,;]?\s+([A-Za-zÄÖÜäöüß]{3,10})[.:,;]?\s+"
+    r"((?:19|20)\d{2})(?!\d)" % _TAG)
 
 #: `2026-12-01` — selten in Briefen, aber eindeutig.
 DATUM_ISO = re.compile(
     r"(?<!\d)((?:19|20)\d{2})-(%s)-(%s)(?!\d)" % (_MONAT, _TAG))
+
+#: `Im November 2026` — ein Briefdatum **ohne Tag.**
+#:
+#: **An echter Post gefunden, nicht gedacht.** Ein
+#: Versicherungsschreiben trug als einziges Datum »Im November 2026«;
+#: alles andere im Brief waren Fälligkeiten. Serienbriefe datieren so,
+#: weil sie über Tage hinweg verschickt werden.
+#:
+#: Das »Im« ist Bedingung. Ohne es träfe die Regel auch »zum 1. Januar
+#: 2027« in jeder zweiten Beitragsanpassung — und das ist ein Termin,
+#: kein Briefdatum.
+DATUM_MONATSWORT = re.compile(
+    r"\b[Ii]m\s+([A-Za-zÄÖÜäöüß]{3,10})\s+((?:19|20)\d{2})(?!\d)")
+
+#: `12/2026` — ebenfalls ohne Tag.
+#:
+#: Ein Versorgungsnachweis trug nur das. Die Jahreszahl muss
+#: vierstellig sein: `12/26` wäre von einem Aktenzeichen nicht zu
+#: unterscheiden.
+DATUM_MONAT_JAHR = re.compile(
+    r"(?<![\d./])(%s)\s?/\s?((?:19|20)\d{2})(?![\d/])" % _MONAT)
 
 #: Wie weit ein Briefdatum in der Vergangenheit liegen darf.
 #:
@@ -213,6 +288,14 @@ class Kandidat:
     punkte: int
     zeile: int
     gruende: tuple = field(default_factory=tuple)
+    genau: bool = True
+    """Bei Daten: ob der **Tag** im Brief stand.
+
+    »Im November 2026« und »12/2026« nennen keinen Tag. Der Wert ist
+    dann der Monatserste — eine Rechengröße, keine Angabe aus dem
+    Brief. Im Dateinamen darf deshalb kein Tag auftauchen, sonst
+    behauptet er etwas, das dort nicht steht.
+    """
 
     @property
     def grund(self):
@@ -225,6 +308,8 @@ class Brief:
 
     absender: str = ""
     datum: date = None
+    datum_genau: bool = True
+    """Ob der Tag im Brief stand — siehe `Kandidat.genau`."""
     absender_kandidaten: tuple = field(default_factory=tuple)
     datum_kandidaten: tuple = field(default_factory=tuple)
 
@@ -267,40 +352,77 @@ def _jahr(rohwert):
     return jahr
 
 
-def _datum_oder_nichts(jahr, monat, tag, heute):
+def _datum_oder_nichts(jahr, monat, tag, heute, monatsweise=False):
     try:
         gefunden = date(jahr, monat, tag)
     except ValueError:
         # 31.02. — tesseract hat sich verlesen.
         return None
-    if gefunden.year < AELTESTES_JAHR or gefunden > heute:
-        # **Ein Briefdatum liegt nie in der Zukunft.** Diese eine Zeile
-        # sortiert die meisten Fälligkeitsdaten aus, noch bevor die
-        # Signalwörter zum Zug kommen.
+    if gefunden.year < AELTESTES_JAHR:
+        return None
+
+    # **Ein Briefdatum liegt nie in der Zukunft.** Diese eine Regel
+    # sortiert die meisten Fälligkeitsdaten aus, noch bevor die
+    # Signalwörter zum Zug kommen.
+    if monatsweise:
+        # Beim Monatsdatum **auf den Monat** vergleichen: »12/2026« ist
+        # am 3. Dezember 2026 der laufende Monat und kein künftiger.
+        # Verglichen am Monatsersten wäre es zwar nicht in der
+        # Zukunft, aber ein Nachweis für Dezember, geschrieben Ende
+        # November, dürfte sonst durchfallen.
+        if (gefunden.year, gefunden.month) > (heute.year, heute.month):
+            return None
+    elif gefunden > heute:
         return None
     return gefunden
 
 
 def daten_in_zeile(zeile, heute):
-    """Alle plausiblen Daten einer Zeile, in der Reihenfolge des Textes."""
+    """Alle plausiblen Daten einer Zeile, in der Reihenfolge des Textes.
+
+    Jeder Eintrag ist ein Paar aus Datum und der Angabe, ob der **Tag**
+    im Text stand. Stand er nicht da, ist das Datum der Monatserste —
+    eine Rechengröße, die nicht in einen Dateinamen gehört.
+    """
     gefunden = []
     for treffer in DATUM_ZIFFERN.finditer(zeile):
         tag, monat, jahr = treffer.groups()
         wert = _datum_oder_nichts(_jahr(jahr), int(monat), int(tag), heute)
         if wert:
-            gefunden.append(wert)
+            gefunden.append((wert, True))
     for treffer in DATUM_WORT.finditer(zeile):
         tag, monatswort, jahr = treffer.groups()
         monat = MONATSNAMEN.get(monatswort.strip(".").casefold())
         if monat:
             wert = _datum_oder_nichts(int(jahr), monat, int(tag), heute)
             if wert:
-                gefunden.append(wert)
+                gefunden.append((wert, True))
     for treffer in DATUM_ISO.finditer(zeile):
         jahr, monat, tag = treffer.groups()
         wert = _datum_oder_nichts(int(jahr), int(monat), int(tag), heute)
         if wert:
-            gefunden.append(wert)
+            gefunden.append((wert, True))
+
+    # Jetzt die Formen ohne Tag. **Nur, wenn keine mit Tag gefunden
+    # wurde**: In »Rechnung vom 18.11.2026 für 11/2026« ist das erste
+    # das Briefdatum, das zweite der Abrechnungsmonat.
+    if gefunden:
+        return gefunden
+
+    for treffer in DATUM_MONATSWORT.finditer(zeile):
+        monatswort, jahr = treffer.groups()
+        monat = MONATSNAMEN.get(monatswort.strip(".").casefold())
+        if monat:
+            wert = _datum_oder_nichts(int(jahr), monat, 1, heute,
+                                      monatsweise=True)
+            if wert:
+                gefunden.append((wert, False))
+    for treffer in DATUM_MONAT_JAHR.finditer(zeile):
+        monat, jahr = treffer.groups()
+        wert = _datum_oder_nichts(int(jahr), int(monat), 1, heute,
+                                  monatsweise=True)
+        if wert:
+            gefunden.append((wert, False))
     return gefunden
 
 
@@ -361,14 +483,24 @@ def finde_datum(text, heute=None):
         if not treffer:
             continue
         punkte, gruende = _datum_bewerten(zeile, nummer, len(alle))
-        for wert in treffer:
-            kandidaten.append(Kandidat(wert, punkte, nummer, gruende))
+        for wert, genau in treffer:
+            if not genau:
+                # **Ein Datum ohne Tag ist schwächer, aber nicht
+                # wertlos.** Es ist die einzige Angabe in manchen
+                # Serienbriefen — ohne diesen Weg hieße die Datei
+                # weiter nach dem Scanzeitpunkt.
+                gruende = gruende + ("ohne Tag",)
+            kandidaten.append(
+                Kandidat(wert, punkte, nummer, gruende, genau=genau))
 
     # Bestbewertet gewinnt; bei Gleichstand das, was weiter oben steht.
-    kandidaten.sort(key=lambda k: (-k.punkte, k.zeile))
+    # **Ein Datum mit Tag schlägt eines ohne** — bei gleicher Punktzahl
+    # ist die genauere Angabe die bessere.
+    kandidaten.sort(key=lambda k: (-k.punkte, not k.genau, k.zeile))
     bester = kandidaten[0] if kandidaten else None
-    datum = bester.wert if bester and bester.punkte >= SCHWELLE_DATUM else None
-    return datum, tuple(kandidaten)
+    if bester is None or bester.punkte < SCHWELLE_DATUM:
+        return None, True, tuple(kandidaten)
+    return bester.wert, bester.genau, tuple(kandidaten)
 
 
 # --------------------------------------------------------------- Absender
@@ -384,9 +516,16 @@ def _rechtsform(zeile):
     return None
 
 
-def _einrichtung(zeile):
-    for name in EINRICHTUNGEN:
-        if re.search(r"\b%s\b" % re.escape(name), zeile, re.IGNORECASE):
+def _behoerde(zeile):
+    for name in BEHOERDEN:
+        if re.search(r"\b%s" % re.escape(name), zeile, re.IGNORECASE):
+            return name
+    return None
+
+
+def _branche(zeile):
+    for name in BRANCHEN:
+        if re.search(r"\b%s" % re.escape(name), zeile, re.IGNORECASE):
             return name
     return None
 
@@ -426,6 +565,56 @@ def _kuerzen(name):
 #: 03.12.2026 im Test aufgefallen, an »Beispielwerke« gegen »Max
 #: Beispiel«.
 ANTEIL_EIGENE = 0.6
+
+
+def absenderzeile_name(zeile):
+    """Den Namen aus der kleingedruckten Absenderzeile ziehen.
+
+    Nach DIN 5008 steht über dem Anschriftenfeld eine Zeile mit Name,
+    Straße und Ort des Absenders — klein, einzeilig, für den
+    Fensterumschlag. **Das verlässlichste Feld im ganzen Brief**: Es
+    ist für Maschinen gesetzt, nicht fürs Auge.
+
+    **Und es braucht kein Trennzeichen.** Genau daran ist die erste
+    Fassung an echter Post gescheitert: Gesucht wurde nach »·«, aber
+    die Briefe trugen
+
+        Musterkammer Bayern 81920 Musterstadt
+        Landesmusteramt Musterstadt » 10700 Musterstadt (Postanschrift)
+
+    — einmal gar kein Trenner, einmal ein »·«, das die Texterkennung
+    als »»« gelesen hat. Das tragfähige Merkmal ist nicht das Zeichen,
+    sondern der Bau: **ein Name, danach eine Postleitzahl mit Ort, in
+    einer Zeile.**
+
+    Gibt den Namen zurück oder `None`.
+    """
+    treffer = PLZ_ORT.search(zeile)
+    if treffer is None:
+        return None
+    if ANREDE.match(zeile):
+        # »Herrn Max Beispiel 12345 Musterstadt« — das Empfängerfeld,
+        # in eine Zeile gelesen.
+        return None
+
+    davor = zeile[:treffer.start()]
+    if ":" in davor:
+        # **Eine Feldangabe, keine Absenderzeile.** An echter Post
+        # gefunden: »Hausanschrift: Musterstraße 31, 81920 Musterstadt«
+        # und »Mietsache: Musterweg 6, 54321 Musterdorf«.
+        # Was vor dem Doppelpunkt steht, ist die Bezeichnung des
+        # Feldes; was dahinter steht, eine Adresse ohne Namen.
+        return None
+    # Trenner, Straße und Satzzeichen abschneiden: Was bleibt, ist der
+    # Name.
+    davor = TRENNER.split(davor)[0]
+    davor = STRASSE.split(davor)[0]
+    davor = re.sub(r"\b(?:postfach|post\s?fach)\b.*$", "", davor,
+                   flags=re.IGNORECASE)
+    name = davor.strip(" ,.;:-–·•|»<>")
+    if len(name) < 3 or not re.search(r"\b[A-ZÄÖÜ][a-zäöüß]", name):
+        return None
+    return name
 
 
 def _ist_eigene_anschrift(zeile, eigene):
@@ -471,16 +660,22 @@ def _absender_bewerten(zeile, nummer, eigene):
         punkte += 6
         gruende.append("Rechtsform »%s«" % form)
 
-    einrichtung = _einrichtung(zeile)
-    if einrichtung:
+    behoerde = _behoerde(zeile)
+    if behoerde:
         punkte += 6
-        gruende.append("»%s«" % einrichtung)
+        gruende.append("»%s«" % behoerde)
+    else:
+        branche = _branche(zeile)
+        if branche:
+            punkte += 3
+            gruende.append("Branche »%s«" % branche)
 
     # Die Absenderzeile nach DIN 5008: Name, Straße und Ort in einer
-    # Zeile, durch Punkte oder Striche getrennt. Sie steht klein über
-    # dem Anschriftenfeld und ist das zuverlässigste Feld im Brief.
-    getrennt = bool(TRENNER.search(zeile))
-    absenderzeile = getrennt and bool(PLZ_ORT.search(zeile))
+    # Zeile. Sie steht klein über dem Anschriftenfeld und ist das
+    # zuverlässigste Feld im Brief — **ohne dass ein Trennzeichen
+    # nötig wäre**; genau daran ist die erste Fassung an echter Post
+    # gescheitert.
+    absenderzeile = absenderzeile_name(zeile) is not None
     if absenderzeile:
         punkte += 5
         gruende.append("Absenderzeile")
@@ -558,19 +753,60 @@ def _ist_fliesstext(zeile):
     return gross / len(woerter) < 0.5
 
 
-def _aus_domain(alle):
-    """Den Absender aus einer Webadresse ableiten.
-
-    **Der Notnagel.** Manche Briefköpfe sind reine Grafik: tesseract
-    liest das Logo nicht, aber die Fußzeile mit der Webadresse schon.
-    Dann ist `www.musterwerke.de` die einzige Spur, die es gibt.
-    """
-    for nummer, zeile in enumerate(alle):
+def _domainstamm(alle):
+    """Der Name aus einer Webadresse im Briefkopf, klein geschrieben."""
+    for zeile in alle[:KOPFZEILEN]:
         treffer = DOMAIN.search(zeile)
         if treffer:
-            name = treffer.group(1).replace("-", " ")
-            return Kandidat(name.title(), SCHWELLE_ABSENDER, nummer,
-                            ("aus der Webadresse",))
+            return treffer.group(1).replace("-", " ").casefold()
+    return None
+
+
+def _vergleichbar(text):
+    return re.sub(r"[^a-z0-9äöüß]", "", (text or "").casefold())
+
+
+def _durch_die_webadresse_belegt(kandidaten, stamm, bester):
+    """Ein Kandidat, den die Webadresse bestätigt und der höher steht.
+
+    **Der Logoschriftzug verunglückt, die Webadresse nicht.** Ein
+    Briefkopf ist typografisch gesetzt; die Texterkennung zerlegt ihn
+    in einzelne Zeilen und verliest einzelne Zeichen. An einem Versicherungsbrief:
+    »Musterka« / »Mus%« / »Allgemeine Versicherung AG« — drei Zeilen aus
+    einem Namen, eine davon Müll. Nach Punkten gewann »Allgemeine
+    Versicherung«, und unter dem Namen sucht niemand seine Post.
+
+    Die Adresse `www.musterka.de` dagegen ist ASCII, klein und
+    fehlerfrei gelesen. Sie **belegt**, welches Wort im Kopf der Name
+    ist.
+
+    Zwei Bedingungen, und die zweite ist an echter Post dazugekommen:
+
+    *Der Beleg muss weiter oben stehen* als der Punktsieger. Der
+    Firmenname steht im Logo, und das steht oben; eine
+    Zahlungsadresse mitten im Text soll den Briefkopf nicht
+    überstimmen.
+
+    *Der Punktsieger darf den Namen nicht schon enthalten.* Sonst
+    verdrängt der Beleg den **besseren** Kandidaten: Bei einem
+    Schreiben der Bayerischen Versorgungskammer gewann nach Punkten
+    die Absenderzeile »Musterkammer Bayern« (14) — und der
+    Beleg schob das kürzere »Versorgungskammer« (9) aus Zeile 1
+    davor. Wo der Punktsieger die Webadresse schon trägt, ist nichts
+    zu belegen.
+    """
+    if not stamm or bester is None:
+        return None
+    gesucht = _vergleichbar(stamm)
+    if len(gesucht) < 4:
+        return None
+    if gesucht in _vergleichbar(bester.wert):
+        return None
+    for kandidat in kandidaten:
+        if kandidat.zeile >= bester.zeile:
+            continue
+        if gesucht in _vergleichbar(kandidat.wert):
+            return kandidat
     return None
 
 
@@ -588,18 +824,36 @@ def finde_absender(text, eigene_anschrift=()):
         punkte, gruende = _absender_bewerten(zeile, nummer, eigene_anschrift)
         if punkte is None:
             continue
-        name = _kuerzen(zeile)
+        # **Bei der Absenderzeile steht der Name vor der
+        # Postleitzahl**, nicht in der ganzen Zeile. »Bayerische
+        # Musterkammer Bayern 81920 Musterstadt« soll zu »Musterkammer
+        # Versorgungskammer« werden, nicht zur ganzen Zeile.
+        name = absenderzeile_name(zeile) or _kuerzen(zeile)
+        name = _kuerzen(name)
         if len(name) < 3:
             continue
         kandidaten.append(Kandidat(name, punkte, nummer, gruende))
 
     kandidaten.sort(key=lambda k: (-k.punkte, k.zeile))
     bester = kandidaten[0] if kandidaten else None
+    stamm = _domainstamm(alle)
+
     if bester is not None and bester.punkte >= SCHWELLE_ABSENDER:
+        belegt = _durch_die_webadresse_belegt(kandidaten, stamm, bester)
+        if belegt is not None:
+            belegt = Kandidat(belegt.wert, belegt.punkte, belegt.zeile,
+                              belegt.gruende + ("durch die Webadresse "
+                                                "belegt",))
+            uebrige = tuple(k for k in kandidaten if k.zeile != belegt.zeile)
+            return belegt.wert, (belegt,) + uebrige
         return bester.wert, tuple(kandidaten)
 
-    notnagel = _aus_domain(alle)
-    if notnagel is not None:
+    # **Der Notnagel.** Manche Briefköpfe sind reine Grafik: Die
+    # Texterkennung liest das Logo nicht, die Webadresse schon. Dann
+    # ist sie die einzige Spur, die es gibt.
+    if stamm:
+        notnagel = Kandidat(stamm.title(), SCHWELLE_ABSENDER,
+                            len(alle), ("aus der Webadresse",))
         return notnagel.wert, tuple(kandidaten) + (notnagel,)
     return "", tuple(kandidaten)
 
@@ -607,7 +861,7 @@ def finde_absender(text, eigene_anschrift=()):
 def lies(text, eigene_anschrift=(), heute=None):
     """Absender und Datum aus einem Brieftext — das Ganze auf einmal."""
     absender, absenderliste = finde_absender(text, eigene_anschrift)
-    datum, datumsliste = finde_datum(text, heute)
-    return Brief(absender=absender, datum=datum,
+    datum, genau, datumsliste = finde_datum(text, heute)
+    return Brief(absender=absender, datum=datum, datum_genau=genau,
                  absender_kandidaten=absenderliste,
                  datum_kandidaten=datumsliste)

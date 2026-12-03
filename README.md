@@ -179,6 +179,13 @@ falscher*: Eine Datei, die `Scan-20261203-101544.pdf` heißt, finden
 Sie wieder; eine, die nach dem falschen Absender heißt, suchen Sie
 unter dem richtigen Namen und finden sie nie.
 
+Gemessen an fünf echten Briefen: **vier benannt, einer auf die
+Vorgabe zurückgefallen.** Bei dem einen hatte die Texterkennung den
+Briefkopf zerstört — ist der Name Teil einer Logo-Grafik, liest ihn
+keine Erkennung richtig. Steht im Brief nur ein Monat (»Im November
+2026«), endet der Name auf `JJJJMM`: Einen Tag dazuzuschreiben, der
+dort nicht steht, wäre eine Behauptung.
+
 Tragen Sie dafür in den Einstellungen **Ihre eigene Anschrift** ein.
 Sie steht in jedem Brief, den Sie bekommen, meist ordentlicher
 gedruckt als der Briefkopf des Absenders — ohne diese Angabe hieße

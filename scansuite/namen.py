@@ -153,7 +153,7 @@ def beispiel(schema, eigener_name="", zeitpunkt=None):
     return "%s-%s-%s" % (ERSATZNAME, _datum(zeitpunkt), _uhrzeit(zeitpunkt))
 
 
-def aus_brief(absender, datum, ordner=None, endung=".pdf"):
+def aus_brief(absender, datum, ordner=None, endung=".pdf", genau=True):
     """Den Dateinamen aus dem bilden, was im Brief stand.
 
     `absender` und `datum` kommen aus `briefkopf.lies()`. Fehlt eines
@@ -164,12 +164,19 @@ def aus_brief(absender, datum, ordner=None, endung=".pdf"):
     nach Datum, und wer Post sucht, sucht nach dem Absender: Alle
     Briefe derselben Stelle stehen dann beieinander, in zeitlicher
     Ordnung.
+
+    **Mit `genau=False` entfällt der Tag** und der Name endet auf
+    `JJJJMM`. Serienbriefe datieren oft nur auf den Monat — »Im
+    November 2026«, »12/2026«. Einen Tag dazuzuschreiben, der im Brief
+    nicht steht, wäre eine Behauptung; und die Sortierung bleibt
+    richtig, weil `202611` vor `20261105` steht.
     """
     name = saeubere(absender)
     if not absender or datum is None or name == ERSATZNAME:
         return ""
 
-    vorsatz = "%s-%s" % (name, datum.strftime("%Y%m%d"))
+    gestalt = "%Y%m%d" if genau else "%Y%m"
+    vorsatz = "%s-%s" % (name, datum.strftime(gestalt))
     if ordner is None:
         return vorsatz
 

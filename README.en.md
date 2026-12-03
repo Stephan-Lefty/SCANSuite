@@ -185,6 +185,12 @@ one*: a file called `Scan-20261203-101544.pdf` can be found again; one
 named after the wrong sender will be looked for under the right name
 and never found.
 
+Measured against five real letters: **four named, one fell back to the
+default.** In that one, OCR had destroyed the letterhead — where the
+name is part of a logo graphic, no recognition reads it correctly. If
+the letter gives only a month ("Im November 2026"), the name ends in
+`YYYYMM`: adding a day that is not in the letter would be a claim.
+
 For this, enter **your own address** in the settings. It appears in
 every letter you receive, usually set more neatly than the sender's
 letterhead — without it, every second file would be named after you.

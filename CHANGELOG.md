@@ -44,14 +44,63 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
   Textdatei; die Vorlage wird nicht angefasst. Ohne dieses Werkzeug
   wäre die Erkennung nur über Scannen und Namendeuten zu prüfen.
 
+### An echter Post nachgezogen
+
+**Von fünf echten Briefen traf die erste Fassung einen.** Alle sechs
+nachgestellten Briefe hatte sie getroffen — das ist der Beleg dafür,
+dass erdachte Testfälle hier nicht reichen. Nach den folgenden
+Behebungen sind es vier von fünf; der fünfte fällt zu Recht durch, weil
+die Texterkennung den Briefkopf zerstört hat (aus »Volksbank eG« wurde ein
+unlesbares Fragment).
+
+- **Die Absenderzeile braucht kein Trennzeichen.** Gesucht wurde nach
+  »·«, die Briefe trugen »Musterkammer Bayern 81920 Musterstadt« und
+  »Landesmusteramt Musterstadt » 10700 Musterstadt«. Das tragfähige Merkmal ist
+  nicht das Zeichen, sondern der Bau: ein Name, dahinter Postleitzahl
+  und Ort, in einer Zeile. Das ist das verlässlichste Feld im ganzen
+  Brief — es ist für Maschinen gesetzt.
+- **Das Briefdatum hat oft keinen Tag.** »Im November 2026«,
+  »12/2026« — Serienbriefe datieren auf den Monat, weil sie über Tage
+  verschickt werden. Der Dateiname endet dann auf `JJJJMM`: Einen Tag
+  dazuzuschreiben, der im Brief nicht steht, wäre eine Behauptung.
+- **»Seite 1/2« fraß »12/2026«.** Das Muster für Seitenzahlen war
+  `\d+/\d+` und traf auch Monat/Jahr. Ein Versorgungsnachweis lief
+  auf »kein Datum erkannt«, obwohl das Format beherrscht wurde.
+- **»Schreiben vom« stand in der Liste der *guten* Signalwörter.** In
+  »ich möchte Sie an mein Schreiben vom 06.08.2026 erinnern« gehört
+  das Datum einem anderen Brief. Verweise zählen jetzt dagegen.
+- **Der Punkt nach der Tageszahl darf ein Doppelpunkt sein.** Ein
+  Behördenbrief war auf »3: November 2026« datiert; ohne das fiel sein
+  Datum durch, und genommen wurde der Verweis von oben.
+- **Behördennamen ergänzt** — Landesverwaltungsamt, Versorgungskammer,
+  Versorgungsservice und weitere. Dazu zählen Branchenwörter
+  (»Versicherung«, »Bank«) jetzt **schwächer** als Behördennamen:
+  »Allgemeine Versicherung AG« bekam mehr Punkte als »Musterka« und wäre
+  als Dateiname genommen worden.
+- **Die Webadresse belegt den Namen.** Ein Briefkopf ist typografisch
+  gesetzt; die Texterkennung zerlegt ihn in Zeilen und verliest
+  Zeichen (»Musterka« / »Mus%« / »Allgemeine Versicherung AG«).
+  `www.musterka.de` dagegen ist ASCII und fehlerfrei gelesen — sie zeigt,
+  welches Wort im Kopf der Name ist. Der Beleg greift nur, wenn er
+  weiter oben steht *und* der Punktsieger den Namen nicht schon trägt;
+  ohne die zweite Bedingung verdrängte er den besseren Kandidaten.
+- **`scansuite --brief` liest vorhandene Textebenen.** Ein PDF, das
+  SCANSuite mit Texterkennung geschrieben hat, trägt den Text schon;
+  `pdftotext` holt ihn in Millisekunden statt in Minuten. Und es ist
+  derselbe Text, mit dem SCANSuite im Betrieb arbeitet — wer beim
+  Prüfen einen neu erkannten liest, prüft das falsche.
+
 ### Bekannte Grenzen
 
 - Die Erkennung ist auf **deutsche Geschäftsbriefe** gebaut — DIN
   5008, deutsche Rechtsformen und Datumsformate. Briefe aus anderen
   Konventionen fallen meist auf die Vorgabe zurück.
-- Gemessen ist sie an **nachgestellten Briefen** und einem echten
-  Erkennungslauf darüber, nicht an einem Stapel echter Post. Die
-  Schwellen können sich daran noch ändern.
+- Gemessen an fünf echten Briefen und sechs nachgestellten. Fünf
+  Briefe sind kein Beleg für eine Trefferquote; die Schwellen können
+  sich an weiterer Post noch ändern.
+- **Zerstörte Briefköpfe sind nicht zu retten.** Ist der Name Teil
+  einer Logo-Grafik, liest ihn keine Texterkennung richtig. Dann
+  bleibt es beim Namen aus der Vorgabe.
 
 ## [0.1.4] – 2026-12-03
 

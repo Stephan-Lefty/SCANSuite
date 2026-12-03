@@ -100,37 +100,51 @@ Das zeigt je Brief den erkannten Text, alle Kandidaten mit ihrer
 Bewertung und den Namen, der entstünde. Die Vorlagen werden nicht
 angefasst.
 
-- [ ] **An 5–10 echten Briefen prüfen.** Worauf zu sehen ist:
-      - Wird der *Absender* genommen, nicht der Empfänger? Das ist die
-        teuerste Verwechslung. Dafür muss die eigene Anschrift in den
-        Einstellungen stehen.
-      - Wird das *Briefdatum* genommen, nicht die Fälligkeit? Bei
-        Rechnungen stehen bis zu fünf Daten.
-      - Wie oft fällt es auf die Vorgabe zurück? Das ist der
-        ungefährliche Ausgang, aber zu oft wäre es nutzlos.
-- [ ] **Schwellen nachziehen.** `SCHWELLE_ABSENDER = 5` und
-      `SCHWELLE_DATUM = 2` in `scansuite/briefkopf.py` sind am
-      Schreibtisch gesetzt. Zu niedrig, und jede Betreffzeile wird zum
-      Absender; zu hoch, und nur Kapitalgesellschaften werden erkannt.
-- [ ] **Behördenpost und Privatbriefe prüfen.** Die Liste
-      `EINRICHTUNGEN` ist geraten; welche Stellen Stephan wirklich
-      schreiben, zeigt erst der Stapel.
+- [x] **An fünf echten Briefen gemessen (03.12.2026).** Erste Fassung:
+      **1 von 5**. Alle sechs nachgestellten Briefe hatte sie
+      getroffen — der Beleg dafür, dass erdachte Testfälle hier nicht
+      reichen. Nach den Behebungen: **4 von 5**.
+
+      Der fünfte fällt zu Recht durch: Die Texterkennung hat den
+      Briefkopf zerstört (»Volksbank eG« wurde zu einem unlesbaren Fragment). Da ist
+      nichts zu retten, und ein geratener Name wäre schlechter als
+      keiner.
+
+      Sechs Befunde, alle als Test festgehalten in
+      `tests/test_briefkopf.py`, Klasse `TestAnEchterPostGelernt`:
+      Absenderzeile ohne Trennzeichen · Datum ohne Tag (»Im November
+      2026«, »12/2026«) · Seitenzahlmuster fraß das Datum ·
+      »Schreiben vom« verweist auf *andere* Post · Punkt als
+      Doppelpunkt gelesen · Behördennamen fehlten.
+
+- [ ] **Mehr Post, besonders Rechnungen.** Unter den fünf war keine —
+      und die Rechnung ist der Fall mit den meisten Daten
+      (Rechnungsdatum, Leistungsdatum, Fälligkeit, Zeitraum). Geprüft
+      ist das nur an einem nachgestellten Brief.
+- [ ] **Schwellen bleiben am Schreibtisch gesetzt.**
+      `SCHWELLE_ABSENDER = 5`, `SCHWELLE_DATUM = 2`. Fünf Briefe sind
+      kein Beleg für eine Trefferquote.
 - [ ] Offen: Soll bei mehrseitigen PDF nur die *erste* Seite
       ausgewertet werden? Derzeit geht der Text aller Seiten in die
       Bewertung, und `KOPFZEILEN = 30` begrenzt nur die Zeilenzahl —
       bei einem Brief mit kurzer erster Seite kann der Briefkopf der
       zweiten Seite mitreden.
+- [ ] Offen: **Mehrzeilige Briefköpfe zusammensetzen.** »Bayerische« /
+      »Versorgungskammer« in zwei Zeilen ist der Normalfall, nicht die
+      Ausnahme — der Logoschriftzug wird zerlegt. Gelöst ist das hier
+      nur, weil die Absenderzeile den vollen Namen trug. Fehlt sie,
+      bleibt es bei einem Wortfragment.
 
-**Was schon dabei auffiel, ohne echte Post:**
+**Was ohne echte Post auffiel:**
 
 - Der Herstellerfilter-Fehler wiederholte sich im Kleinen: Der Schutz
   vor der eigenen Anschrift verglich Teilstrings und hätte bei einem
   Anwender »Rösner«, der Post von »Rösner & Partner GmbH« bekommt, den
   richtigen Absender weggeworfen. Jetzt zählt der Anteil an der Zeile.
-- **tesseract liest den DIN-5008-Trenner »·« als Bindestrich.** Nur im
-  echten Erkennungslauf zu sehen, nicht an einer Textdatei. Deshalb
-  wird in Zukunft gegen ein *gerendertes* Bild geprüft, nicht nur
-  gegen Text.
+- **tesseract liest den DIN-5008-Trenner »·« als Bindestrich** — an
+  echter Post dann auch als »»«. Nur im Erkennungslauf zu sehen, nicht
+  an einer Textdatei. Deshalb wird gegen ein *gerendertes* Bild
+  geprüft, nicht nur gegen Text.
 - Der Reiter »Scannen« wächst mit dem Anschriftkasten von 282 auf
   513 px — auf einem Laptop abgeschnitten. Jetzt rollt er, und der
   Assistent rechnet beim Schemawechsel nach.

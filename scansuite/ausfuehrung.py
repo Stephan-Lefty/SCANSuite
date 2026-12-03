@@ -219,7 +219,8 @@ class Werkstatt:
             return ziel
 
         stamm = namen.aus_brief(brief.absender, brief.datum,
-                                ordner=ziel.parent, endung=ziel.suffix)
+                                ordner=ziel.parent, endung=ziel.suffix,
+                                genau=brief.datum_genau)
         if not stamm:
             return ziel
         neu = ziel.with_name("%s%s" % (stamm, ziel.suffix))
