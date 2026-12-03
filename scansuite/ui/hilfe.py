@@ -121,7 +121,7 @@ GitHub, in die Zwischenablage oder als Datei zum Weitergeben.</p>
 <p>Im Reiter <i>Scannen</i> wählen Sie den Ordner und die Benennung.
 Der Ordner wird angelegt, falls es ihn noch nicht gibt.</p>
 
-<h3>Die vier Benennungen</h3>
+<h3>Die fünf Benennungen</h3>
 <table cellpadding="4">
 <tr><td><b>Scan-Datum-Uhrzeit</b></td>
     <td><tt>Scan-20261201-103045.png</tt></td></tr>
@@ -131,6 +131,8 @@ Der Ordner wird angelegt, falls es ihn noch nicht gibt.</p>
     <td><tt>Rechnung-20261201-000001.png</tt></td></tr>
 <tr><td><b>Eigener Name-Datum-Uhrzeit</b></td>
     <td><tt>Rechnung-20261201-103045.png</tt></td></tr>
+<tr><td><b>Aus dem Dokument</b></td>
+    <td><tt>Stadtwerke Musterstadt-20261127.pdf</tt></td></tr>
 </table>
 
 <p>Unter dem Auswahlfeld sehen Sie, wie die nächste Datei heißen wird.</p>
@@ -139,6 +141,45 @@ Der Ordner wird angelegt, falls es ihn noch nicht gibt.</p>
 Namen schon, zählt SCANSuite hoch. Die fortlaufende Nummer kommt dabei
 aus dem Zielordner und nicht aus einem gemerkten Zähler — ein Zähler
 liefe auseinander, sobald jemand Dateien verschiebt.</p>
+
+<h3>Aus dem Dokument — Absender und Briefdatum</h3>
+<p>Wer einen Stapel Post abarbeitet, hat am Ende zwanzig Dateien, die
+alle auf dieselbe Viertelstunde datiert sind. Der Scanzeitpunkt ist die
+unwichtigste Angabe an einem Brief. Bei dieser Benennung liest
+SCANSuite stattdessen <b>Absender und Briefdatum aus dem Brief</b> und
+benennt die Datei danach.</p>
+
+<p><b>Das Datum steht hinten.</b> Vorn sortierte Ihr Dateimanager nach
+dem Datum; so stehen alle Briefe derselben Stelle beieinander, in
+zeitlicher Ordnung.</p>
+
+<p><b>Dafür muss die Texterkennung eingeschaltet sein.</b> Ohne
+erkannten Text gibt es nichts zu lesen — dann bleibt es bei
+<i>Scan-Datum-Uhrzeit</i>. Steht die Texterkennung nicht bereit, sagt
+SCANSuite das unter dem Auswahlfeld.</p>
+
+<p><b>Tragen Sie Ihre eigene Anschrift ein.</b> Das Feld erscheint,
+sobald Sie diese Benennung wählen. Ihre Anschrift steht in jedem
+Brief, den Sie bekommen — meist ordentlicher gedruckt als der
+Briefkopf des Absenders. Ohne diese Angabe hieße jede zweite Datei
+nach Ihnen selbst. Die Angabe bleibt auf Ihrem Rechner und wird
+nirgends mitgeschickt.</p>
+
+<p><b>Es wird nicht jeder Brief erkannt, und das ist kein Fehler.</b>
+Ein Lieferschein, eine Zeichnung, eine Postkarte haben keinen
+Briefkopf. Erkennt SCANSuite keinen Absender oder kein Datum, behält
+die Datei den Namen aus der Vorgabe — <b>ein Scan geht an einem
+Dateinamen nie verloren</b>. Lieber kein Name als ein falscher: Eine
+Datei, die <tt>Scan-20261203-101544.pdf</tt> heißt, finden Sie wieder;
+eine, die nach dem falschen Absender heißt, suchen Sie unter dem
+richtigen Namen und finden sie nie.</p>
+
+<p>Wollen Sie wissen, <i>warum</i> eine Datei so heißt, oder vorher
+ausprobieren, was bei einem Brief herauskäme:</p>
+<pre>scansuite --brief brief.pdf</pre>
+<p>Das zeigt den erkannten Text, alle Kandidaten für Absender und
+Datum mit ihrer Bewertung und den Namen, der entstünde. Die Vorlage
+wird dabei nicht angefasst.</p>
 
 <h3>Auflösung</h3>
 <p><b>300 dpi</b> ist für Papier die übliche Wahl: gut lesbar, auch für

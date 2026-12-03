@@ -20,6 +20,7 @@ from pathlib import Path
 NAME_NUMMER = "name_nummer"
 NAME_DATUM_NUMMER = "name_datum_nummer"
 NAME_DATUM_ZEIT = "name_datum_zeit"
+AUS_DEM_DOKUMENT = "aus_dem_dokument"
 STANDARD = "standard"
 
 #: Name, Beispiel und Erklärung — die Oberfläche stellt sie zur Auswahl.
@@ -32,6 +33,10 @@ SCHEMATA = (
      "Rechnung-20261201-000001", "Je Tag von vorn gezählt."),
     (NAME_DATUM_ZEIT, "Eigener Name-Datum-Uhrzeit",
      "Rechnung-20261201-103045", "Wie die Vorgabe, nur mit eigenem Namen."),
+    (AUS_DEM_DOKUMENT, "Aus dem Dokument",
+     "Stadtwerke-20261127",
+     "Absender und Datum, aus dem Brief gelesen. Braucht die "
+     "Texterkennung; wird nichts erkannt, gilt die Vorgabe."),
 )
 
 ALLE = tuple(s[0] for s in SCHEMATA)
@@ -110,7 +115,15 @@ def stamm(schema, eigener_name="", zeitpunkt=None, ordner=None,
     elif schema == NAME_DATUM_NUMMER:
         vorsatz = "%s-%s" % (name, _datum(zeitpunkt))
     else:
-        # Unbekanntes Schema, etwa aus einer neueren Fassung.
+        # **Auch »Aus dem Dokument« landet hier**, und das mit Absicht:
+        # Der Name steht erst fest, wenn der Text erkannt ist, und
+        # erkannt wird erst, wenn die Datei geschrieben ist. Bis dahin
+        # heißt sie wie die Vorgabe und wird danach umbenannt. Wird
+        # nichts erkannt, bleibt dieser Name — eine Datei ohne Namen
+        # gibt es nie.
+        #
+        # Das gilt genauso für ein unbekanntes Schema aus einer
+        # neueren Fassung.
         return "%s-%s-%s" % (ERSATZNAME, _datum(zeitpunkt),
                              _uhrzeit(zeitpunkt))
 
@@ -133,4 +146,39 @@ def beispiel(schema, eigener_name="", zeitpunkt=None):
         return "%s-%s-%s" % (name, _datum(zeitpunkt), beispielnummer)
     if schema == NAME_DATUM_ZEIT:
         return "%s-%s-%s" % (name, _datum(zeitpunkt), _uhrzeit(zeitpunkt))
+    if schema == AUS_DEM_DOKUMENT:
+        # Ein erfundenes Beispiel, kein Rechenergebnis: Was wirklich
+        # herauskommt, steht erst nach dem Scan fest.
+        return "Stadtwerke-%s" % _datum(zeitpunkt)
     return "%s-%s-%s" % (ERSATZNAME, _datum(zeitpunkt), _uhrzeit(zeitpunkt))
+
+
+def aus_brief(absender, datum, ordner=None, endung=".pdf"):
+    """Den Dateinamen aus dem bilden, was im Brief stand.
+
+    `absender` und `datum` kommen aus `briefkopf.lies()`. Fehlt eines
+    von beiden, ist die Antwort **leer** — dann behält die Datei den
+    Namen, unter dem sie geschrieben wurde.
+
+    Das Datum steht hinten, nicht vorn. Vorn sortiert der Dateimanager
+    nach Datum, und wer Post sucht, sucht nach dem Absender: Alle
+    Briefe derselben Stelle stehen dann beieinander, in zeitlicher
+    Ordnung.
+    """
+    name = saeubere(absender)
+    if not absender or datum is None or name == ERSATZNAME:
+        return ""
+
+    vorsatz = "%s-%s" % (name, datum.strftime("%Y%m%d"))
+    if ordner is None:
+        return vorsatz
+
+    # **Mehrere Briefe können vom selben Tag und derselben Stelle
+    # kommen** — eine Mahnung und eine Rechnung etwa. Dann wird
+    # durchgezählt, statt die erste zu überschreiben.
+    if not (Path(ordner) / ("%s%s" % (vorsatz, endung))).exists():
+        return vorsatz
+    nummer = 2
+    while (Path(ordner) / ("%s-%d%s" % (vorsatz, nummer, endung))).exists():
+        nummer += 1
+    return "%s-%d" % (vorsatz, nummer)

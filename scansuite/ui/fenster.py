@@ -13,8 +13,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-    QLabel, QLayout, QLineEdit, QMainWindow, QMessageBox, QPushButton,
-    QStatusBar, QTabWidget, QVBoxLayout, QWidget,
+    QLabel, QLayout, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
+    QPushButton, QScrollArea, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from .. import aktionen as aktionen_modul
@@ -147,6 +147,28 @@ class Tastenseite(QWidget):
             self.einstellungen.belege(code, feld.currentData())
 
 
+def _rollbar(seite):
+    """Eine Seite in eine Rollfläche setzen.
+
+    **Weil eine Seite wachsen kann.** Der Reiter »Scannen« braucht
+    282 px, mit der Benennung »Aus dem Dokument« aber 513 — der Kasten
+    für die eigene Anschrift und sein Hinweis kommen dazu. Auf einem
+    Laptop mit 768 px Bildschirmhöhe wäre der untere Teil
+    abgeschnitten, und zwar ohne Andeutung: Qt schneidet still ab.
+
+    Genau das ist am 02.12.2026 bei der Cloud-Seite im Assistenten
+    passiert, 141 px zu niedrig. Dort wurde es nachträglich behoben;
+    hier steht es vorher da.
+    """
+    rolle = QScrollArea()
+    rolle.setWidget(seite)
+    rolle.setWidgetResizable(True)
+    rolle.setFrameShape(QScrollArea.NoFrame)
+    # Waagerecht nie: Text soll umbrechen, nicht seitlich weglaufen.
+    rolle.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    return rolle
+
+
 class Scanseite(QWidget):
     """Auflösung, Farbmodus und wohin die Dateien kommen."""
 
@@ -212,6 +234,34 @@ class Scanseite(QWidget):
         ablageaufbau.addRow("Heißt dann", self.vorschau)
 
         aufbau.addWidget(ablage)
+
+        # ------------------------------------------- eigene Anschrift
+        #
+        # **Eigener Kasten, nicht als Zeile ins Formular.** Das Feld
+        # gehört nur zu einem von fünf Schemata und braucht drei Zeilen
+        # Erklärung; zwischen »Eigener Name« und »Heißt dann« gelesen
+        # sähe es aus wie eine Angabe, die immer gilt.
+        self.anschriftkasten = QGroupBox("Meine Anschrift")
+        anschriftaufbau = QVBoxLayout(self.anschriftkasten)
+        anschriftaufbau.addWidget(Fliesstext(
+            "Damit SCANSuite den Absender vom Empfänger unterscheiden "
+            "kann. Ihre Anschrift steht in jedem Brief, den Sie "
+            "bekommen — ohne diese Angabe hieße jede zweite Datei nach "
+            "Ihnen selbst. Eine Zeile je Angabe: Name, Straße, Ort. "
+            "Die Angabe bleibt auf diesem Rechner."))
+        self.eigene_anschrift = QPlainTextEdit(
+            "\n".join(einstellungen.eigene_anschrift))
+        self.eigene_anschrift.setPlaceholderText(
+            "Vorname Nachname\nStraße und Hausnummer\nPLZ Ort")
+        # Vier Zeilen hoch: Name, Straße, Ort und eine zum Weiterschreiben.
+        self.eigene_anschrift.setFixedHeight(
+            4 * self.eigene_anschrift.fontMetrics().lineSpacing() + 16)
+        anschriftaufbau.addWidget(self.eigene_anschrift)
+        aufbau.addWidget(self.anschriftkasten)
+
+        self.texthinweis = Fliesstext("")
+        aufbau.addWidget(self.texthinweis)
+
         aufbau.addStretch(1)
         self._vorschau_erneuern()
 
@@ -230,13 +280,60 @@ class Scanseite(QWidget):
         der ist, den er wollte.
         """
         schema = self.schema.currentData()
-        # Bei der Vorgabe ist der eigene Name ohne Wirkung. Das Feld
-        # auszugrauen sagt das deutlicher als jeder Hinweistext.
-        braucht_namen = schema != namen.STANDARD
+        # Bei der Vorgabe ist der eigene Name ohne Wirkung — und beim
+        # Lesen aus dem Dokument auch, dort kommt er aus dem Brief. Das
+        # Feld auszugrauen sagt das deutlicher als jeder Hinweistext.
+        braucht_namen = schema not in (namen.STANDARD,
+                                       namen.AUS_DEM_DOKUMENT)
         self.eigener_name.setEnabled(braucht_namen)
 
-        self.vorschau.setText("<tt>%s.png</tt>" % namen.beispiel(
-            schema, self.eigener_name.text()))
+        # Umgekehrt beim Anschriftenkasten: Er wirkt nur bei diesem
+        # einen Schema.
+        aus_dem_dokument = schema == namen.AUS_DEM_DOKUMENT
+        self.anschriftkasten.setVisible(aus_dem_dokument)
+
+        beispiel = "<tt>%s.png</tt>" % namen.beispiel(
+            schema, self.eigener_name.text())
+        if aus_dem_dokument:
+            # **Als Beispiel kennzeichnen, nicht als Zusage.** Was
+            # wirklich herauskommt, hängt am Brief; wer hier einen
+            # festen Namen liest, hält ihn für ausgerechnet.
+            beispiel += "  — so etwa, je nach Brief."
+        self.vorschau.setText(beispiel)
+        self._texthinweis_erneuern(aus_dem_dokument)
+
+    def _texthinweis_erneuern(self, aus_dem_dokument):
+        """Sagen, dass dieses Schema die Texterkennung braucht.
+
+        **Sonst scheitert es stumm.** Ohne erkannten Text gibt es
+        nichts zu lesen, und jede Datei hieße weiter wie in der
+        Vorgabe — wer den Zusammenhang nicht kennt, hält die
+        Einstellung für wirkungslos.
+        """
+        if not aus_dem_dokument:
+            self.texthinweis.hide()
+            return
+
+        if not texterkennung.pruefe().bereit:
+            self.texthinweis.setText(
+                "Dafür fehlt die Texterkennung. Ohne sie bleibt es bei "
+                "der Vorgabe »Scan-Datum-Uhrzeit«. Nachrüsten lässt "
+                "sie sich im Reiter »Texterkennung«.")
+            self.texthinweis.setStyleSheet(farben.stil(False))
+        elif not self.einstellungen.texterkennung:
+            self.texthinweis.setText(
+                "Dafür muss die Texterkennung eingeschaltet sein — im "
+                "Reiter »Texterkennung«. Solange sie aus ist, bleibt "
+                "es bei der Vorgabe »Scan-Datum-Uhrzeit«.")
+            self.texthinweis.setStyleSheet(farben.stil(False))
+        else:
+            self.texthinweis.setText(
+                "Wird in einem Scan kein Absender oder kein Datum "
+                "erkannt, behält die Datei den Namen aus der Vorgabe. "
+                "Das ist kein Fehler: Ein Lieferschein oder eine "
+                "Zeichnung hat keinen Briefkopf.")
+            self.texthinweis.setStyleSheet("")
+        self.texthinweis.show()
 
     def uebernehmen(self):
         self.einstellungen.scan.aufloesung = self.aufloesung.currentData()
@@ -245,6 +342,10 @@ class Scanseite(QWidget):
         self.einstellungen.namensschema = self.schema.currentData()
         self.einstellungen.eigener_name = namen.saeubere(
             self.eigener_name.text())
+        self.einstellungen.eigene_anschrift = [
+            zeile.strip()
+            for zeile in self.eigene_anschrift.toPlainText().splitlines()
+            if zeile.strip()]
 
 
 class Texterkennungsseite(QWidget):
@@ -385,7 +486,7 @@ class Hauptfenster(QMainWindow):
         self.cloudseite = Cloudseite(einstellungen)
         self.ocrseite = Texterkennungsseite(einstellungen, ocr_lage)
         self.reiter.addTab(self.tastenseite, "Tasten")
-        self.reiter.addTab(self.scanseite, "Scannen")
+        self.reiter.addTab(_rollbar(self.scanseite), "Scannen")
         self.reiter.addTab(self.cloudseite, "Cloud")
         self.reiter.addTab(self.ocrseite, "Texterkennung")
         innen.addWidget(self.reiter)

@@ -24,8 +24,8 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QGuiApplication, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout,
-    QWizard, QWizardPage,
+    QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea,
+    QVBoxLayout, QWizard, QWizardPage,
 )
 
 from .. import aktionen as aktionen_modul
@@ -624,6 +624,30 @@ class AblageSeite(Seite):
             "Der Ordner wird angelegt, falls es ihn noch nicht gibt. "
             "Eine vorhandene Datei wird nie überschrieben — SCANSuite "
             "zählt dann hoch."))
+
+        # **Nur zu »Aus dem Dokument«**, deshalb ein eigener Kasten,
+        # der auch nur dann zu sehen ist. Als feste Zeile im Formular
+        # wäre es eine Frage, die vier von fünf Anwendern nichts
+        # angeht — und in der Einrichtung ist jede überflüssige Frage
+        # eine Hürde.
+        self.anschriftkasten = QGroupBox("Meine Anschrift")
+        anschriftaufbau = QVBoxLayout(self.anschriftkasten)
+        anschriftaufbau.addWidget(Fliesstext(
+            "Ihre Anschrift steht in jedem Brief, den Sie bekommen — "
+            "und meist ordentlicher gedruckt als der Briefkopf des "
+            "Absenders. Ohne diese Angabe hieße jede zweite Datei nach "
+            "Ihnen selbst. Eine Zeile je Angabe; sie bleibt auf diesem "
+            "Rechner."))
+        self.eigene_anschrift = QPlainTextEdit()
+        self.eigene_anschrift.setPlaceholderText(
+            "Vorname Nachname\nStraße und Hausnummer\nPLZ Ort")
+        self.eigene_anschrift.setFixedHeight(
+            4 * self.eigene_anschrift.fontMetrics().lineSpacing() + 16)
+        anschriftaufbau.addWidget(self.eigene_anschrift)
+        aufbau.addWidget(self.anschriftkasten)
+
+        self.texthinweis = Fliesstext("")
+        aufbau.addWidget(self.texthinweis)
         huelle.hide()
 
     @staticmethod
@@ -640,6 +664,11 @@ class AblageSeite(Seite):
         stelle = self.schema.findData(e.namensschema)
         self.schema.setCurrentIndex(stelle if stelle >= 0 else 0)
         self.eigener.setText(e.eigener_name)
+        self.eigene_anschrift.setPlainText("\n".join(e.eigene_anschrift))
+        # **Erst hier prüfen, nicht beim Bauen.** Wer auf der ersten
+        # Seite nachgerüstet hat, soll nicht den Stand von vorher
+        # vorgesetzt bekommen.
+        self._lage = texterkennung.pruefe()
         self._vorschau()
 
     def _waehlen(self):
@@ -654,15 +683,67 @@ class AblageSeite(Seite):
 
     def _vorschau(self):
         schema = self.schema.currentData()
-        self.eigener.setEnabled(schema != namen_modul.STANDARD)
-        self.beispiel.setText("<tt>%s.png</tt>" % namen_modul.beispiel(
-            schema, self.eigener.text()))
+        aus_dem_dokument = schema == namen_modul.AUS_DEM_DOKUMENT
+        self.eigener.setEnabled(
+            schema not in (namen_modul.STANDARD,
+                           namen_modul.AUS_DEM_DOKUMENT))
+        self.anschriftkasten.setVisible(aus_dem_dokument)
+
+        beispiel = "<tt>%s.png</tt>" % namen_modul.beispiel(
+            schema, self.eigener.text())
+        if aus_dem_dokument:
+            beispiel += "  — so etwa, je nach Brief."
+        self.beispiel.setText(beispiel)
+
+        # **Das Fenster muss mitwachsen.** Der Assistent bemisst sich
+        # beim Seitenwechsel; der Kasten erscheint aber erst, wenn hier
+        # das Schema umgestellt wird — danach feuert `currentIdChanged`
+        # nicht mehr. Ohne diesen Anstoß wäre der Kasten abgeschnitten,
+        # und zwar ohne Andeutung: Qt schneidet still ab.
+        nachrechnen = getattr(self.assistent, "_nachrechnen", None)
+        if callable(nachrechnen):
+            nachrechnen()
+
+        if not aus_dem_dokument:
+            self.texthinweis.hide()
+            return
+
+        bereit = getattr(self, "_lage", None) and self._lage.bereit
+        if bereit:
+            self.texthinweis.setText(
+                "Dafür wird die Texterkennung gebraucht — SCANSuite "
+                "schaltet sie mit ein. Wird in einem Scan kein Absender "
+                "oder kein Datum erkannt, behält die Datei den Namen "
+                "aus der Vorgabe. Das ist kein Fehler: Ein Lieferschein "
+                "oder eine Zeichnung hat keinen Briefkopf.")
+            self.texthinweis.setStyleSheet("")
+        else:
+            # **Kein stummes Scheitern.** Ohne Texterkennung gibt es
+            # keinen Text, aus dem ein Name werden könnte — und jede
+            # Datei hieße weiter wie in der Vorgabe. Wer das nicht
+            # liest, hält die Einstellung für wirkungslos.
+            self.texthinweis.setText(
+                "Dafür fehlt noch die Texterkennung. Ohne sie bleibt es "
+                "bei der Vorgabe »Scan-Datum-Uhrzeit«. Auf der ersten "
+                "Seite der Einrichtung lässt sie sich nachrüsten.")
+            self.texthinweis.setStyleSheet(farben.stil(False))
+        self.texthinweis.show()
 
     def validatePage(self):
         e = self.assistent.einstellungen
         e.zielordner = self.ordner.text().strip()
         e.namensschema = self.schema.currentData()
         e.eigener_name = namen_modul.saeubere(self.eigener.text())
+        e.eigene_anschrift = [
+            zeile.strip()
+            for zeile in self.eigene_anschrift.toPlainText().splitlines()
+            if zeile.strip()]
+        # **Die Texterkennung mit einschalten.** Sie ist die Bedingung
+        # für dieses Schema; sie getrennt verlangen hieße, den Anwender
+        # mit einer Einstellung allein zu lassen, die nicht wirkt.
+        if (e.namensschema == namen_modul.AUS_DEM_DOKUMENT
+                and getattr(self, "_lage", None) and self._lage.bereit):
+            e.texterkennung = True
         return True
 
 

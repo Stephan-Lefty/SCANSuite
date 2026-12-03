@@ -68,6 +68,19 @@ class Einstellungen:
     eigener_name: str = "Scan"
     """Der feste Teil des Dateinamens bei den eigenen Schemata."""
 
+    eigene_anschrift: list = field(default_factory=list)
+    """Die eigene Anschrift, zeilenweise — Name, Straße, Ort.
+
+    **Nur zum Aussortieren**, und sie verlässt den Rechner nie. Beim
+    Schema »Aus dem Dokument« ist der Empfänger die teuerste
+    Verwechslung: Die eigene Anschrift steht in jedem Brief, meist
+    ordentlicher gesetzt als der Briefkopf. Ohne diese Angabe hieße
+    jede zweite Datei nach dem Anwender selbst.
+
+    Leer ist erlaubt. Dann greifen nur die übrigen Regeln, und bei
+    Briefen ohne erkennbaren Absender bleibt der übliche Dateiname.
+    """
+
     scan: Scanvorgaben = field(default_factory=Scanvorgaben)
 
     tastenbelegung: dict = field(default_factory=dict)

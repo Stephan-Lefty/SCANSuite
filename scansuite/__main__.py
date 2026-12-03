@@ -12,8 +12,11 @@ import sys
 import threading
 import time
 
+from pathlib import Path
+
 from . import aktionen as aktionen_modul
 from . import einstellungen as einstellungen_modul
+from . import namen
 from . import texterkennung
 from .dienst import Dienst
 from .melden import Benachrichtiger
@@ -157,6 +160,124 @@ def _sane_zeigen(usb_geraete):
               "Scan oder gscan2pdf." % netz)
 
 
+def brief_lesen(pfade, eigene_anschrift=()):
+    """Zeigen, was SCANSuite aus einem Dokument herausliest.
+
+    **Ein Messinstrument, keine Funktion für den Alltag.** Die
+    Erkennung von Absender und Briefdatum ist eine Schätzung mit
+    Punkten, und eine Schätzung lässt sich nur an echter Post
+    einstellen. Ohne dieses Werkzeug müsste man zum Prüfen jedes Mal
+    scannen, benennen lassen und den Dateinamen deuten — mit ihm
+    stehen die Kandidaten samt Begründung auf dem Bildschirm.
+
+    Gelesen wird aus PDF, Bild oder Textdatei. Eine Textdatei ist der
+    schnelle Weg: Wer einen Brief einmal erkannt hat, kann an seinem
+    Text beliebig oft prüfen, ohne tesseract erneut zu bemühen.
+    """
+    from . import briefkopf
+    from .texterkennung import finde, text_aus_bild
+
+    fehler = 0
+    for pfad in pfade:
+        pfad = Path(pfad)
+        print("=" * 72)
+        print(pfad.name)
+        print("=" * 72)
+        if not pfad.is_file():
+            print("  Datei nicht gefunden.")
+            fehler = 1
+            continue
+
+        if pfad.suffix.lower() in (".txt", ".text"):
+            text = pfad.read_text(encoding="utf-8", errors="replace")
+        elif pfad.suffix.lower() == ".pdf":
+            text = _text_aus_pdf(pfad, finde)
+        else:
+            text = text_aus_bild(pfad)
+
+        if not text.strip():
+            print("  Kein Text erkannt. Ohne Text gibt es nichts zu "
+                  "benennen — die Datei behielte ihren Namen.")
+            fehler = 1
+            continue
+
+        alle = briefkopf.zeilen(text)
+        print("\n  Erkannt: %d Zeilen. Die ersten zehn:" % len(alle))
+        for nummer, zeile in enumerate(alle[:10]):
+            print("    %2d  %s" % (nummer, zeile[:66]))
+
+        brief = briefkopf.lies(text, eigene_anschrift=eigene_anschrift)
+
+        print("\n  Absender — Kandidaten (Schwelle %d):"
+              % briefkopf.SCHWELLE_ABSENDER)
+        _kandidaten_zeigen(brief.absender_kandidaten,
+                           briefkopf.SCHWELLE_ABSENDER)
+        print("\n  Datum — Kandidaten (Schwelle %d):"
+              % briefkopf.SCHWELLE_DATUM)
+        _kandidaten_zeigen(brief.datum_kandidaten, briefkopf.SCHWELLE_DATUM)
+
+        print()
+        if brief.taugt:
+            print("  ERGEBNIS  %s%s"
+                  % (namen.aus_brief(brief.absender, brief.datum),
+                     pfad.suffix))
+        else:
+            fehlt = []
+            if not brief.absender:
+                fehlt.append("Absender")
+            if brief.datum is None:
+                fehlt.append("Datum")
+            print("  ERGEBNIS  kein Name — %s fehlt. Die Datei behielte "
+                  "ihren bisherigen." % " und ".join(fehlt))
+        print()
+    return fehler
+
+
+def _text_aus_pdf(pfad, finde):
+    """Den Text eines PDF holen, ohne es zu verändern.
+
+    `--output-type none` schreibt kein neues PDF — die Vorlage des
+    Anwenders wird beim Prüfen nicht angefasst.
+    """
+    import subprocess
+    import tempfile
+
+    programm = finde("ocrmypdf")
+    if programm is None:
+        print("  ocrmypdf fehlt — ohne es ist aus einem PDF kein Text "
+              "zu holen.")
+        return ""
+    with tempfile.TemporaryDirectory(prefix="scansuite-pruef-") as ordner:
+        nebenbei = Path(ordner) / "text.txt"
+        try:
+            fertig = subprocess.run(
+                [programm, "--language", "deu", "--sidecar", str(nebenbei),
+                 "--output-type", "none", "--force-ocr", str(pfad), "-"],
+                capture_output=True, timeout=900, check=False)
+        except (OSError, subprocess.SubprocessError) as problem:
+            print("  ocrmypdf scheiterte: %s" % problem)
+            return ""
+        if fertig.returncode != 0:
+            print("  ocrmypdf scheiterte: %s"
+                  % fertig.stderr.decode(errors="replace").strip()[:300])
+            return ""
+        try:
+            return nebenbei.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+
+def _kandidaten_zeigen(kandidaten, schwelle):
+    if not kandidaten:
+        print("    (keine)")
+        return
+    for kandidat in kandidaten[:6]:
+        marke = "->" if kandidat.punkte >= schwelle else "  "
+        print("    %s %3d Punkte  Zeile %2d  %-28s %s"
+              % (marke, kandidat.punkte, kandidat.zeile,
+                 str(kandidat.wert)[:28], kandidat.grund[:60]))
+
+
 def dienst_starten(scanner, einstellungen, still=False):
     abbruch = threading.Event()
 
@@ -203,6 +324,9 @@ def main(argv=None):
     p.add_argument("--geraete", action="store_true",
                    help="jedes USB-Gerät auflisten und warum es als "
                         "Scanner gilt oder nicht")
+    p.add_argument("--brief", metavar="DATEI", nargs="+",
+                   help="zeigen, welcher Dateiname aus einem Dokument "
+                        "entstünde (PDF, Bild oder Textdatei)")
     p.add_argument("--still", action="store_true",
                    help="keine Meldungen auf dem Bildschirm")
     p.add_argument("--ausfuehrlich", action="store_true")
@@ -226,6 +350,13 @@ def main(argv=None):
     # derselben Hürde scheitern.
     if args.geraete:
         return geraete_zeigen()
+
+    # Ebenfalls vor der Scannersuche: Geprüft wird an Dateien, die
+    # schon da sind. Dafür muss kein Gerät angeschlossen sein.
+    if args.brief:
+        return brief_lesen(
+            args.brief,
+            eigene_anschrift=einstellungen_modul.lade().eigene_anschrift)
 
     scanner = _scanner_oder_meldung()
     if scanner is None:

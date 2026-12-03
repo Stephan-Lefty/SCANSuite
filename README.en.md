@@ -144,7 +144,7 @@ scanner claimed.
 
 ## File naming
 
-Four schemes, no format codes to memorise:
+Five schemes, no format codes to memorise:
 
 | Scheme | Example |
 |---|---|
@@ -152,11 +152,52 @@ Four schemes, no format codes to memorise:
 | Own name-number | `Rechnung-000001.png` |
 | Own name-date-number | `Rechnung-20261201-000001.png` |
 | Own name-date-time | `Rechnung-20261201-103045.png` |
+| From the document | `Stadtwerke Musterstadt-20261127.pdf` |
 
 The running number comes from the target folder, not from a stored
 counter. A counter would drift apart as soon as someone moves files —
 and then an original would be overwritten that cannot be recovered.
 **An existing file is never overwritten.**
+
+### From the document
+
+Work through a stack of post and you end up with twenty files all
+dated to the same quarter of an hour. The time of scanning is the
+least interesting thing about a letter.
+
+This scheme reads **sender and letter date from the recognised text**
+and names the file after them. The date goes last: first would make
+the file manager sort by date, this way all letters from the same
+office stand together.
+
+It needs text recognition switched on — the text read is the one
+`tesseract` produces anyway, a second recognition pass would double
+the scanning time.
+
+**Note that the heuristics are built for German business letters**
+(DIN 5008 layout, German legal forms and date formats). Letters in
+other conventions will often fall through to the default name.
+
+**Not every letter is recognised, and that is not a failure.** A
+delivery note has no letterhead. With no sender or no date, the file
+keeps the name from the default scheme — *better no name than a wrong
+one*: a file called `Scan-20261203-101544.pdf` can be found again; one
+named after the wrong sender will be looked for under the right name
+and never found.
+
+For this, enter **your own address** in the settings. It appears in
+every letter you receive, usually set more neatly than the sender's
+letterhead — without it, every second file would be named after you.
+It stays on your machine ([privacy](DATENSCHUTZ.md), German only).
+
+To see what a given letter would produce, and why:
+
+```
+scansuite --brief letter.pdf
+```
+
+This prints the recognised text, every candidate with its score, and
+the name that would result. The original is left untouched.
 
 ## Which scanners
 

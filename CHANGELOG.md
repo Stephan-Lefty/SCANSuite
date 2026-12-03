@@ -6,6 +6,53 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Benennung »Aus dem Dokument«.** Absender und Briefdatum werden aus
+  dem erkannten Text gelesen; die Datei heißt dann etwa
+  `Stadtwerke Musterstadt-20261127.pdf` statt
+  `Scan-20261203-101544.pdf`. Wer einen Stapel Post abarbeitet, hat
+  sonst zwanzig Dateien, die alle auf dieselbe Viertelstunde datiert
+  sind — der Scanzeitpunkt ist die unwichtigste Angabe an einem Brief.
+
+  Das Datum steht hinten, nicht vorn: Vorn sortierte der Dateimanager
+  nach Datum, so stehen alle Briefe derselben Stelle beieinander.
+
+  **Erst schreiben, dann benennen.** Der Name steht erst fest, wenn
+  der Text erkannt ist, und erkannt wird erst, wenn die Datei
+  geschrieben ist. Scheitert etwas daran — kein Text, kein Absender,
+  kein Datum, ein Dateisystem, das nicht umbenennen mag —, behält die
+  Datei den Namen aus der Vorgabe. Ein Scan geht an einem Dateinamen
+  nicht verloren.
+
+  Gelesen wird der Text, den `ocrmypdf` ohnehin erzeugt
+  (`--sidecar`); ein zweiter Erkennungslauf hätte die Scandauer
+  verdoppelt. Nur beim PNG wird eigens `tesseract` angesetzt, weil
+  dort kein `ocrmypdf` läuft — und nur bei diesem einen Schema.
+- **Feld »Meine Anschrift«** in Einrichtung und Einstellungen. Die
+  eigene Anschrift steht in jedem Brief, den man bekommt, und meist
+  ordentlicher gedruckt als der Briefkopf des Absenders: **die
+  teuerste Verwechslung, die hier möglich ist.** Ohne diese Angabe
+  hieße jede zweite Datei nach dem Anwender selbst. Sie verlässt den
+  Rechner nicht und wird auch beim Beisteuern eines Profils nicht
+  mitgeschickt.
+- **`scansuite --brief DATEI`** zeigt, welcher Name aus einem Dokument
+  entstünde: den erkannten Text, alle Kandidaten für Absender und
+  Datum mit ihrer Bewertung, und das Ergebnis. Liest PDF, Bild oder
+  Textdatei; die Vorlage wird nicht angefasst. Ohne dieses Werkzeug
+  wäre die Erkennung nur über Scannen und Namendeuten zu prüfen.
+
+### Bekannte Grenzen
+
+- Die Erkennung ist auf **deutsche Geschäftsbriefe** gebaut — DIN
+  5008, deutsche Rechtsformen und Datumsformate. Briefe aus anderen
+  Konventionen fallen meist auf die Vorgabe zurück.
+- Gemessen ist sie an **nachgestellten Briefen** und einem echten
+  Erkennungslauf darüber, nicht an einem Stapel echter Post. Die
+  Schwellen können sich daran noch ändern.
+
 ## [0.1.4] – 2026-12-03
 
 **Behebt zwei Fehler, an denen SCANSuite bei den ersten Anwendern

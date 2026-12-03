@@ -127,6 +127,34 @@ def finde(programm):
     return shutil.which(programm)
 
 
+def text_aus_bild(pfad, sprache="deu"):
+    """Den Text eines Bildes lesen, ohne ein PDF zu bauen.
+
+    Gebraucht für PNG-Scans: Dort läuft kein ocrmypdf, und für den
+    Dateinamen soll trotzdem im Dokument gelesen werden können.
+
+    **Nur der Briefkopf wird gebraucht**, nicht die ganze Seite — aber
+    tesseract lässt sich nicht auf einen Ausschnitt beschränken, ohne
+    das Bild vorher zu schneiden. Das Schneiden wäre eine Annahme über
+    das Layout; lieber die ganze Seite lesen und oben suchen.
+
+    Leerer String, wenn nichts geht. Ein Dateiname ist kein Grund,
+    einen Scan scheitern zu lassen.
+    """
+    programm = finde("tesseract")
+    if programm is None:
+        return ""
+    try:
+        fertig = subprocess.run(
+            [programm, str(pfad), "stdout", "-l", sprache],
+            capture_output=True, timeout=120, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if fertig.returncode != 0:
+        return ""
+    return fertig.stdout.decode(errors="replace")
+
+
 def pruefe():
     """Nachsehen, was vorhanden ist."""
     lage = Lage(

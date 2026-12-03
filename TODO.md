@@ -85,6 +85,56 @@ Stand: 01.12.2026, nach Fassung 0.1.1
 - [ ] Der **Nachrüst-Knopf für den Schlüsselbund** ist gebaut, aber nie
       gedrückt worden — installiert wurde von Hand über pacman.
 
+## Dateiname aus dem Dokument (03.12.2026)
+
+Gebaut und an nachgestellten Briefen gemessen, **aber nicht an echter
+Post.** Stephan scannt einen Stapel ein; daran wird nachjustiert.
+
+So wird gemessen — ohne Installation, ohne Dienst:
+
+```
+python3 -m scansuite --brief brief1.pdf brief2.pdf
+```
+
+Das zeigt je Brief den erkannten Text, alle Kandidaten mit ihrer
+Bewertung und den Namen, der entstünde. Die Vorlagen werden nicht
+angefasst.
+
+- [ ] **An 5–10 echten Briefen prüfen.** Worauf zu sehen ist:
+      - Wird der *Absender* genommen, nicht der Empfänger? Das ist die
+        teuerste Verwechslung. Dafür muss die eigene Anschrift in den
+        Einstellungen stehen.
+      - Wird das *Briefdatum* genommen, nicht die Fälligkeit? Bei
+        Rechnungen stehen bis zu fünf Daten.
+      - Wie oft fällt es auf die Vorgabe zurück? Das ist der
+        ungefährliche Ausgang, aber zu oft wäre es nutzlos.
+- [ ] **Schwellen nachziehen.** `SCHWELLE_ABSENDER = 5` und
+      `SCHWELLE_DATUM = 2` in `scansuite/briefkopf.py` sind am
+      Schreibtisch gesetzt. Zu niedrig, und jede Betreffzeile wird zum
+      Absender; zu hoch, und nur Kapitalgesellschaften werden erkannt.
+- [ ] **Behördenpost und Privatbriefe prüfen.** Die Liste
+      `EINRICHTUNGEN` ist geraten; welche Stellen Stephan wirklich
+      schreiben, zeigt erst der Stapel.
+- [ ] Offen: Soll bei mehrseitigen PDF nur die *erste* Seite
+      ausgewertet werden? Derzeit geht der Text aller Seiten in die
+      Bewertung, und `KOPFZEILEN = 30` begrenzt nur die Zeilenzahl —
+      bei einem Brief mit kurzer erster Seite kann der Briefkopf der
+      zweiten Seite mitreden.
+
+**Was schon dabei auffiel, ohne echte Post:**
+
+- Der Herstellerfilter-Fehler wiederholte sich im Kleinen: Der Schutz
+  vor der eigenen Anschrift verglich Teilstrings und hätte bei einem
+  Anwender »Rösner«, der Post von »Rösner & Partner GmbH« bekommt, den
+  richtigen Absender weggeworfen. Jetzt zählt der Anteil an der Zeile.
+- **tesseract liest den DIN-5008-Trenner »·« als Bindestrich.** Nur im
+  echten Erkennungslauf zu sehen, nicht an einer Textdatei. Deshalb
+  wird in Zukunft gegen ein *gerendertes* Bild geprüft, nicht nur
+  gegen Text.
+- Der Reiter »Scannen« wächst mit dem Anschriftkasten von 282 auf
+  513 px — auf einem Laptop abgeschnitten. Jetzt rollt er, und der
+  Assistent rechnet beim Schemawechsel nach.
+
 ## Worauf wir warten (03.12.2026, Forum linuxguides.de)
 
 Vier Anwender haben SCANSuite ausprobiert. Zwei scheiterten an

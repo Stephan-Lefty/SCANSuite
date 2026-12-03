@@ -142,7 +142,7 @@ die Tasten hört, hält es den Scanner belegt.
 
 ## Wie die Dateien heißen
 
-Vier Schemata, keine Formatzeichen zum Auswendiglernen:
+Fünf Schemata, keine Formatzeichen zum Auswendiglernen:
 
 | Schema | Beispiel |
 |---|---|
@@ -150,11 +150,49 @@ Vier Schemata, keine Formatzeichen zum Auswendiglernen:
 | Eigener Name-Nummer | `Rechnung-000001.png` |
 | Eigener Name-Datum-Nummer | `Rechnung-20261201-000001.png` |
 | Eigener Name-Datum-Uhrzeit | `Rechnung-20261201-103045.png` |
+| Aus dem Dokument | `Stadtwerke Musterstadt-20261127.pdf` |
 
 Die fortlaufende Nummer kommt aus dem Zielordner, nicht aus einem
 gemerkten Zähler. Ein Zähler liefe auseinander, sobald jemand Dateien
 verschiebt — und dann würde eine Vorlage überschrieben, die sich nicht
 wiederherstellen lässt. **Eine vorhandene Datei wird nie überschrieben.**
+
+### Aus dem Dokument
+
+Wer einen Stapel Post abarbeitet, hat am Ende zwanzig Dateien, die
+alle auf dieselbe Viertelstunde datiert sind. Der Scanzeitpunkt ist
+die unwichtigste Angabe an einem Brief.
+
+Dieses Schema liest **Absender und Briefdatum aus dem erkannten Text**
+und benennt die Datei danach. Das Datum steht hinten: Vorn sortierte
+der Dateimanager nach Datum, so stehen alle Briefe derselben Stelle
+beieinander.
+
+Es braucht die eingeschaltete Texterkennung — gelesen wird derselbe
+Text, den `tesseract` ohnehin erzeugt, ein zweiter Erkennungslauf
+würde die Scandauer verdoppeln.
+
+**Es wird nicht jeder Brief erkannt, und das ist kein Fehler.** Ein
+Lieferschein hat keinen Briefkopf. Fehlt Absender oder Datum, behält
+die Datei den Namen aus der Vorgabe — *lieber kein Name als ein
+falscher*: Eine Datei, die `Scan-20261203-101544.pdf` heißt, finden
+Sie wieder; eine, die nach dem falschen Absender heißt, suchen Sie
+unter dem richtigen Namen und finden sie nie.
+
+Tragen Sie dafür in den Einstellungen **Ihre eigene Anschrift** ein.
+Sie steht in jedem Brief, den Sie bekommen, meist ordentlicher
+gedruckt als der Briefkopf des Absenders — ohne diese Angabe hieße
+jede zweite Datei nach Ihnen selbst. Sie bleibt auf Ihrem Rechner
+([Datenschutz](DATENSCHUTZ.md)).
+
+Was bei einem bestimmten Brief herauskäme, und warum:
+
+```
+scansuite --brief brief.pdf
+```
+
+Das zeigt den erkannten Text, alle Kandidaten mit ihrer Bewertung und
+den Namen, der entstünde. Die Vorlage wird dabei nicht angefasst.
 
 ## Welche Scanner
 

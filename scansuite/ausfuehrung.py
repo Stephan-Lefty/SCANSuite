@@ -18,12 +18,14 @@ import shutil
 import subprocess
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import aktionen as aktionen_modul
+from . import briefkopf as briefkopf_modul
 from . import cloud as cloud_modul
 from . import namen
-from .texterkennung import finde
+from .texterkennung import finde, text_aus_bild
 from .scannen.bild import speichere_pdf
 
 logger = logging.getLogger(__name__)
@@ -162,8 +164,13 @@ class Werkstatt:
     def _pdf_schreiben(self, bilder, ziel):
         """Das PDF schreiben und, falls gewünscht, Text erkennen.
 
-        Gibt zurück, ob die Texterkennung gelaufen ist — **oder None**,
-        wenn sie gar nicht verlangt war.
+        Gibt den Pfad zurück — **der kann ein anderer sein als der
+        übergebene**, denn beim Schema »Aus dem Dokument« heißt die
+        Datei hinterher nach Absender und Briefdatum — und dazu muss
+        sie erst geschrieben und gelesen worden sein.
+
+        Dazu, ob die Texterkennung gelaufen ist — **oder None**, wenn
+        sie gar nicht verlangt war.
 
         **Das Ergebnis wird nicht weggeworfen.** Am 01.12.2026 wurde
         es das, und die Folge war ein PDF ohne Textebene, das wie ein
@@ -173,9 +180,61 @@ class Werkstatt:
         speichere_pdf(bilder, ziel,
                       aufloesung=self.einstellungen.scan.aufloesung)
         if not self.einstellungen.texterkennung:
-            return None
-        return bool(self._texterkennung(
-            ziel, self.einstellungen.texterkennung_sprache))
+            # Ohne Texterkennung gibt es keinen Text, aus dem ein Name
+            # werden könnte — die Datei behält den, den sie hat.
+            return ziel, None
+
+        ergebnis = self._texterkennung(
+            ziel, self.einstellungen.texterkennung_sprache)
+        # **Mit getattr, nicht mit Punktzugriff.** Die Werkstatt nimmt
+        # die Texterkennung von außen; wer eine eigene einsetzt — im
+        # Test etwa —, darf weiter einen einfachen Wahrheitswert
+        # liefern, ohne dass der Scan daran scheitert.
+        text = getattr(ergebnis, "text", "")
+        return (self._nach_dem_dokument_benennen(ziel, text),
+                bool(ergebnis))
+
+    def _nach_dem_dokument_benennen(self, ziel, text):
+        """Die fertige Datei nach Absender und Briefdatum umbenennen.
+
+        **Erst schreiben, dann benennen** — nicht umgekehrt. Der Name
+        steht erst fest, wenn der Text erkannt ist, und bis dahin muss
+        die Datei schon auf der Platte liegen. Scheitert hier etwas,
+        behält sie den Namen aus dem üblichen Schema: Ein Scan darf an
+        einem Dateinamen nicht verloren gehen.
+        """
+        if self.einstellungen.namensschema != namen.AUS_DEM_DOKUMENT:
+            return ziel
+        if not text:
+            logger.info("Kein Text erkannt — %s behält seinen Namen",
+                        ziel.name)
+            return ziel
+
+        brief = briefkopf_modul.lies(
+            text, eigene_anschrift=self.einstellungen.eigene_anschrift)
+        if not brief.taugt:
+            logger.info(
+                "Aus %s war kein Name zu lesen (Absender %r, Datum %s)",
+                ziel.name, brief.absender, brief.datum)
+            return ziel
+
+        stamm = namen.aus_brief(brief.absender, brief.datum,
+                                ordner=ziel.parent, endung=ziel.suffix)
+        if not stamm:
+            return ziel
+        neu = ziel.with_name("%s%s" % (stamm, ziel.suffix))
+        try:
+            ziel.rename(neu)
+        except OSError as fehler:
+            # Etwa ein Netzlaufwerk, das nicht umbenennen mag. Die
+            # Datei ist da, nur anders benannt — kein Grund für einen
+            # Fehler.
+            logger.warning("%s ließ sich nicht in %s umbenennen: %s",
+                           ziel.name, neu.name, fehler)
+            return ziel
+        logger.info("%s heißt jetzt %s (%s)", ziel.name, neu.name,
+                    brief.absender)
+        return neu
 
     # ----------------------------------------------------------- Aktionen
 
@@ -186,7 +245,22 @@ class Werkstatt:
             bild.save(ziel)
         finally:
             bild.close()
+        ziel = self._png_benennen(ziel)
         return Ergebnis("Gescannt nach %s" % ziel.name, ziel)
+
+    def _png_benennen(self, ziel):
+        """Ein PNG nach dem Dokument benennen.
+
+        **Hier muss eigens gelesen werden.** Ein PNG hat keine
+        Textebene, also läuft auch kein ocrmypdf, aus dem sich der Text
+        mitnehmen ließe — tesseract wird direkt auf das Bild
+        angesetzt. Das kostet die Sekunden, die eine Erkennung kostet,
+        und nur dieses Schema verlangt es.
+        """
+        if self.einstellungen.namensschema != namen.AUS_DEM_DOKUMENT:
+            return ziel
+        text = text_aus_bild(ziel, self.einstellungen.texterkennung_sprache)
+        return self._nach_dem_dokument_benennen(ziel, text)
 
     def pdf_anhaengen(self):
         self.sammlung.append(self._seite_holen())
@@ -202,7 +276,7 @@ class Werkstatt:
         ziel = self._dateiname(".pdf")
         seiten, self.sammlung = self.sammlung, []
         try:
-            erkannt = self._pdf_schreiben(seiten, ziel)
+            ziel, erkannt = self._pdf_schreiben(seiten, ziel)
         except Exception:
             # Die Seiten zurücklegen, sonst sind sie verloren und der
             # Anwender hat die Vorlagen schon weggeräumt.
@@ -240,7 +314,7 @@ class Werkstatt:
         bild = self._seite_holen()
         ziel = self._dateiname(".pdf")
         try:
-            erkannt = self._pdf_schreiben([bild], ziel)
+            ziel, erkannt = self._pdf_schreiben([bild], ziel)
         finally:
             bild.close()
         return ziel, erkannt
@@ -382,8 +456,30 @@ def _an_thunderbird(pfad):
             "Thunderbird ließ sich nicht starten: %s" % fehler) from fehler
 
 
+@dataclass(frozen=True)
+class Erkennung:
+    """Was die Texterkennung geleistet hat.
+
+    **Verhält sich wie der Wahrheitswert, der hier früher stand.**
+    Der Rückgabewert wurde an mehreren Stellen einfach auf »wahr oder
+    falsch« geprüft; wäre daraus ein Tupel geworden, hätten alle
+    Stellen stillschweigend »wahr« gesehen — auch die gescheiterten.
+    """
+
+    gelaufen: bool
+    text: str = ""
+
+    def __bool__(self):
+        return self.gelaufen
+
+
 def _texterkennung(pfad, sprache="deu"):
     """Den erkannten Text als unsichtbare Ebene ins PDF legen.
+
+    Der Text wird **zusätzlich mitgenommen**, nicht nur ins PDF
+    geschrieben: Aus ihm kann der Dateiname entstehen, und ein zweiter
+    Erkennungslauf dafür würde die Scandauer verdoppeln — tesseract
+    braucht pro Seite rund zehn Sekunden.
 
     Scheitert das, bleibt das PDF erhalten — nur eben ohne Textebene.
     Ein gescanntes Dokument zu verlieren, weil die Texterkennung
@@ -397,18 +493,29 @@ def _texterkennung(pfad, sprache="deu"):
     if programm is None:
         logger.warning("ocrmypdf nicht gefunden, Texterkennung "
                        "übersprungen")
-        return False
+        return Erkennung(False)
 
-    try:
-        fertig = subprocess.run(
-            [programm, "--language", sprache, "--skip-text",
-             str(pfad), str(pfad)],
-            capture_output=True, timeout=600, check=False)
-    except (OSError, subprocess.SubprocessError) as fehler:
-        logger.warning("Texterkennung übersprungen: %s", fehler)
-        return False
-    if fertig.returncode != 0:
-        logger.warning("Texterkennung gescheitert: %s",
-                       fertig.stderr.decode(errors="replace").strip())
-        return False
-    return True
+    with tempfile.TemporaryDirectory(prefix="scansuite-text-") as ordner:
+        # Der Text liegt neben dem PDF in einem Wegwerfordner, nicht im
+        # Zielordner: Dort wäre er eine Datei, die der Anwender nicht
+        # bestellt hat und nicht erklärt bekommt.
+        nebenbei = Path(ordner) / "text.txt"
+        try:
+            fertig = subprocess.run(
+                [programm, "--language", sprache, "--skip-text",
+                 "--sidecar", str(nebenbei), str(pfad), str(pfad)],
+                capture_output=True, timeout=600, check=False)
+        except (OSError, subprocess.SubprocessError) as fehler:
+            logger.warning("Texterkennung übersprungen: %s", fehler)
+            return Erkennung(False)
+        if fertig.returncode != 0:
+            logger.warning("Texterkennung gescheitert: %s",
+                           fertig.stderr.decode(errors="replace").strip())
+            return Erkennung(False)
+        try:
+            text = nebenbei.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            # Die Textebene liegt im PDF, nur der Nebenauszug fehlt.
+            # Das ist kein Fehlschlag der Texterkennung.
+            text = ""
+    return Erkennung(True, text)

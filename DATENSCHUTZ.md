@@ -48,11 +48,42 @@ Für Nextcloud gehört dort ein **App-Passwort** hinein, nicht Ihr
 eigenes: Es lässt sich einzeln widerrufen und taugt nicht zum Anmelden
 an der Weboberfläche.
 
+## Wenn der Dateiname aus dem Dokument kommt
+
+Beim Namensschema **»Aus dem Dokument«** liest SCANSuite Absender und
+Briefdatum aus dem erkannten Text und benennt die Datei danach. Auch
+das geschieht vollständig auf Ihrem Rechner: Gelesen wird derselbe
+Text, den `tesseract` ohnehin erzeugt — es kommt kein weiterer Dienst
+und keine Netzverbindung hinzu.
+
+Der erkannte Text wird **nicht aufbewahrt**. Er liegt für die Dauer
+des Scans in einem Wegwerfordner unter `/tmp` und ist danach weg. Was
+bleibt, ist die Textebene im PDF — die wollten Sie, als Sie die
+Texterkennung eingeschaltet haben — und der Dateiname.
+
+Für dieses Schema können Sie **Ihre eigene Anschrift** eintragen. Sie
+dient einem einzigen Zweck: den Absender vom Empfänger zu
+unterscheiden. Ihre Anschrift steht in jedem Brief, den Sie bekommen,
+und ohne diese Angabe hieße jede zweite Datei nach Ihnen selbst.
+
+Diese Angabe **verlässt Ihren Rechner nicht** und wird nirgends
+mitgeschickt — auch nicht, wenn Sie ein Geräteprofil beisteuern. Sie
+steht aber in der Einstellungsdatei, und die ist Klartext (siehe
+unten). Wer das nicht möchte, lässt das Feld leer: Dann greifen nur
+die übrigen Regeln, und im Zweifel bleibt es beim Namen
+`Scan-Datum-Uhrzeit`.
+
 ## Was in der Einstellungsdatei steht
 
 Zielordner, Tastenbelegung, Auflösung, Serveradresse und
 Benutzername für die Cloud. Lesbar, zum Nachsehen gedacht — und
 deshalb ohne Passwort.
+
+Dazu, **falls Sie sie eingetragen haben**, Ihre eigene Anschrift für
+das Namensschema »Aus dem Dokument«. `einstellungen.json` ist
+Klartext und landet in jeder Sicherung; das ist bei einer
+Postanschrift meist unbedenklich, aber Sie sollen es wissen und nicht
+später entdecken.
 
 Dazu kommen angelernte Geräteprofile in
 `~/.config/scansuite/profile.json`: USB-Kennung des Geräts und die
