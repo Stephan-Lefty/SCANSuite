@@ -10,9 +10,10 @@ those buttons and runs whatever you assigned to them.
 
 **SCANSuite is a Linux-only program.** It talks to the scanner through
 libusb and SANE and runs as a systemd user service; there is no
-Windows or macOS version, and none is planned. Tested on Manjaro/KDE
-and Debian 13; packages exist for Debian and Arch, plus an install
-script for everything else.
+Windows or macOS version, and none is planned. Packages exist for
+Debian and Arch, plus an install script for everything else — and
+further down you will find exactly [what it was tested on](#tested-on)
+and what it was not.
 
 ![SCANSuite](grafik/scansuite.png)
 
@@ -171,6 +172,37 @@ the clipboard, or as a file.
 
 **SCANSuite never sends anything on its own.** It prepares the text;
 a human sends it.
+
+## Tested on
+
+**Three checks, three different statements.** This is spelled out
+because on 2026-12-02 »runs on Linux« was true and SCANSuite still
+failed to start on Debian: the package was missing a Qt module that
+is part of the same package on Arch.
+
+| System | How it was checked | What that proves |
+|---|---|---|
+| **Manjaro, KDE Plasma (Wayland)** | Canon CanoScan LiDE 400 on real hardware, Python 3.14, PySide6 6.12 | Everything: five buttons, scanning, PDF, text recognition, copy to a network printer, attach to Thunderbird, upload to Nextcloud |
+| **GuideOS 1.1** (in a VM) | `.deb` installed and started, **no scanner** | The package is complete and the window opens — nothing more |
+| **Debian 13** (CI container) | package built, installed, checked, removed again | Dependencies, file locations, uninstall — **without a display** |
+| **Python 3.11 and 3.13** | the test suite on every push | That the code runs on the oldest version we promise |
+
+### Explicitly not tested
+
+- **GNOME and other desktops.** SCANSuite uses only the system
+  palette and plain Qt, but it has not been verified there.
+- **X11.** Developed and used under Wayland.
+- **Any scanner other than the LiDE 400.** The remaining profiles come
+  from the SANE driver source; they apply automatically but have not
+  been measured on a device — and the program says so.
+- **Learning mode on a foreign device.** It does not kick in on the
+  development machine, where the profile is known.
+- **Upload failure modes.** »Out of space« and »server gone« are
+  checked against simulated responses, not against a real account.
+
+If it runs for you on something else — or does not — that is worth
+[an issue](https://github.com/Stephan-Lefty/SCANSuite/issues). This
+table only grows that way.
 
 ## Why not through SANE
 

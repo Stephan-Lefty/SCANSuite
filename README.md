@@ -11,8 +11,9 @@ Tasten und führt aus, was Sie ihnen zugeordnet haben.
 **SCANSuite ist ein reines Linux-Programm.** Es spricht den Scanner
 über libusb und SANE an und läuft als Nutzerdienst unter systemd; für
 Windows und macOS gibt es das nicht und ist es auch nicht geplant.
-Getestet auf Manjaro/KDE und Debian 13; die Pakete gibt es für Debian,
-Arch und als Installationsskript für alles andere.
+Pakete gibt es für Debian und Arch, sonst ein Installationsskript —
+und weiter unten steht genau, [worauf es geprüft ist](#getestet-auf)
+und worauf nicht.
 
 ![SCANSuite](grafik/scansuite.png)
 
@@ -176,6 +177,38 @@ oder als Datei.
 
 **SCANSuite verschickt nichts von selbst.** Der Text entsteht, der
 Mensch drückt ab.
+
+## Getestet auf
+
+**Drei Prüfungen, drei verschiedene Aussagen.** Das steht hier so
+genau, weil »läuft unter Linux« am 02.12.2026 stimmte und SCANSuite
+auf Debian trotzdem nicht startete: Im Paket fehlte ein Qt-Modul, das
+auf Arch Teil desselben Pakets ist.
+
+| System | Womit geprüft | Was das belegt |
+|---|---|---|
+| **Manjaro, KDE Plasma (Wayland)** | Canon CanoScan LiDE 400 am Gerät, Python 3.14, PySide6 6.12 | Alles: fünf Tasten, Scannen, PDF, Texterkennung, Kopie an einen Netzwerkdrucker, Anhang an Thunderbird, Upload nach Nextcloud |
+| **GuideOS 1.1** (in einer VM) | `.deb` installiert und gestartet, **ohne Scanner** | Das Paket ist vollständig und die Oberfläche geht auf — mehr nicht |
+| **Debian 13** (CI-Container) | Paket gebaut, installiert, geprüft, wieder entfernt | Abhängigkeiten, Dateiorte, Deinstallation — **ohne Bildschirm** |
+| **Python 3.11 und 3.13** | die Testreihe bei jedem Push | Dass der Code auf der ältesten zugesagten Fassung läuft |
+
+### Was ausdrücklich nicht geprüft ist
+
+- **GNOME und andere Arbeitsumgebungen.** SCANSuite benutzt nur
+  Systempalette und Standard-Qt, aber geprüft ist es dort nicht.
+- **X11.** Entwickelt und benutzt wird unter Wayland.
+- **Jeder Scanner außer der LiDE 400.** Die übrigen Profile stammen
+  aus dem Quelltext des SANE-Treibers; sie greifen automatisch, sind
+  aber an keinem Gerät nachgemessen — das Programm sagt das auch.
+- **Das Anlernen an einem fremden Gerät.** Am eigenen greift es nicht,
+  weil das Profil bekannt ist.
+- **Die Fehlerfälle beim Hochladen.** »Voller Speicher« und »Server
+  weg« sind gegen nachgestellte Antworten geprüft, nicht an einem
+  echten Konto.
+
+Läuft es bei Ihnen auf etwas anderem — oder eben nicht —, ist das eine
+[Meldung](https://github.com/Stephan-Lefty/SCANSuite/issues) wert.
+Diese Tabelle wächst nur so.
 
 ## Warum nicht über SANE
 
