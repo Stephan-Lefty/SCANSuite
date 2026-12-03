@@ -104,13 +104,12 @@ Stand: 01.12.2026, nach Fassung 0.1.1
       ohne Scanner), Debian 13 im CI-Container (Paket gebaut,
       installiert, entfernt). Ungeprüft: GNOME, X11, jedes andere
       Scannermodell.
-- [ ] **`TODO.en.md`** — MailBurg hat eins, SCANSuite nicht; die englische
-      Leiste zeigt bisher auf die deutsche Fassung. 123 Zeilen, rund zwanzig
-      Minuten.
-- [ ] Offen: ob `DATENSCHUTZ.md` eine englische Fassung bekommt. MailBurg
-      hält `RECHTLICHES.md` auch nur deutsch — aber wer wissen will, ob ein
-      Programm seine Scans irgendwohin schickt, sollte das in seiner Sprache
-      lesen können.
+- [x] Entschieden (03.12.2026): **kein englisches TODO, keine englische
+      Datenschutzerklärung.** Das Programm selbst gibt es nur auf Deutsch;
+      eine englische Nebendokumentation würde mehr versprechen, als dahinter
+      steht. Das englische README bleibt — es sagt jetzt in der ersten Zeile,
+      dass die Oberfläche deutsch ist, damit niemand erst nach der
+      Installation darauf stößt.
 
 ## Veröffentlichung
 

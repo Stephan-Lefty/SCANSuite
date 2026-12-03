@@ -46,6 +46,13 @@ das Fenster.</p>
 <p><b>Das Fenster zu schließen beendet SCANSuite nicht.</b> Es läuft
 weiter und hört auf die Tasten — sonst wäre es ja nutzlos. Beenden
 können Sie es über das Leistensymbol.</p>
+
+<p><b>Unter GNOME ist das anders.</b> Dort gibt es ohne Erweiterung
+keine Ablage für Symbole; SCANSuite kann sich nicht verstecken, und
+das Schließen beendet es. Soll es im Hintergrund laufen, richten Sie
+es als Dienst ein — im Quellverzeichnis
+<tt>./install.sh --nur-mit-scanner</tt>. Dann startet es von selbst,
+sobald ein Scanner angesteckt wird.</p>
 """),
 
         ("Die Tasten belegen", """

@@ -250,3 +250,58 @@ class TestBefehl(unittest.TestCase):
             b = melden.Benachrichtiger()
         self.assertFalse(b.verfuegbar)
         self.assertFalse(b.melde("egal"))
+
+
+@unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
+class TestSchliesshinweis(unittest.TestCase):
+    """Was beim Schließen des Fensters gesagt wird.
+
+    **Es kommt darauf an, ob es eine Symbolablage gibt.** Mit Tray
+    läuft SCANSuite weiter — ohne Tray ist es weg, und damit der
+    Tastendienst. Bis zum 03.12.2026 kam der Hinweis nur im ersten
+    Fall. Also genau dort nicht, wo er gebraucht wird.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(["test"])
+
+    def _fenster(self, mit_tray):
+        from scansuite import texterkennung
+        from scansuite.ui.fenster import Hauptfenster
+        f = Hauptfenster(None, Einstellungen(), texterkennung.pruefe())
+        f._laeuft_im_tray = mit_tray
+        self.addCleanup(f.deleteLater)
+        return f
+
+    def test_mit_tray_laeuft_es_weiter(self):
+        titel, text = self._fenster(True)._schliesshinweis()
+        self.assertIn("läuft weiter", titel)
+        self.assertIn("Leiste", text)
+
+    def test_ohne_tray_wird_beendet(self):
+        """**Der GNOME-Fall.** Wer das Fenster zuklickt, stünde sonst
+        vor einem Scanner, dessen Tasten nichts mehr tun."""
+        titel, text = self._fenster(False)._schliesshinweis()
+        self.assertIn("beendet", titel)
+        self.assertIn("reagieren dann nicht mehr", text)
+
+    def test_ohne_tray_steht_der_ausweg_da(self):
+        """Ein Hinweis auf ein Problem ohne Lösung ist eine Klage."""
+        _titel, text = self._fenster(False)._schliesshinweis()
+        self.assertIn("--nur-mit-scanner", text)
+
+    def test_ohne_tray_wird_gnome_genannt(self):
+        """Damit niemand einen Fehler sucht, wo keiner ist."""
+        _titel, text = self._fenster(False)._schliesshinweis()
+        self.assertIn("GNOME", text)
+
+    def test_beide_hinweise_kommen_nur_einmal(self):
+        """Ein Hinweis bei jedem Schließen wird nach einer Woche
+        blind weggeklickt — und dann liest ihn auch nicht mehr, wer
+        ihn bräuchte."""
+        for mit_tray in (True, False):
+            with self.subTest(tray=mit_tray):
+                f = self._fenster(mit_tray)
+                self.assertFalse(
+                    f.einstellungen.schliesshinweis_gezeigt)

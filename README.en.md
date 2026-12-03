@@ -1,4 +1,4 @@
-[Deutsch](README.md) | [English](README.en.md) | [Changelog](CHANGELOG.md) | [TODO](TODO.md) | [Docs](docs/README.md) | [Device profiles](scansuite/geraeteprofile/README.md) | [Privacy](DATENSCHUTZ.md)
+[Deutsch](README.md) | [English](README.en.md) | [Changelog](CHANGELOG.md) | [TODO](TODO.md) | [Docs](docs/README.md) | [Device profiles](scansuite/geraeteprofile/README.md) | [Privacy](DATENSCHUTZ.md) — *linked pages are in German*
 
 # SCANSuite for Linux
 
@@ -7,6 +7,13 @@
 Many flatbed scanners have buttons on the device — for PDF, copy or
 e-mail. Under Linux they usually do nothing. SCANSuite listens for
 those buttons and runs whatever you assigned to them.
+
+> **The program itself is in German.** Menus, the wizard and the
+> built-in manual (F1) are German only, and there are no plans to
+> translate them — SCANSuite is written for German-speaking users.
+> This page and the installation instructions are in English so you
+> can judge whether the program is for you. Menu items are quoted in
+> German below, exactly as they appear.
 
 **SCANSuite is a Linux-only program.** It talks to the scanner through
 libusb and SANE and runs as a systemd user service; there is no
@@ -124,6 +131,12 @@ The tray icon lets you **pause** SCANSuite. You need that when scanning
 with another program: while SCANSuite listens for buttons, it keeps the
 scanner claimed.
 
+> **Under GNOME there is no tray icon** — the status area is missing
+> there without an extension. SCANSuite cannot hide, so closing the
+> window ends it. For continuous operation set it up as a service:
+> `./install.sh --nur-mit-scanner`. It then starts as soon as a
+> scanner is plugged in, and needs no window.
+
 ## File naming
 
 Four schemes, no format codes to memorise:
@@ -183,15 +196,19 @@ is part of the same package on Arch.
 | System | How it was checked | What that proves |
 |---|---|---|
 | **Manjaro, KDE Plasma (Wayland)** | Canon CanoScan LiDE 400 on real hardware, Python 3.14, PySide6 6.12 | Everything: five buttons, scanning, PDF, text recognition, copy to a network printer, attach to Thunderbird, upload to Nextcloud |
-| **GuideOS 1.1** (in a VM) | `.deb` installed and started, **no scanner** | The package is complete and the window opens — nothing more |
+| **Debian 13, GNOME** | `.deb` installed and started, **no scanner** | The package is complete, and the window opens under GNOME too |
+| **GuideOS 1.1** (in a VM) | `.deb` installed and started, **no scanner** | The same on a Debian derivative |
 | **Debian 13** (CI container) | package built, installed, checked, removed again | Dependencies, file locations, uninstall — **without a display** |
 | **Python 3.11 and 3.13** | the test suite on every push | That the code runs on the oldest version we promise |
 
 ### Explicitly not tested
 
-- **GNOME and other desktops.** SCANSuite uses only the system
-  palette and plain Qt, but it has not been verified there.
+- **Desktops other than KDE and GNOME** — Xfce, Cinnamon, LXQt and
+  the rest. SCANSuite uses only the system palette and plain Qt, but
+  nobody has looked there.
 - **X11.** Developed and used under Wayland.
+- **The button service under GNOME.** All that is shown there so far
+  is that the program opens; no scanner was attached.
 - **Any scanner other than the LiDE 400.** The remaining profiles come
   from the SANE driver source; they apply automatically but have not
   been measured on a device — and the program says so.

@@ -128,6 +128,13 @@ Im Tray-Symbol lässt sich SCANSuite **anhalten**. Das ist nötig, wenn
 Sie mit einem anderen Programm scannen wollen: Solange SCANSuite auf
 die Tasten hört, hält es den Scanner belegt.
 
+> **Unter GNOME gibt es kein Tray-Symbol** — die Symbolablage fehlt
+> dort ohne Erweiterung. SCANSuite kann sich dann nicht verstecken,
+> und das Schließen des Fensters beendet es. Für den Dauerbetrieb
+> richten Sie es als Dienst ein: `./install.sh --nur-mit-scanner`.
+> Dann startet es, sobald ein Scanner angesteckt wird, und braucht
+> kein Fenster.
+
 ## Wie die Dateien heißen
 
 Vier Schemata, keine Formatzeichen zum Auswendiglernen:
@@ -188,15 +195,19 @@ auf Arch Teil desselben Pakets ist.
 | System | Womit geprüft | Was das belegt |
 |---|---|---|
 | **Manjaro, KDE Plasma (Wayland)** | Canon CanoScan LiDE 400 am Gerät, Python 3.14, PySide6 6.12 | Alles: fünf Tasten, Scannen, PDF, Texterkennung, Kopie an einen Netzwerkdrucker, Anhang an Thunderbird, Upload nach Nextcloud |
-| **GuideOS 1.1** (in einer VM) | `.deb` installiert und gestartet, **ohne Scanner** | Das Paket ist vollständig und die Oberfläche geht auf — mehr nicht |
+| **Debian 13, GNOME** | `.deb` installiert und gestartet, **ohne Scanner** | Das Paket ist vollständig, und die Oberfläche geht auch unter GNOME auf |
+| **GuideOS 1.1** (in einer VM) | `.deb` installiert und gestartet, **ohne Scanner** | Dasselbe auf einem Debian-Ableger |
 | **Debian 13** (CI-Container) | Paket gebaut, installiert, geprüft, wieder entfernt | Abhängigkeiten, Dateiorte, Deinstallation — **ohne Bildschirm** |
 | **Python 3.11 und 3.13** | die Testreihe bei jedem Push | Dass der Code auf der ältesten zugesagten Fassung läuft |
 
 ### Was ausdrücklich nicht geprüft ist
 
-- **GNOME und andere Arbeitsumgebungen.** SCANSuite benutzt nur
-  Systempalette und Standard-Qt, aber geprüft ist es dort nicht.
+- **Andere Arbeitsumgebungen als KDE und GNOME** — Xfce, Cinnamon,
+  LXQt und die übrigen. SCANSuite benutzt nur Systempalette und
+  Standard-Qt, aber nachgesehen hat dort niemand.
 - **X11.** Entwickelt und benutzt wird unter Wayland.
+- **Der Tastendienst unter GNOME.** Dort ist bisher nur belegt, dass
+  sich das Programm öffnet — ein Scanner war nicht angeschlossen.
 - **Jeder Scanner außer der LiDE 400.** Die übrigen Profile stammen
   aus dem Quelltext des SANE-Treibers; sie greifen automatisch, sind
   aber an keinem Gerät nachgemessen — das Programm sagt das auch.

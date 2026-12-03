@@ -493,16 +493,8 @@ class Hauptfenster(QMainWindow):
         das Programm sei beendet, wundert sich sonst, warum die Tasten
         weiter scannen.
         """
-        if (self._laeuft_im_tray
-                and not self.einstellungen.schliesshinweis_gezeigt):
-            QMessageBox.information(
-                self, "SCANSuite läuft weiter",
-                "SCANSuite läuft im Hintergrund weiter und hört auf die "
-                "Tasten Ihres Scanners — dafür ist es da.\n\n"
-                "Sie erreichen es über das Symbol in der Leiste. Dort "
-                "lässt es sich auch anhalten (damit ein anderes "
-                "Scanprogramm an das Gerät kommt) oder beenden.\n\n"
-                "Dieser Hinweis kommt nur dieses eine Mal.")
+        if not self.einstellungen.schliesshinweis_gezeigt:
+            QMessageBox.information(self, *self._schliesshinweis())
             self.einstellungen.schliesshinweis_gezeigt = True
             try:
                 einstellungen_modul.speichere(self.einstellungen)
@@ -511,6 +503,40 @@ class Hauptfenster(QMainWindow):
                 # Schließen zu verhindern.
                 pass
         super().closeEvent(ereignis)
+
+    def _schliesshinweis(self):
+        """Titel und Text — je nachdem, was das Schließen bewirkt.
+
+        **Ohne Symbolablage beendet das Schließen das Programm**, und
+        damit den Tastendienst. GNOME hat ohne Erweiterung keine; wer
+        dort das Fenster zuklickt, stünde vor einem Scanner, dessen
+        Tasten plötzlich nichts mehr tun — ohne ein Wort dazu.
+
+        Bis zum 03.12.2026 kam der Hinweis **nur** mit Tray. Also
+        genau dort nicht, wo er gebraucht wird: Mit Tray läuft es ja
+        weiter, ohne Tray ist es weg.
+        """
+        if self._laeuft_im_tray:
+            return ("SCANSuite läuft weiter",
+                    "SCANSuite läuft im Hintergrund weiter und hört auf "
+                    "die Tasten Ihres Scanners — dafür ist es da.\n\n"
+                    "Sie erreichen es über das Symbol in der Leiste. "
+                    "Dort lässt es sich auch anhalten (damit ein "
+                    "anderes Scanprogramm an das Gerät kommt) oder "
+                    "beenden.\n\n"
+                    "Dieser Hinweis kommt nur dieses eine Mal.")
+        return ("SCANSuite wird beendet",
+                "Ihre Arbeitsumgebung hat keine Ablage für Symbole — "
+                "unter GNOME ist das der Normalfall. SCANSuite kann "
+                "sich dort nicht verstecken, und deshalb **beendet "
+                "das Schließen dieses Fensters das Programm**.\n\n"
+                "Die Tasten Ihres Scanners reagieren dann nicht mehr.\n\n"
+                "Soll SCANSuite im Hintergrund laufen, richten Sie es "
+                "als Dienst ein — im Quellverzeichnis:\n\n"
+                "    ./install.sh --nur-mit-scanner\n\n"
+                "Dann startet es von selbst, sobald ein Scanner "
+                "angesteckt wird, und läuft ohne Fenster weiter.\n\n"
+                "Dieser Hinweis kommt nur dieses eine Mal.")
 
     def _speichern(self):
         for seite in (self.tastenseite, self.scanseite, self.cloudseite,
