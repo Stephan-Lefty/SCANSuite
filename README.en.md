@@ -202,6 +202,7 @@ is part of the same package on Arch.
 |---|---|---|
 | **Manjaro, KDE Plasma (Wayland)** | Canon CanoScan LiDE 400 on real hardware, Python 3.14, PySide6 6.12 | Everything: five buttons, scanning, PDF, text recognition, copy to a network printer, attach to Thunderbird, upload to Nextcloud |
 | **Debian 13, GNOME** | `.deb` installed and started, **no scanner** | The package is complete, and the window opens under GNOME too |
+| **Arch, GNOME** | built from the `PKGBUILD` and started, **no scanner** | The build holds, and SCANSuite runs under GNOME on both packaging worlds |
 | **GuideOS 1.1** (in a VM) | `.deb` installed and started, **no scanner** | The same on a Debian derivative |
 | **Debian 13** (CI container) | package built, installed, checked, removed again | Dependencies, file locations, uninstall — **without a display** |
 | **Python 3.11 and 3.13** | the test suite on every push | That the code runs on the oldest version we promise |
@@ -209,7 +210,8 @@ is part of the same package on Arch.
 ### Explicitly not tested
 
 - **Desktops other than KDE and GNOME** — Xfce, Cinnamon, LXQt and
-  the rest. SCANSuite uses only the system palette and plain Qt, but
+  the rest. GNOME is now covered on Debian *and* Arch, but only as
+  far as the window opening. SCANSuite uses only the system palette and plain Qt, but
   nobody has looked there.
 - **X11.** Developed and used under Wayland.
 - **The button service under GNOME.** All that is shown there so far

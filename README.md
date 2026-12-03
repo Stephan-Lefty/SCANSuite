@@ -201,6 +201,7 @@ auf Arch Teil desselben Pakets ist.
 |---|---|---|
 | **Manjaro, KDE Plasma (Wayland)** | Canon CanoScan LiDE 400 am Gerät, Python 3.14, PySide6 6.12 | Alles: fünf Tasten, Scannen, PDF, Texterkennung, Kopie an einen Netzwerkdrucker, Anhang an Thunderbird, Upload nach Nextcloud |
 | **Debian 13, GNOME** | `.deb` installiert und gestartet, **ohne Scanner** | Das Paket ist vollständig, und die Oberfläche geht auch unter GNOME auf |
+| **Arch, GNOME** | aus dem `PKGBUILD` gebaut und gestartet, **ohne Scanner** | Der Bau trägt, und SCANSuite läuft auf beiden Paketwelten unter GNOME |
 | **GuideOS 1.1** (in einer VM) | `.deb` installiert und gestartet, **ohne Scanner** | Dasselbe auf einem Debian-Ableger |
 | **Debian 13** (CI-Container) | Paket gebaut, installiert, geprüft, wieder entfernt | Abhängigkeiten, Dateiorte, Deinstallation — **ohne Bildschirm** |
 | **Python 3.11 und 3.13** | die Testreihe bei jedem Push | Dass der Code auf der ältesten zugesagten Fassung läuft |
@@ -208,7 +209,8 @@ auf Arch Teil desselben Pakets ist.
 ### Was ausdrücklich nicht geprüft ist
 
 - **Andere Arbeitsumgebungen als KDE und GNOME** — Xfce, Cinnamon,
-  LXQt und die übrigen. SCANSuite benutzt nur Systempalette und
+  LXQt und die übrigen. GNOME ist inzwischen auf Debian *und* Arch
+  belegt, allerdings nur bis zum geöffneten Fenster. SCANSuite benutzt nur Systempalette und
   Standard-Qt, aber nachgesehen hat dort niemand.
 - **X11.** Entwickelt und benutzt wird unter Wayland.
 - **Der Tastendienst unter GNOME.** Dort ist bisher nur belegt, dass
