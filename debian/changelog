@@ -1,3 +1,31 @@
+scansuite (0.1.5) unstable; urgency=medium
+
+  * Behoben: Das Fenster ging im Sieben-Sekunden-Takt auf und zu,
+    solange ein Handy per USB angesteckt war. Ein Handy gilt als
+    Scanner-Kandidat - es meldet sich als "herstellereigen" und hat
+    einen Interrupt-Endpunkt -, laesst sein USB-Interface aber nicht
+    belegen. Der Dienst scheiterte, die Hotplug-Ausschau fand das
+    Geraet drei Sekunden spaeter wieder und baute das Fenster neu auf.
+    Jetzt wird ein Geraet nach zwei Fehlstarts in Ruhe gelassen, mit
+    einer Meldung, die sagt warum.
+  * Behoben: Beim Beenden per SIGTERM blieb das USB-Interface belegt.
+    Die Oberflaeche hatte keinen Signalhandler; ein laufender QThread
+    wurde zerstoert und brach ab. Folge: Das naechste Programm - auch
+    SCANSuite selbst - fand den Scanner belegt.
+  * Neu: Benennung "Aus dem Dokument". Absender und Briefdatum werden
+    aus dem erkannten Text gelesen, die Datei heisst danach. Gelesen
+    wird auch die Lage auf dem Blatt - ein deutscher Geschaeftsbrief
+    ist genormt. Erkennt SCANSuite nichts, bleibt es beim Namen aus
+    der Vorgabe.
+  * Neu: "scansuite --brief DATEI" zeigt, welcher Name aus einem
+    Dokument entstuende, mit allen Kandidaten und ihrer Bewertung.
+  * Neu: Feld "Meine Anschrift" - damit der Empfaenger nicht zum
+    Absender wird. Die Angabe bleibt auf dem Rechner.
+  * poppler-utils unter Recommends: pdftotext liest die Lage der
+    Textzeilen. Ohne es arbeitet die Benennung weiter, nur schlechter.
+
+ -- Stephan Roesner <noreply@github.com>  Wed, 03 Dec 2026 17:00:00 +0100
+
 scansuite (0.1.4) unstable; urgency=medium
 
   * Behoben: Die Gerätesuche fand nur Canon-Geraete (Hersteller 0x04A9).

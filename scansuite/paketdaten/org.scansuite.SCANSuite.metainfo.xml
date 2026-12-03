@@ -89,6 +89,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.5" date="2026-12-03">
+      <description>
+        <p>
+          Behebt einen Fehler, der SCANSuite unbenutzbar machte, solange
+          ein Handy per USB angesteckt war: Das Fenster ging im
+          Sieben-Sekunden-Takt auf und zu. Dazu bleibt das USB-Interface
+          beim Beenden nicht mehr belegt.
+        </p>
+        <p>
+          Neu ist die Benennung "Aus dem Dokument": Absender und
+          Briefdatum werden aus dem Brief gelesen, und die Datei heisst
+          danach.
+        </p>
+      </description>
+    </release>
     <release version="0.1.4" date="2026-12-03">
       <description>
         <p>
