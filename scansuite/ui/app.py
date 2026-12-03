@@ -6,6 +6,7 @@
 
 import argparse
 import logging
+import time
 import sys
 
 from PySide6.QtCore import QObject, Qt, QTimer
@@ -39,18 +40,54 @@ logger = logging.getLogger(__name__)
 AUSSCHAU_MS = 3000
 
 
-def _scanner_suchen():
+#: Wie lange ein Dienstlauf mindestens dauern muss, um als geglückt
+#: zu gelten.
+#:
+#: **Darunter hat er nicht gearbeitet, sondern ist gescheitert.** Ein
+#: Dienst, der lauscht, läuft stundenlang; einer, der das
+#: USB-Interface nicht belegen kann, endet in Bruchteilen einer
+#: Sekunde.
+MINDESTLAUFZEIT_S = 5
+
+#: Nach wie vielen Fehlstarts ein Gerät in Ruhe gelassen wird.
+#:
+#: Einmal darf es schiefgehen — ein anderes Programm gibt den Scanner
+#: vielleicht gleich frei. Beim zweiten Mal ist klar, dass es nicht an
+#: einem Augenblick liegt.
+HOECHSTE_FEHLSTARTS = 2
+
+
+def _scanner_suchen(ausser=()):
     """Den ersten Scanner finden, oder None.
 
     Ohne Gerät soll das Fenster trotzdem aufgehen — Einstellungen
     ändern will man auch, wenn der Scanner nicht angesteckt ist.
+
+    `ausser` sind Kennungen, die übergangen werden: Geräte, an denen
+    der Dienst schon gescheitert ist.
     """
     try:
         gefunden = finde_scanner()
     except UsbFehler as fehler:
         logger.warning("Suche nach Scannern gescheitert: %s", fehler)
         return None
-    return gefunden[0] if gefunden else None
+    for scanner in gefunden:
+        if scanner.kennung not in ausser:
+            return scanner
+    return None
+
+
+def _angesteckte_kennungen():
+    """Welche Geräte gerade am USB hängen — für die Sperrliste.
+
+    Ein Gerät, das abgezogen wurde, bekommt beim nächsten Anstecken
+    eine neue Chance. Sonst müsste man SCANSuite neu starten, nachdem
+    man das störende Programm beendet hat.
+    """
+    try:
+        return {s.kennung for s in finde_scanner()}
+    except UsbFehler:
+        return set()
 
 
 class Anwendung(QObject):
@@ -62,6 +99,23 @@ class Anwendung(QObject):
         self.scanner = scanner
         self.einstellungen = einstellungen
         self.faden = None
+
+        self._fehlstarts = {}
+        """Kennung → wie oft der Dienst dort sofort geendet hat.
+
+        **Gegen eine Startschleife.** Am 03.12.2026 am eigenen Rechner
+        gesehen: Ein per USB angestecktes Handy gilt als Scanner-
+        Kandidat (es meldet sich als »herstellereigen« und hat einen
+        Interrupt-Endpunkt), lässt sein Interface aber nicht belegen —
+        gvfs hält es für MTP fest. Der Dienst scheiterte, das Gerät
+        galt als weg, die Ausschau fand es drei Sekunden später
+        wieder, und das Fenster baute sich im Sieben-Sekunden-Takt
+        neu auf.
+
+        Gezählt wird **unabhängig vom Grund**: »Resource busy« ist
+        nur einer von vielen, und die anderen kenne ich noch nicht.
+        """
+        self._gestartet_um = None
 
         self.fenster = Hauptfenster(scanner, einstellungen,
                                     texterkennung.pruefe())
@@ -107,6 +161,22 @@ class Anwendung(QObject):
         self.ausschau.setInterval(AUSSCHAU_MS)
         self.ausschau.timeout.connect(self._nach_scanner_sehen)
 
+        # **Den Faden beim Beenden anhalten — auf jedem Weg dorthin.**
+        # Über das Tray-Menü geschah das schon; über ein SIGTERM von
+        # systemd nicht. Dann zerstört Qt einen laufenden `QThread`,
+        # und das endet in `QThread::~QThread` mit einem Abbruch:
+        # »Destroyed while thread is still running«. Am 03.12.2026 in
+        # einer Rückverfolgung gesehen.
+        #
+        # Schlimmer als der Abbruch ist, was er hinterlässt: Das
+        # USB-Interface wird nicht freigegeben. Das nächste Programm —
+        # auch SCANSuite selbst beim Neustart — findet den Scanner
+        # belegt.
+        #
+        # `aboutToQuit` greift bei jedem Beenden-Weg, auch bei denen,
+        # die es noch nicht gibt.
+        anwendung.aboutToQuit.connect(self._dienst_anhalten)
+
         if mit_dienst and scanner is not None:
             self._dienst_starten()
         elif mit_dienst:
@@ -123,11 +193,17 @@ class Anwendung(QObject):
             return
         if self.faden is not None and self.faden.isRunning():
             return
+        if self._aufgegeben(self.scanner.kennung):
+            return
         self.faden = DienstFaden(self.scanner, self.einstellungen,
                                  frage_senden=self.sendefrage.frage)
         self.faden.gemeldet.connect(self._auf_meldung)
         self.faden.beendet.connect(self._auf_dienstende)
+        self._gestartet_um = time.monotonic()
         self.faden.start()
+
+    def _aufgegeben(self, kennung):
+        return self._fehlstarts.get(kennung, 0) >= HOECHSTE_FEHLSTARTS
 
     def _dienst_anhalten(self):
         if self.faden is None or not self.faden.isRunning():
@@ -219,13 +295,25 @@ class Anwendung(QObject):
         if self.scanner is not None:
             self.ausschau.stop()
             return
-        gefunden = _scanner_suchen()
+
+        # **Abgezogene Geräte bekommen eine neue Chance.** Sonst
+        # müsste man SCANSuite neu starten, nachdem man das störende
+        # Programm beendet oder das Handy abgesteckt hat.
+        if self._fehlstarts:
+            angesteckt = _angesteckte_kennungen()
+            for kennung in list(self._fehlstarts):
+                if kennung not in angesteckt:
+                    logger.info("%s ist abgezogen — wird wieder "
+                                "versucht", kennung)
+                    del self._fehlstarts[kennung]
+
+        gefunden = _scanner_suchen(
+            ausser={k for k in self._fehlstarts if self._aufgegeben(k)})
         if gefunden is None:
             return
 
         self.ausschau.stop()
         self.scanner = gefunden
-        logger.info("Scanner angesteckt: %s", gefunden.name)
 
         if not self.einstellungen.tastenbelegung:
             self.einstellungen.tastenbelegung = \
@@ -259,6 +347,36 @@ class Anwendung(QObject):
     def _auf_dienstende(self):
         if self.tray is not None and self.tray.pause.isChecked():
             return
+
+        # **Hat der Dienst überhaupt gearbeitet?** Einer, der lauscht,
+        # läuft stundenlang; einer, der das USB-Interface nicht
+        # belegen kann, endet in Bruchteilen einer Sekunde. Ohne diese
+        # Unterscheidung wird ein Gerät, das sich nie belegen lässt,
+        # endlos neu probiert.
+        gescheitert = (self._gestartet_um is not None
+                       and time.monotonic() - self._gestartet_um
+                       < MINDESTLAUFZEIT_S)
+        kennung = self.scanner.kennung if self.scanner else None
+        if gescheitert and kennung:
+            self._fehlstarts[kennung] = self._fehlstarts.get(kennung, 0) + 1
+
+        if kennung and self._aufgegeben(kennung):
+            # **Hier endet die Schleife.** Nicht mehr neu starten und
+            # nicht weiter Ausschau halten — und sagen, warum, denn
+            # sonst sieht es aus, als täte SCANSuite nichts mehr.
+            name = self.scanner.name
+            logger.warning(
+                "%s wird nicht mehr versucht: Der Dienst endete "
+                "%d-mal sofort.", name, self._fehlstarts[kennung])
+            self.ausschau.stop()
+            self._setze_zustand("%s lässt sich nicht belegen" % name)
+            self._auf_meldung(
+                "%s ließ sich nicht belegen und wird nicht weiter "
+                "versucht. Hält ein anderes Programm das Gerät? Bei "
+                "einem Handy am USB ist das normal — es wird für den "
+                "Dateizugriff festgehalten." % name, False)
+            return
+
         self._setze_zustand("Dienst beendet")
         # **Beim Abziehen wieder Ausschau halten.** Sonst bliebe
         # SCANSuite blind, bis es jemand neu startet — genau der
@@ -286,6 +404,39 @@ class Anwendung(QObject):
     def _beenden(self):
         self._dienst_anhalten()
         self.anwendung.quit()
+
+
+def _auf_abschuss_hoeren(anwendung):
+    """Auf SIGTERM und SIGINT ordentlich beenden.
+
+    **Sonst merkt Qt vom Abschuss nichts.** `systemctl --user stop`
+    schickt SIGTERM; ohne diesen Umweg endet der Prozess mitten in der
+    Ereignisschleife, `aboutToQuit` läuft nie, und der Dienstfaden
+    wird nicht angehalten.
+
+    Der Umweg über einen Zeitgeber ist nötig: Ein Python-Signalhandler
+    läuft erst, wenn der Interpreter wieder an die Reihe kommt — und
+    in Qts Ereignisschleife tut er das sonst nicht. Ein Zeitgeber, der
+    nichts tut, gibt ihm regelmäßig die Gelegenheit.
+    """
+    import signal
+
+    def anhalten(*_):
+        logger.info("Beendet auf Zuruf des Systems")
+        anwendung.quit()
+
+    for zeichen in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(zeichen, anhalten)
+        except (OSError, ValueError):
+            # Nicht im Hauptfaden, oder das System kennt es nicht.
+            logger.info("Signal %s ließ sich nicht einhängen", zeichen)
+
+    wecker = QTimer(anwendung)
+    wecker.setInterval(500)
+    wecker.timeout.connect(lambda: None)
+    wecker.start()
+    return wecker
 
 
 def main(argv=None):
@@ -369,6 +520,8 @@ def main(argv=None):
     # Ohne Tray darf das Schließen des Fensters das Programm beenden -
     # sonst liefe ein Dienst weiter, den niemand mehr erreichen kann.
     anwendung.setQuitOnLastWindowClosed(fuehrung.tray is None)
+
+    _auf_abschuss_hoeren(anwendung)
 
     if scanner is None and not args.nur_fenster:
         QMessageBox.information(

@@ -85,6 +85,36 @@ Stand: 01.12.2026, nach Fassung 0.1.1
 - [ ] Der **Nachrüst-Knopf für den Schlüsselbund** ist gebaut, aber nie
       gedrückt worden — installiert wurde von Hand über pacman.
 
+## Das Handy am USB (03.12.2026)
+
+Stephan steckte sein Handy an, während SCANSuite lief: **Das Fenster
+ging im Sieben-Sekunden-Takt auf und zu.** Zwei Fehler, beide in
+0.1.4, beide behoben.
+
+Ein Handy gilt als Scanner-Kandidat — es meldet sich als
+»herstellereigen« und hat einen Interrupt-Endpunkt. Beides trifft auf
+Scanner zu, und die Klassenliste kann daran nichts unterscheiden.
+
+- [x] **Startschleife.** Der Dienst scheiterte am belegten Interface,
+      das Gerät galt als weg, die Hotplug-Ausschau aus 0.1.4 fand es
+      drei Sekunden später wieder und baute das Fenster neu auf.
+      **Die Kehrseite der Ausschau war schlimmer als das Problem, das
+      sie löste.** Jetzt: zwei Versuche, dann in Ruhe lassen und
+      sagen, warum. Am angesteckten Handy belegt — ein Fensterneubau
+      statt vier in zwölf Sekunden.
+- [x] **Kein ordentliches Beenden per SIGTERM.** `aboutToQuit` lief
+      nie, der Dienstfaden blieb laufen, Qt zerstörte ihn und brach
+      ab (`QThread::~QThread → abort`). Folge: Das USB-Interface
+      blieb belegt — auch für den nächsten Start von SCANSuite.
+
+- [ ] **Offen: Soll ein unbekanntes Gerät automatisch genommen
+      werden?** Heute nimmt SCANSuite den ersten Kandidaten, auch
+      wenn er nur die Klassenliste überstanden hat. SANE als
+      Prüfstein wäre verlässlich — was SANE nicht kennt, kann
+      SCANSuite nicht scannen —, aber die Abfrage dauert Sekunden und
+      antwortet nicht, während SCANSuite das Gerät hält. Bis dahin
+      trägt die Fehlstart-Sperre.
+
 ## Dateiname aus dem Dokument (03.12.2026)
 
 Gebaut und an nachgestellten Briefen gemessen, **aber nicht an echter

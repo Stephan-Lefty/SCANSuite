@@ -8,6 +8,36 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Das Fenster ging im Sieben-Sekunden-Takt auf und zu**, solange ein
+  Handy am USB hing. Am 03.12.2026 am eigenen Rechner gefunden.
+
+  Ein angestecktes Handy gilt als Scanner-Kandidat: Es meldet sich als
+  »herstellereigen« und hat einen Interrupt-Endpunkt — beides trifft
+  auf Scanner zu. Sein USB-Interface lässt es aber nicht belegen, weil
+  es für den Dateizugriff festgehalten wird. Der Dienst scheiterte,
+  das Gerät galt als weg, die Hotplug-Ausschau aus 0.1.4 fand es drei
+  Sekunden später wieder und baute das Fenster neu auf. Und wieder.
+
+  **Die Kehrseite der Ausschau war schlimmer als das Problem, das sie
+  löste.** Jetzt wird ein Gerät, bei dem der Dienst zweimal sofort
+  endet, in Ruhe gelassen — mit einer Meldung, die sagt, woran es
+  liegt und dass es bei einem Handy der Normalfall ist. Beim Abziehen
+  bekommt es eine neue Chance. Gezählt wird unabhängig vom Grund:
+  »Resource busy« ist nur einer von vielen.
+
+- **Beim Beenden per SIGTERM blieb das USB-Interface belegt.** Über
+  das Tray-Menü wurde der Dienstfaden angehalten, über
+  `systemctl --user stop` nicht: Qt bekam das Signal nie zu sehen,
+  `aboutToQuit` lief nicht, und ein laufender `QThread` wurde
+  zerstört — in der Rückverfolgung
+  `QThread::~QThread → QMessageLogger::fatal → abort`.
+
+  Schlimmer als der Abbruch ist, was er hinterlässt: Das nächste
+  Programm — auch SCANSuite selbst beim Neustart — findet den Scanner
+  belegt.
+
 ### Neu
 
 - **Benennung »Aus dem Dokument«.** Absender und Briefdatum werden aus
