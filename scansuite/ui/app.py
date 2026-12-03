@@ -8,7 +8,7 @@ import argparse
 import logging
 import sys
 
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QDialog, QMessageBox,
                                QSystemTrayIcon)
 
@@ -26,6 +26,17 @@ from .sendefrage import Sendefrage
 from .tray import Trayicon, symbol
 
 logger = logging.getLogger(__name__)
+
+#: Wie oft nach einem Scanner gesehen wird, solange keiner da ist.
+#:
+#: Drei Sekunden sind ein Kompromiss: schnell genug, dass das
+#: Anstecken sich wie eine Reaktion anfühlt, selten genug, dass die
+#: USB-Abfrage nicht auffällt. Sie kostet auf dem Arbeitsrechner mit
+#: siebzehn Geräten rund zwei Millisekunden.
+#:
+#: **Gesucht wird nur, solange nichts da ist.** Wer ein Gerät hat,
+#: bekommt keine Abfrage im Hintergrund.
+AUSSCHAU_MS = 3000
 
 
 def _scanner_suchen():
@@ -82,8 +93,24 @@ class Anwendung(QObject):
         self.fenster.dienst_starten = self._dienst_starten
         self.fenster._laeuft_im_tray = self.tray is not None
 
+        # **Nach dem Scanner sehen, nicht nur einmal beim Start.**
+        # Am 03.12.2026 von Stephan gefunden: Er steckte das Gerät an,
+        # während SCANSuite lief — und nichts geschah. Erst Schließen
+        # und neu Starten half. Gesucht wurde genau einmal, in main().
+        #
+        # Die udev-Regel löst das nicht: Sie startet SCANSuite beim
+        # Anstecken, aber eine laufende Instanz beendet den zweiten
+        # Start sofort wieder. Für den Anwender sieht es aus, als
+        # würde das Programm sein Gerät nicht mögen.
+        self.mit_dienst = mit_dienst
+        self.ausschau = QTimer(self)
+        self.ausschau.setInterval(AUSSCHAU_MS)
+        self.ausschau.timeout.connect(self._nach_scanner_sehen)
+
         if mit_dienst and scanner is not None:
             self._dienst_starten()
+        elif mit_dienst:
+            self.ausschau.start()
 
     # ------------------------------------------------------------ Dienst
 
@@ -182,10 +209,64 @@ class Anwendung(QObject):
             logger.warning("Die Benachrichtigung ließ sich nicht "
                            "abschicken", exc_info=True)
 
+    def _nach_scanner_sehen(self):
+        """Ist inzwischen ein Scanner da?
+
+        Läuft nur, solange keiner gefunden ist — wer ein Gerät hat,
+        braucht keine Suche im Hintergrund. Beim Abziehen springt sie
+        wieder an.
+        """
+        if self.scanner is not None:
+            self.ausschau.stop()
+            return
+        gefunden = _scanner_suchen()
+        if gefunden is None:
+            return
+
+        self.ausschau.stop()
+        self.scanner = gefunden
+        logger.info("Scanner angesteckt: %s", gefunden.name)
+
+        if not self.einstellungen.tastenbelegung:
+            self.einstellungen.tastenbelegung = \
+                einstellungen_modul.standardbelegung(gefunden.profil)
+
+        # **Das Fenster neu aufbauen.** Es wurde ohne Gerät erzeugt
+        # und zeigt »Kein Scanner gefunden«; die Tastenseite ist leer.
+        # Nachrüsten ließe sich das nur an einem halben Dutzend
+        # Stellen, und eine davon vergisst man.
+        self._fenster_erneuern()
+        self._dienst_starten()
+        self._auf_meldung("Scanner angesteckt: %s" % gefunden.name, True)
+
+    def _fenster_erneuern(self):
+        """Das Hauptfenster mit dem neuen Gerät neu aufbauen."""
+        altes = self.fenster
+        sichtbar = altes.isVisible()
+        self.fenster = Hauptfenster(self.scanner, self.einstellungen,
+                                    texterkennung.pruefe())
+        self.fenster.dienst_anhalten = self._dienst_anhalten
+        self.fenster.dienst_starten = self._dienst_starten
+        self.fenster._laeuft_im_tray = self.tray is not None
+        self.sendefrage.setParent(self.fenster)
+        if self.tray is not None:
+            self.tray.setParent(self.fenster)
+        if sichtbar:
+            self.fenster.show()
+        altes.hide()
+        altes.deleteLater()
+
     def _auf_dienstende(self):
         if self.tray is not None and self.tray.pause.isChecked():
             return
         self._setze_zustand("Dienst beendet")
+        # **Beim Abziehen wieder Ausschau halten.** Sonst bliebe
+        # SCANSuite blind, bis es jemand neu startet — genau der
+        # Zustand, der den Befund ausgelöst hat.
+        if self.mit_dienst and not (self.tray is not None
+                                    and self.tray.pause.isChecked()):
+            self.scanner = None
+            self.ausschau.start()
 
     def _setze_zustand(self, text):
         if self.tray is not None:
