@@ -83,11 +83,16 @@ Paketquellen.
 
 ### Arch, Manjaro, EndeavourOS
 
+Ein Befehl — er holt auch die Bauwerkzeuge, falls sie fehlen:
+
 ```
-git clone https://github.com/Stephan-Lefty/SCANSuite.git
-cd SCANSuite/paketierung/arch
-makepkg -si
+sudo pacman -S --needed --noconfirm base-devel git && cd /tmp && rm -rf SCANSuite && git clone --depth 1 https://github.com/Stephan-Lefty/SCANSuite.git && cd SCANSuite/paketierung/arch && makepkg -si
 ```
+
+`base-devel` enthält `fakeroot`, `gcc` und alles weitere, was
+`makepkg` zum Bauen braucht. Auf einem frischen Arch fehlt es — dann
+bricht der Bau ab, bevor er anfängt. Die Laufzeitabhängigkeiten holt
+`makepkg -si` anschließend selbst.
 
 ### Alle anderen
 

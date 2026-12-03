@@ -86,11 +86,16 @@ it with `sudo apt install ./scansuite.deb` — **with the `./`**, or
 
 ### Arch, Manjaro, EndeavourOS
 
+One command — it also fetches the build tools if they are missing:
+
 ```
-git clone https://github.com/Stephan-Lefty/SCANSuite.git
-cd SCANSuite/paketierung/arch
-makepkg -si
+sudo pacman -S --needed --noconfirm base-devel git && cd /tmp && rm -rf SCANSuite && git clone --depth 1 https://github.com/Stephan-Lefty/SCANSuite.git && cd SCANSuite/paketierung/arch && makepkg -si
 ```
+
+`base-devel` holds `fakeroot`, `gcc` and everything else `makepkg`
+needs. On a fresh Arch it is not installed — the build then stops
+before it starts. `makepkg -si` fetches the runtime dependencies
+afterwards.
 
 ### Everything else
 
