@@ -6,7 +6,7 @@ SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung,
 optionaler Texterkennung und Scans in die Cloud.
 
-Stand: 01.12.2026, nach Fassung 0.1.1
+Stand: 03.12.2026, nach Fassung 0.1.5
 
 ---
 
