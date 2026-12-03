@@ -51,6 +51,13 @@ scheiterte.** Wer 0.1.2 oder 0.1.3 hat, sollte wechseln.
 - Die Arch-Anleitung holt jetzt auch `base-devel` und `git`; auf
   einem frischen Arch fehlen sie, und der Bau brach ab, bevor er
   anfing.
+- **`--geraete` zeigt auch, was SANE kennt** — und vermerkt, welches
+  Gerät im Netz steht. »scanimage findet meinen Scanner, SCANSuite
+  nicht« hat zwei mögliche Gründe, und nur einer ist ein Fehler:
+  Hängt das Gerät am USB, stimmt etwas nicht; steht es im Netz, ist
+  es die Bauart. SCANSuite liest Tasten am USB-Interrupt-Endpunkt,
+  und den hat ein Netzgerät nicht. Beide README und die Hilfe sagen
+  das jetzt auch.
 
 ## [0.1.3] – 2026-12-02
 

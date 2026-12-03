@@ -215,8 +215,14 @@ class TestGeraeteUebersicht(unittest.TestCase):
                 return False
 
         puffer = io.StringIO()
+        # **SANE nicht wirklich fragen.** Die Abfrage dauert vier
+        # Sekunden; bei fünf Tests waren das zwanzig, und der ganze
+        # Lauf wuchs von fünf auf fünfundzwanzig Sekunden. Geprüft
+        # wird hier die USB-Seite — die SANE-Seite hat eigene Tests.
         with mock.patch("scansuite.tasten.usb.UsbKontext",
-                        return_value=Kontext()), redirect_stdout(puffer):
+                        return_value=Kontext()), \
+             mock.patch("scansuite.scannen.sane.gefundene_geraete",
+                        return_value=[]), redirect_stdout(puffer):
             rueckgabe = modul.geraete_zeigen()
         return rueckgabe, puffer.getvalue()
 

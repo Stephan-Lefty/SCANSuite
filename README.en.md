@@ -180,6 +180,27 @@ the proof that it works.
 The scanner has to report its buttons through a USB interrupt endpoint.
 Most do; which endpoint it is, SCANSuite determines on its own.
 
+### Scanners on the network
+
+**SCANSuite cannot read the buttons of a network scanner** — and that
+is not a fault but the design. Buttons are read at the USB interrupt
+endpoint; a device on the network has none. The protocols for it,
+eSCL and AirScan, have no notion of a button event: the device cannot
+tell the computer that someone pressed something on its panel.
+
+This affects multifunction devices such as a Ricoh MP or an Epson
+WorkForce on Wi-Fi. **Scanning still works** — with `scanimage`,
+Simple Scan or gscan2pdf, all of which go through SANE.
+
+So that nobody hunts for a fault that is not there,
+
+```
+scansuite --geraete
+```
+
+shows both side by side: what is on USB and what SANE knows, noting
+which device sits on the network.
+
 ### Contributing a learned profile
 
 Once you have taught SCANSuite a device, the *Tasten* tab offers

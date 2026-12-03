@@ -96,12 +96,65 @@ def geraete_zeigen():
                  (geraet.modell or "—")[:24], klassen[:26], urteil))
 
     print("\n%d Geräte, davon %d Kandidat(en)." % (len(alle), kandidaten))
+
+    _sane_zeigen(alle)
+
     if not kandidaten:
-        print("\nKein Kandidat gefunden. Hängt der Scanner am USB und ist\n"
-              "er eingeschaltet? Steht er oben als »kein Scanner«, obwohl\n"
+        print("\nKein Kandidat am USB. Hängt der Scanner an und ist er\n"
+              "eingeschaltet? Steht er oben als »kein Scanner«, obwohl\n"
               "er einer ist, melden Sie das bitte — dann stimmt die\n"
               "Klassenliste nicht.")
     return 0
+
+
+def _sane_zeigen(usb_geraete):
+    """Was SANE kennt — zum Vergleich mit dem, was am USB hängt.
+
+    **Die häufigste Verwirrung überhaupt**: »scanimage findet mein
+    Gerät, SCANSuite nicht.« Das kann zwei Gründe haben, und nur
+    einer ist ein Fehler.
+
+    Hängt das Gerät am USB und SANE sieht es, SCANSuite aber nicht,
+    stimmt etwas nicht. Steht es dagegen im Netz, ist es kein
+    Fehler, sondern die Bauart: SCANSuite liest Tasten am
+    USB-Interrupt-Endpunkt, und den hat ein Netzgerät nicht.
+    """
+    from .scannen.sane import (gefundene_geraete, ist_netzwerkgeraet,
+                               usb_kennung_aus_sane_name)
+
+    print("\nWas SANE kennt (zum Scannen selbst):")
+    geraete = gefundene_geraete()
+    if not geraete:
+        print("  Nichts — oder SANE war nicht zu sprechen. Läuft "
+              "SCANSuite gerade?\n  Dann hält es das USB-Interface, und "
+              "SANE meldet »Invalid argument«.")
+        return
+
+    am_usb = {(g.hersteller_id, g.produkt_id) for g in usb_geraete}
+    netz = 0
+    for geraet in geraete:
+        name = geraet.get("name", "")
+        bezeichnung = ("%s %s" % (geraet.get("hersteller", ""),
+                                  geraet.get("modell", ""))).strip()
+        if ist_netzwerkgeraet(name):
+            netz += 1
+            urteil = "im Netz — Tasten nicht lesbar"
+        elif usb_kennung_aus_sane_name(name) in am_usb:
+            urteil = "hängt am USB, oben gelistet"
+        else:
+            urteil = "lokal"
+        print("  %-30s %-28s %s" % (name[:30], bezeichnung[:28], urteil))
+
+    if netz:
+        print("\n%d Gerät(e) im Netz. **Davon kann SCANSuite die Tasten\n"
+              "nicht lesen** — und das ist kein Fehler, sondern die\n"
+              "Bauart: Gelesen wird am USB-Interrupt-Endpunkt, den ein\n"
+              "Netzgerät nicht hat. Die Protokolle dafür (eSCL, AirScan)\n"
+              "kennen gar kein Tastenereignis; das Gerät kann dem Rechner\n"
+              "nicht sagen, dass jemand an seinem Bedienfeld gedrückt\n"
+              "hat.\n\n"
+              "Scannen lässt sich damit trotzdem — mit scanimage, Simple\n"
+              "Scan oder gscan2pdf." % netz)
 
 
 def dienst_starten(scanner, einstellungen, still=False):

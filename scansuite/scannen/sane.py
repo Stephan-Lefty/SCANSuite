@@ -467,6 +467,60 @@ class ScanGeraet:
         return False
 
 
+#: Woran sich ein Gerät erkennen lässt, das übers Netz angesprochen
+#: wird. Die Backends benennen sich unterschiedlich; gemeinsam ist,
+#: dass eine Adresse oder ein Rechnername im Gerätenamen steht.
+NETZ_MERKMALE = ("escl:", "airscan:", "net:", "http://", "https://",
+                 "hpaio:", "smfp:")
+
+
+def ist_netzwerkgeraet(name):
+    """Wird dieses SANE-Gerät übers Netz angesprochen?
+
+    **Das entscheidet, ob SCANSuite seine Tasten lesen kann.** Über
+    USB lauscht es am Interrupt-Endpunkt; ein Gerät im Netz hat
+    keinen. Die Protokolle dafür — eSCL und AirScan — kennen gar
+    kein Tastenereignis: Das Gerät kann dem Rechner nicht sagen,
+    dass jemand am Bedienfeld gedrückt hat.
+
+    Wer so ein Gerät hat, soll das lesen können, statt zu suchen,
+    was bei ihm kaputt ist.
+    """
+    name = (name or "").lower()
+    return any(merkmal in name for merkmal in NETZ_MERKMALE)
+
+
+def usb_kennung_aus_sane_name(name):
+    """Die USB-Kennung aus einem SANE-Namen, oder None.
+
+    Viele Backends setzen sie hinein: »pixma:04A91912« meint
+    04a9:1912. Damit lässt sich ein SANE-Gerät einem USB-Gerät
+    zuordnen, ohne beide zu öffnen.
+    """
+    import re
+    treffer = re.search(r"[:_]([0-9A-Fa-f]{4})([0-9A-Fa-f]{4})(?:_|$)",
+                        name or "")
+    if not treffer:
+        return None
+    return int(treffer.group(1), 16), int(treffer.group(2), 16)
+
+
+def gefundene_geraete():
+    """Was SANE kennt — ohne dass ein Fehler nach oben durchschlägt.
+
+    Gibt eine Liste von Wörterbüchern zurück, leer bei jedem Problem.
+    **Das ist für die Diagnose gedacht**, und die darf nicht an dem
+    scheitern, was sie untersuchen soll: Hält SCANSuite gerade das
+    USB-Interface, meldet SANE »Invalid argument«.
+    """
+    try:
+        with SaneSitzung() as sitzung:
+            return list(sitzung.geraete())
+    except Exception as fehler:
+        logger.info("SANE ließ sich nicht befragen: %s", fehler)
+        return []
+
+
 def sane_name_aus_usb(hersteller_id, produkt_id, seriennummer):
     """Den SANE-Gerätenamen aus den USB-Angaben bilden.
 

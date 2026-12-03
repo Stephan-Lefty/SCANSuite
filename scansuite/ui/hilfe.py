@@ -281,6 +281,18 @@ Scanner</b>. Ein anderes Scanprogramm bekommt ihn dann nicht — und
 meldet oft nur »Gerät nicht gefunden« oder »Ungültige Angabe«, was in
 die Irre führt.</p>
 
+<h3>Scanner im Netzwerk</h3>
+<p><b>Von einem Netzwerkscanner kann SCANSuite die Tasten nicht
+lesen.</b> Das ist kein Fehler, sondern die Bauart: Gelesen wird am
+USB-Interrupt-Endpunkt, und den hat ein Gerät im Netz nicht. Die
+Protokolle dafür kennen gar kein Tastenereignis — das Gerät kann dem
+Rechner nicht sagen, dass jemand an seinem Bedienfeld gedrückt hat.</p>
+
+<p>Scannen geht trotzdem, mit Simple Scan, gscan2pdf oder
+<tt>scanimage</tt>. Und <tt>scansuite --geraete</tt> im Terminal zeigt
+beides nebeneinander: was am USB hängt und was SANE kennt.</p>
+
+<h3>Ein anderes Programm soll scannen</h3>
 <p>Halten Sie SCANSuite in diesem Fall an: Rechtsklick auf das
 Leistensymbol, dann <i>Anhalten</i>. Der Scanner ist sofort frei. Den
 Haken wieder wegnehmen, und SCANSuite hört weiter zu.</p>

@@ -179,6 +179,28 @@ Voraussetzung ist, dass der Scanner seine Tasten über einen
 USB-Interrupt-Endpunkt meldet. Die meisten tun das; welcher Endpunkt es
 ist, ermittelt SCANSuite selbst.
 
+### Scanner im Netzwerk
+
+**SCANSuite kann die Tasten eines Netzwerkscanners nicht lesen** —
+und das ist kein Fehler, sondern die Bauart. Gelesen wird am
+USB-Interrupt-Endpunkt; ein Gerät im Netz hat keinen. Die Protokolle
+dafür, eSCL und AirScan, kennen gar kein Tastenereignis: Das Gerät
+kann dem Rechner nicht sagen, dass jemand an seinem Bedienfeld
+gedrückt hat.
+
+Das betrifft Multifunktionsgeräte wie einen Ricoh MP oder einen
+Epson WorkForce im WLAN. **Scannen lässt sich damit trotzdem** — mit
+`scanimage`, Simple Scan oder gscan2pdf, die alle über SANE gehen.
+
+Damit niemand einen Fehler sucht, wo keiner ist, zeigt
+
+```
+scansuite --geraete
+```
+
+beides nebeneinander: was am USB hängt und was SANE kennt, mit dem
+Vermerk, welches Gerät im Netz steht.
+
 ### Ein angelerntes Profil beisteuern
 
 Wer ein Gerät angelernt hat, findet im Reiter *Tasten* den Knopf
