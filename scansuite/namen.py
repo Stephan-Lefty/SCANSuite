@@ -34,7 +34,7 @@ SCHEMATA = (
     (NAME_DATUM_ZEIT, "Eigener Name-Datum-Uhrzeit",
      "Rechnung-20261201-103045", "Wie die Vorgabe, nur mit eigenem Namen."),
     (AUS_DEM_DOKUMENT, "Aus dem Dokument",
-     "Stadtwerke-20261127",
+     "Stadtwerke-20261127-01",
      "Absender und Datum, aus dem Brief gelesen. Braucht die "
      "Texterkennung; wird nichts erkannt, gilt die Vorgabe."),
 )
@@ -148,8 +148,11 @@ def beispiel(schema, eigener_name="", zeitpunkt=None):
         return "%s-%s-%s" % (name, _datum(zeitpunkt), _uhrzeit(zeitpunkt))
     if schema == AUS_DEM_DOKUMENT:
         # Ein erfundenes Beispiel, kein Rechenergebnis: Was wirklich
-        # herauskommt, steht erst nach dem Scan fest.
-        return "Stadtwerke-%s" % _datum(zeitpunkt)
+        # herauskommt, steht erst nach dem Scan fest. **Mit Nummer**,
+        # denn die trägt auch der erste Brief — sonst zeigt die
+        # Vorschau einen Namen, den es so nie gibt.
+        return "Stadtwerke-%s-%0*d" % (_datum(zeitpunkt),
+                                       ZAEHLSTELLEN, 1)
     return "%s-%s-%s" % (ERSATZNAME, _datum(zeitpunkt), _uhrzeit(zeitpunkt))
 
 
@@ -172,23 +175,7 @@ ZAEHLSTELLEN = 2
 
 
 def _durchgezaehlt(vorsatz, nummer, endung):
-    """Der Dateiname mit angehängter Zählnummer.
-
-    **Die erste Datei bleibt ohne Nummer**, und das hat eine
-    Nebenwirkung: Sie sortiert hinter die gezählten, weil der
-    Bindestrich im Zeichenvergleich vor dem Punkt kommt.
-
-        Musterka-202611-02.pdf
-        Musterka-202611-03.pdf
-        Musterka-202611.pdf      ← die erste, und sie steht hinten
-
-    Die erste nachträglich auf »-01« umzubenennen wäre sauberer
-    sortiert und schlechter: Beim Anlegen weiß niemand, dass ein
-    zweiter Brief kommt, und die Datei kann längst verschickt oder in
-    einer Cloud liegen. Ein Dateiname, der sich hinter dem Rücken des
-    Anwenders ändert, ist schlimmer als eine Gruppe in ungewohnter
-    Ordnung — beieinander stehen sie ohnehin.
-    """
+    """Der Dateiname mit angehängter Zählnummer."""
     return "%s-%0*d%s" % (vorsatz, ZAEHLSTELLEN, nummer, endung)
 
 
@@ -217,16 +204,34 @@ def aus_brief(absender, datum, ordner=None, endung=".pdf", genau=True):
     gestalt = "%Y%m%d" if genau else "%Y%m"
     vorsatz = "%s-%s" % (name, datum.strftime(gestalt))
     if ordner is None:
-        return vorsatz
+        # Ohne Ordner lässt sich nicht nachsehen, was schon da ist —
+        # dann die erste Nummer. **Auch hier mit Nummer**: Wer die
+        # Vorschau liest, soll den Namen sehen, der wirklich entsteht.
+        return _durchgezaehlt(vorsatz, 1, "")
 
     # **Mehrere Briefe können vom selben Tag und derselben Stelle
     # kommen** — eine Mahnung und eine Rechnung etwa, oder zwei
     # Schreiben aus demselben Monat, wenn das Datum nur den Monat
     # hergibt. Dann wird durchgezählt, statt die erste zu
     # überschreiben.
-    if not (Path(ordner) / ("%s%s" % (vorsatz, endung))).exists():
-        return vorsatz
-    nummer = 2
+    #
+    # **Auch die erste bekommt eine Nummer**, und das ist Stephans
+    # Entscheidung vom 03.12.2026. Mein erster Entwurf ließ sie weg
+    # und nummerierte ab der zweiten — das sortierte die erste hinter
+    # ihre Nachfolger, weil der Bindestrich im Zeichenvergleich vor
+    # dem Punkt kommt:
+    #
+    #     Musterka-202611-02.pdf
+    #     Musterka-202611-03.pdf
+    #     Musterka-202611.pdf      ← die erste, und sie stand hinten
+    #
+    # Ich hatte dagegen gehalten, die erste nachträglich umzubenennen
+    # sei gefährlich — sie kann längst verschickt oder in einer Cloud
+    # liegen. Stephan hat das Argument richtig gedreht: **Weil der
+    # zweite Brief erst Wochen später kommen kann, muss die Nummer von
+    # Anfang an da sein.** Dann wird nie nachträglich umbenannt, die
+    # Ordnung stimmt, und ein Name ist drei Zeichen länger.
+    nummer = 1
     while (Path(ordner) / _durchgezaehlt(vorsatz, nummer,
                                         endung)).exists():
         nummer += 1

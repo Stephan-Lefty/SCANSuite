@@ -473,7 +473,7 @@ class TestAnEchterPostGelernt(unittest.TestCase):
         from scansuite import namen
         self.assertEqual(
             namen.aus_brief("Musterka", date(2026, 11, 1), genau=False),
-            "Musterka-202611")
+            "Musterka-202611-01")
 
     def test_mit_tag_schlaegt_ohne_tag(self):
         """In »Rechnung vom 18.11.2026 für 11/2026« ist das erste das

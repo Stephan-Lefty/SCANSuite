@@ -89,14 +89,14 @@ class TestPdf(BenennenTest):
         w.pdf_anhaengen()
         ergebnis = w.pdf_abschliessen()
         self.assertEqual(self.dateien,
-                         ["Stadtwerke Musterstadt-20261127.pdf"])
+                         ["Stadtwerke Musterstadt-20261127-01.pdf"])
         # **Auch die Meldung muss den neuen Namen nennen.** Sie nennt
         # die Datei, die der Anwender gleich sucht; stünde dort der
         # vorläufige Name, suchte er eine Datei, die es nicht gibt.
-        self.assertIn("Stadtwerke Musterstadt-20261127.pdf",
+        self.assertIn("Stadtwerke Musterstadt-20261127-01.pdf",
                       ergebnis.text)
         self.assertEqual(ergebnis.datei.name,
-                         "Stadtwerke Musterstadt-20261127.pdf")
+                         "Stadtwerke Musterstadt-20261127-01.pdf")
 
     def test_zwei_briefe_vom_selben_tag(self):
         """Eine Mahnung und eine Rechnung von derselben Stelle am
@@ -108,8 +108,8 @@ class TestPdf(BenennenTest):
         w.pdf_anhaengen()
         w.pdf_abschliessen()
         self.assertEqual(self.dateien,
-                         ["Stadtwerke Musterstadt-20261127-02.pdf",
-                          "Stadtwerke Musterstadt-20261127.pdf"])
+                         ["Stadtwerke Musterstadt-20261127-01.pdf",
+                          "Stadtwerke Musterstadt-20261127-02.pdf"])
 
     def test_die_zaehlnummer_hat_zwei_stellen(self):
         """**Keine Schönheitsfrage, sondern die Sortierung.** Mit einer
@@ -125,13 +125,15 @@ class TestPdf(BenennenTest):
                                     genau=False)
             (ordner / (stamm + ".pdf")).touch()
             gebaut.append(stamm)
-        self.assertEqual(gebaut[0], "Musterka-202611")
+        self.assertEqual(gebaut[0], "Musterka-202611-01")
         self.assertEqual(gebaut[1], "Musterka-202611-02")
         self.assertEqual(gebaut[11], "Musterka-202611-12")
         # Die gezählten stehen in der richtigen Ordnung beieinander.
-        gezaehlt = sorted(p.name for p in ordner.iterdir()
-                          if "-0" in p.name or "-1" in p.name)
-        self.assertEqual(gezaehlt[0], "Musterka-202611-02.pdf")
+        # **Jede Datei trägt eine Nummer**, auch die erste — sonst
+        # müsste sie umbenannt werden, wenn Wochen später ein zweiter
+        # Brief derselben Stelle kommt.
+        gezaehlt = sorted(p.name for p in ordner.iterdir())
+        self.assertEqual(gezaehlt[0], "Musterka-202611-01.pdf")
         self.assertEqual(gezaehlt[-1], "Musterka-202611-12.pdf")
 
     def test_ohne_briefkopf_bleibt_der_name(self):
@@ -202,8 +204,8 @@ class TestPng(BenennenTest):
                         return_value=BRIEF) as gelesen:
             ergebnis = self.werkstatt().scan_datei()
         self.assertEqual(self.dateien,
-                         ["Stadtwerke Musterstadt-20261127.png"])
-        self.assertIn("Stadtwerke Musterstadt-20261127.png", ergebnis.text)
+                         ["Stadtwerke Musterstadt-20261127-01.png"])
+        self.assertIn("Stadtwerke Musterstadt-20261127-01.png", ergebnis.text)
         # Mit der eingestellten Sprache, nicht mit einer festen.
         self.assertEqual(gelesen.call_args[0][1], "deu")
 
@@ -251,7 +253,7 @@ class TestLageImBetrieb(BenennenTest):
             # wäre er leer — er kommt aus der Lage.
             neu = w._nach_dem_dokument_benennen(ziel, "nichts Brauchbares")
         gelesen.assert_called_once()
-        self.assertEqual(neu.name, "Musterwerke-20261127.pdf")
+        self.assertEqual(neu.name, "Musterwerke-20261127-01.pdf")
 
     def test_ohne_lage_zaehlt_der_text(self):
         """**Der Rückfall muss tragen.** Ein PDF ohne Textebene gibt
@@ -261,7 +263,7 @@ class TestLageImBetrieb(BenennenTest):
         ziel.write_bytes(b"%PDF-1.4 kein echtes PDF")
         with mock.patch("scansuite.seitenlage.aus_datei", return_value=[]):
             neu = w._nach_dem_dokument_benennen(ziel, BRIEF)
-        self.assertEqual(neu.name, "Stadtwerke Musterstadt-20261127.pdf")
+        self.assertEqual(neu.name, "Stadtwerke Musterstadt-20261127-01.pdf")
 
 
 class TestNamenAusBrief(unittest.TestCase):
@@ -274,7 +276,7 @@ class TestNamenAusBrief(unittest.TestCase):
         from datetime import date
         self.assertEqual(
             namen.aus_brief("Stadtwerke", date(2026, 11, 27)),
-            "Stadtwerke-20261127")
+            "Stadtwerke-20261127-01")
 
     def test_ohne_datum_kein_name(self):
         self.assertEqual(namen.aus_brief("Stadtwerke", None), "")
