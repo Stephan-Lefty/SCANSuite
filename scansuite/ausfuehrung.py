@@ -25,6 +25,7 @@ from . import aktionen as aktionen_modul
 from . import briefkopf as briefkopf_modul
 from . import cloud as cloud_modul
 from . import namen
+from . import seitenlage as seitenlage_modul
 from .texterkennung import finde, text_aus_bild
 from .scannen.bild import speichere_pdf
 
@@ -210,8 +211,19 @@ class Werkstatt:
                         ziel.name)
             return ziel
 
+        # **Die Lage auf dem Blatt, wenn sie zu haben ist.** Ein
+        # deutscher Geschäftsbrief ist genormt: Die Absenderzeile steht
+        # klein über dem Anschriftenfeld, das Datum rechts im oberen
+        # Drittel. Aus dem Text allein ist das nur zu erraten.
+        #
+        # Gelesen wird aus der Datei, die gerade geschrieben wurde —
+        # ocrmypdf hat jedes erkannte Wort dorthin gelegt, wo es im
+        # Bild stand. Der Sidecar-Text hat diese Koordinaten nicht.
+        quelle = seitenlage_modul.aus_datei(
+            ziel, self.einstellungen.texterkennung_sprache) or text
+
         brief = briefkopf_modul.lies(
-            text, eigene_anschrift=self.einstellungen.eigene_anschrift)
+            quelle, eigene_anschrift=self.einstellungen.eigene_anschrift)
         if not brief.taugt:
             logger.info(
                 "Aus %s war kein Name zu lesen (Absender %r, Datum %s)",

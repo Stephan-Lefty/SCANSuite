@@ -460,7 +460,8 @@ class TestAnEchterPostGelernt(unittest.TestCase):
         für »Seite 1/2« war `\\d+/\\d+` und traf auch Monat/Jahr. Der
         Brief lief auf »kein Datum erkannt«, obwohl die Erkennung das
         Format beherrschte."""
-        self.assertIn("12/2026", briefkopf.zeilen("12/2026"))
+        self.assertEqual([z.text for z in briefkopf.zeilen("12/2026")],
+                         ["12/2026"])
         # Seitenzahlen bleiben draußen.
         self.assertEqual(briefkopf.zeilen("1/2"), [])
         self.assertEqual(briefkopf.zeilen("Seite 2"), [])
@@ -659,6 +660,106 @@ Für den Zeitraum 01.07.-31.07.2026
                      "Landesverwaltungsamt Versorgungsservice"):
             with self.subTest(name=name):
                 self.assertIsNotNone(briefkopf._behoerde(name))
+
+
+class TestLageAufDemBlatt(unittest.TestCase):
+    """Was die Anordnung sagt, wenn Koordinaten vorliegen.
+
+    **Ein deutscher Geschäftsbrief ist genormt.** DIN 5008 legt das
+    Anschriftenfeld fest, darüber steht klein die Absenderzeile für
+    den Fensterumschlag, und das Datum steht rechts im oberen Drittel.
+    An sechs echten Dokumenten gemessen (03.12.2026): Das Datum stand
+    bei fünf von sechs rechts der Mitte, die Absenderzeile bei allen
+    dreien, die eine hatten, zwischen 8 und 11 Prozent von links.
+    """
+
+    def lage(self, text, links, oben, hoehe=0.012):
+        return briefkopf.Lose(text, links=links, oben=oben, hoehe=hoehe)
+
+    def test_das_datum_rechts_oben_gewinnt(self):
+        """Stärker als jedes Signalwort — und das Einzige, was bei
+        einem Brief ohne Beschriftung noch trägt."""
+        rechts, gruende = briefkopf._datum_bewerten(
+            "27.11.2026", 40, 300,
+            lage=self.lage("27.11.2026", 0.67, 0.19))
+        ohne, _ = briefkopf._datum_bewerten("27.11.2026", 40, 300)
+        self.assertGreater(rechts, ohne)
+        self.assertIn("rechts oben", gruende)
+        self.assertGreaterEqual(rechts, briefkopf.SCHWELLE_DATUM)
+
+    def test_in_der_unteren_haelfte_steht_kein_briefdatum(self):
+        """Dort stehen Fälligkeiten, Fußzeilen und Tabellen."""
+        punkte, gruende = briefkopf._datum_bewerten(
+            "02.07.2026", 8, 300,
+            lage=self.lage("02.07.2026", 0.54, 0.78))
+        self.assertLess(punkte, briefkopf.SCHWELLE_DATUM)
+        self.assertIn("aber untere Hälfte", gruende)
+
+    def test_die_absenderzeile_wird_durch_die_lage_bestaetigt(self):
+        zeile = "Musterwerke GmbH - Musterweg 1 - 12345 Musterstadt"
+        mit, gruende = briefkopf._absender_bewerten(
+            zeile, 2, (), lage=self.lage(zeile, 0.10, 0.16, 0.009))
+        ohne, _ = briefkopf._absender_bewerten(zeile, 2, ())
+        self.assertGreater(mit, ohne)
+        self.assertIn("kleingedruckt oben links", gruende)
+
+    def test_das_empfaengerfeld_bekommt_die_punkte_nicht(self):
+        """**Die teuerste Verwechslung, und sie war fast passiert.**
+        Das Anschriftenfeld liegt direkt unter der Absenderzeile und
+        ist genauso klein gesetzt. An der Mobilfunkrechnung bekamen
+        die Zeilen der Empfängeradresse die Lage-Punkte und lagen
+        damit genau auf der Schwelle — bei einem Brief ohne
+        erkennbaren Absender wäre die eigene Anschrift genommen
+        worden.
+
+        Die DIN-5008-Absenderzeile trägt immer Postleitzahl *und*
+        Namen. »12345 Musterstadt« allein hat keinen Namen davor."""
+        for zeile in ("12345 Musterstadt", "Musterweg 6"):
+            with self.subTest(zeile=zeile):
+                punkte, gruende = briefkopf._absender_bewerten(
+                    zeile, 18, (), lage=self.lage(zeile, 0.10, 0.19, 0.009))
+                self.assertNotIn("kleingedruckt oben links", gruende)
+                self.assertLess(punkte, briefkopf.SCHWELLE_ABSENDER)
+
+    def test_grosse_schrift_ist_keine_absenderzeile(self):
+        """Der Briefkopf selbst ist groß gesetzt. Die Zeile für den
+        Fensterumschlag ist die kleine darunter."""
+        zeile = "Musterwerke GmbH - Musterweg 1 - 12345 Musterstadt"
+        _, gruende = briefkopf._absender_bewerten(
+            zeile, 2, (), lage=self.lage(zeile, 0.10, 0.16, 0.02))
+        self.assertNotIn("kleingedruckt oben links", gruende)
+
+    def test_kein_absender_in_der_unteren_haelfte(self):
+        """Dort stehen Grußformel, Fußzeile und Bankverbindung."""
+        zeile = "Musterwerke GmbH"
+        punkte, gruende = briefkopf._absender_bewerten(
+            zeile, 60, (), lage=self.lage(zeile, 0.10, 0.82))
+        self.assertIn("aber untere Hälfte", gruende)
+        self.assertLess(punkte, briefkopf.SCHWELLE_ABSENDER)
+
+    def test_ohne_lage_bleibt_alles_wie_vorher(self):
+        """**Der Rückfall muss tragen.** Eine Textdatei hat keine
+        Koordinaten, und manche PDF geben keine her. Dann gelten die
+        Regeln, die sich aus der Zeilenfolge lesen lassen."""
+        brief = briefkopf.lies(STADTWERKE, heute=HEUTE)
+        self.assertEqual(brief.absender, "Stadtwerke Musterstadt")
+        self.assertEqual(brief.datum, date(2026, 11, 27))
+
+    def test_vermessene_zeilen_statt_text(self):
+        """`lies()` nimmt beides — Text oder vermessene Zeilen."""
+        zeilen = [
+            briefkopf.Lose("Musterwerke GmbH - Weg 1 - 12345 Musterstadt",
+                           links=0.10, oben=0.15, hoehe=0.009),
+            briefkopf.Lose("Herrn", links=0.11, oben=0.20, hoehe=0.012),
+            briefkopf.Lose("Max Beispiel", links=0.11, oben=0.21,
+                           hoehe=0.012),
+            briefkopf.Lose("27.11.2026", links=0.67, oben=0.19,
+                           hoehe=0.012),
+        ]
+        brief = briefkopf.lies(zeilen, eigene_anschrift=("Max Beispiel",),
+                               heute=HEUTE)
+        self.assertEqual(brief.absender, "Musterwerke")
+        self.assertEqual(brief.datum, date(2026, 11, 27))
 
 
 if __name__ == "__main__":

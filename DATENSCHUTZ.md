@@ -56,6 +56,13 @@ das geschieht vollständig auf Ihrem Rechner: Gelesen wird derselbe
 Text, den `tesseract` ohnehin erzeugt — es kommt kein weiterer Dienst
 und keine Netzverbindung hinzu.
 
+Gelesen wird dabei auch, **wo** auf dem Blatt eine Zeile steht: Ein
+deutscher Geschäftsbrief ist genormt, und die Absenderzeile über dem
+Anschriftenfeld ist daran sicherer zu erkennen als an Wörtern. Diese
+Koordinaten stehen in der Textebene des PDF, die Sie mit der
+Texterkennung ohnehin erzeugen — es wird nichts zusätzlich
+gespeichert und nichts verschickt.
+
 Der erkannte Text wird **nicht aufbewahrt**. Er liegt für die Dauer
 des Scans in einem Wegwerfordner unter `/tmp` und ist danach weg. Was
 bleibt, ist die Textebene im PDF — die wollten Sie, als Sie die

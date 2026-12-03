@@ -37,6 +37,7 @@ optdepends=(
     'tesseract-data-deu: deutsche Sprachdaten für die Texterkennung'
     'ghostscript: wird von der Texterkennung gebraucht'
     'qpdf: wird von der Texterkennung gebraucht'
+    'poppler: pdftotext, für die Benennung »Aus dem Dokument«'
     'libnotify: Meldungen auf dem Bildschirm'
     'cups: für die Aktion »Kopie an den Drucker«'
     'thunderbird: für die Aktion »Als Anhang an Thunderbird«'

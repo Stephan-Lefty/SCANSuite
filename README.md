@@ -179,6 +179,14 @@ falscher*: Eine Datei, die `Scan-20261203-101544.pdf` heißt, finden
 Sie wieder; eine, die nach dem falschen Absender heißt, suchen Sie
 unter dem richtigen Namen und finden sie nie.
 
+**Die Anordnung zählt mit, nicht nur die Wörter.** Ein deutscher
+Geschäftsbrief ist genormt: Über dem Anschriftenfeld steht klein die
+Absenderzeile für den Fensterumschlag, das Datum rechts im oberen
+Drittel. SCANSuite liest diese Lage aus dem PDF — das ist ein
+stärkeres Signal als jedes Wort im Text. Dafür wird `pdftotext`
+gebraucht (Paket `poppler-utils`); fehlt es, arbeitet die Benennung
+weiter, nur schlechter.
+
 Gemessen an fünf echten Briefen: **vier benannt, einer auf die
 Vorgabe zurückgefallen.** Bei dem einen hatte die Texterkennung den
 Briefkopf zerstört — ist der Name Teil einer Logo-Grafik, liest ihn

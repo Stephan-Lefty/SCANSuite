@@ -185,6 +185,13 @@ one*: a file called `Scan-20261203-101544.pdf` can be found again; one
 named after the wrong sender will be looked for under the right name
 and never found.
 
+**The layout counts, not just the words.** A German business letter
+follows DIN 5008: a small sender line above the address field for the
+window envelope, the date on the right in the upper third. SCANSuite
+reads that layout from the PDF — a stronger signal than any word in
+the text. It needs `pdftotext` (package `poppler-utils`); without it
+naming still works, just less well.
+
 Measured against five real letters: **four named, one fell back to the
 default.** In that one, OCR had destroyed the letterhead — where the
 name is part of a logo graphic, no recognition reads it correctly. If

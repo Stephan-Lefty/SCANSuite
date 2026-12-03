@@ -23,6 +23,7 @@ from unittest import mock
 
 from PIL import Image
 
+from scansuite import briefkopf
 from scansuite import namen
 from scansuite.ausfuehrung import Erkennung, Werkstatt
 from scansuite.einstellungen import Einstellungen
@@ -196,6 +197,48 @@ class TestPng(BenennenTest):
                         return_value=""):
             self.werkstatt().scan_datei()
         self.assertTrue(self.dateien[0].startswith("Scan-"))
+
+
+class TestLageImBetrieb(BenennenTest):
+    """Nutzt der **Dienst** die Lage auf dem Blatt, nicht nur das
+    Prüfwerkzeug?
+
+    **Das ist die Frage, die ein Test leicht übersieht.** Die Lage
+    wurde zuerst nur in `scansuite --brief` eingebaut; dort war sie
+    nachweisbar besser, und im Dienst wirkte sie gar nicht. Tests, die
+    nur `briefkopf` prüfen, hätten das nie gezeigt.
+    """
+
+    def test_der_dienst_liest_die_lage_aus_der_datei(self):
+        """Der Sidecar-Text hat keine Koordinaten — die stehen in der
+        Datei, die gerade geschrieben wurde. ocrmypdf legt jedes
+        erkannte Wort dorthin, wo es im Bild stand."""
+        vermessen = [
+            briefkopf.Lose("Musterwerke GmbH - Weg 1 - 12345 Musterstadt",
+                           links=0.10, oben=0.15, hoehe=0.009),
+            briefkopf.Lose("27.11.2026", links=0.67, oben=0.19,
+                           hoehe=0.012),
+        ]
+        w = self.werkstatt()
+        ziel = Path(self.ordner.name) / "Scan-20261203-101544.pdf"
+        ziel.write_bytes(b"%PDF-1.4 kein echtes PDF")
+        with mock.patch("scansuite.seitenlage.aus_datei",
+                        return_value=vermessen) as gelesen:
+            # **Ein Text, der nichts hergibt.** Käme der Name daraus,
+            # wäre er leer — er kommt aus der Lage.
+            neu = w._nach_dem_dokument_benennen(ziel, "nichts Brauchbares")
+        gelesen.assert_called_once()
+        self.assertEqual(neu.name, "Musterwerke-20261127.pdf")
+
+    def test_ohne_lage_zaehlt_der_text(self):
+        """**Der Rückfall muss tragen.** Ein PDF ohne Textebene gibt
+        keine Koordinaten her; dann gilt, was im Sidecar steht."""
+        w = self.werkstatt()
+        ziel = Path(self.ordner.name) / "Scan-20261203-101544.pdf"
+        ziel.write_bytes(b"%PDF-1.4 kein echtes PDF")
+        with mock.patch("scansuite.seitenlage.aus_datei", return_value=[]):
+            neu = w._nach_dem_dokument_benennen(ziel, BRIEF)
+        self.assertEqual(neu.name, "Stadtwerke Musterstadt-20261127.pdf")
 
 
 class TestNamenAusBrief(unittest.TestCase):

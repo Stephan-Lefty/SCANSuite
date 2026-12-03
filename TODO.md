@@ -129,6 +129,23 @@ angefasst.
 
       Jetzt 7 Punkte gegen 0 — begründet statt zufällig.
 
+- [x] **Die Lage auf dem Blatt wird genutzt (03.12.2026).** Stephans
+      Frage — »Schreiben sind doch immer gleich aufgebaut« — traf
+      einen Punkt: Die Erkennung las nur Zeilen in Leserichtung und
+      warf die Koordinaten weg, die im PDF stehen. Gemessen an den
+      sechs Dokumenten: Absenderzeile bei 8–11 % von links, 11–16 %
+      von oben, 6,5–8,4 pt (Fließtext: 10–14 pt); Briefdatum bei fünf
+      von sechs rechts der Mitte im oberen Drittel.
+
+      Zwei Fallen dabei: Das **Anschriftenfeld** liegt direkt unter der
+      Absenderzeile und ist genauso klein gesetzt — die Lage darf also
+      nur bestätigen, was der Text schon hergibt, sonst wird die
+      eigene Anschrift zum Absender. Und Lage **oder** Zeilenindex, nie
+      beides: Sie messen dasselbe.
+
+      `poppler-utils` steht jetzt in beiden Paketlisten, und ein Test
+      vergleicht jedes aufgerufene Fremdprogramm damit.
+
 - [ ] **Noch keine Handwerkerrechnung.** Die geprüfte war eine
       Mobilfunkrechnung mit Spaltensatz. Eine Rechnung mit
       »Rechnungsdatum« / »Fällig bis« in Fließtextform ist nur

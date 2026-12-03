@@ -116,6 +116,49 @@ gewann allein, weil es weiter oben stand. Drei Ursachen:
 Das Rechnungsdatum gewinnt jetzt mit 7 Punkten gegen 0 — begründet,
 nicht zufällig.
 
+### Die Lage auf dem Blatt
+
+**Ein deutscher Geschäftsbrief ist genormt — und diese Information war
+da und wurde weggeworfen.** Die Erkennung las nur Zeilen in
+Leserichtung und musste aus Wörtern erraten, was die Anordnung längst
+sagt. An den sechs Dokumenten gemessen:
+
+| | Schrift | von links | von oben |
+|---|---|---|---|
+| Absenderzeile (3 von 6 hatten eine) | 6,5–8,4 pt | 8–11 % | 11–16 % |
+| Briefdatum (5 von 6) | | 50–71 % | 2–31 % |
+
+Der Fließtext derselben Briefe hat 10–14 pt. Die Absenderzeile ist
+also nicht nur *irgendwo* oben links, sie ist **kleiner gesetzt als
+alles andere auf dem Blatt** — ein Merkmal, das kein Wort verrät.
+
+Gelesen werden die Koordinaten aus dem fertigen PDF (`pdftotext
+-bbox-layout`) oder bei einem PNG aus tesseract. Als Anteile der
+Seite, nicht in Punkten: Ein Scan in 200 dpi und einer in 600 dpi
+ergeben dasselbe Verhältnis.
+
+Beim Brief der Volksbank, dessen Briefkopf die Texterkennung zerstört
+hatte, **findet SCANSuite jetzt wenigstens das Datum** — es steht bei
+71 % von links, 8 % von oben.
+
+Zwei Dinge dabei gelernt:
+
+- **Die Lage bestätigt, sie erzeugt nicht.** Das Anschriftenfeld liegt
+  direkt unter der Absenderzeile und ist genauso klein gesetzt; die
+  Zeilen der Empfängeradresse bekamen die Lage-Punkte und lagen damit
+  genau auf der Schwelle. Bei einem Brief ohne erkennbaren Absender
+  wäre die eigene Anschrift genommen worden — die teuerste
+  Verwechslung, die hier möglich ist. Jetzt zählt die Lage nur, wo der
+  Text schon eine Absenderzeile hergibt (Postleitzahl *und* Name).
+- **Entweder Lage oder Zeilenindex, nie beides.** Sie messen dasselbe;
+  doppelt gezählt bekam eine Zeile zweimal Punkte für eine
+  Eigenschaft.
+
+Ohne `pdftotext` arbeitet alles weiter, nur schlechter — deshalb steht
+`poppler-utils` unter *Recommends* und nicht unter *Depends*. Ein
+neuer Test vergleicht jedes aufgerufene Fremdprogramm mit beiden
+Paketlisten; derselbe Fehlertyp hatte 0.1.2 und 0.1.3 gekostet.
+
 ### Bekannte Grenzen
 
 - Die Erkennung ist auf **deutsche Geschäftsbriefe** gebaut — DIN

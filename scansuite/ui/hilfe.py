@@ -165,6 +165,14 @@ Briefkopf des Absenders. Ohne diese Angabe hieße jede zweite Datei
 nach Ihnen selbst. Die Angabe bleibt auf Ihrem Rechner und wird
 nirgends mitgeschickt.</p>
 
+<p><b>Die Anordnung zählt mit, nicht nur die Wörter.</b> Ein
+deutscher Geschäftsbrief ist genormt: Über dem Anschriftenfeld steht
+klein die Absenderzeile für den Fensterumschlag, das Datum rechts im
+oberen Drittel. SCANSuite liest diese Lage aus dem PDF — das ist ein
+stärkeres Signal als jedes Wort im Text. Dafür wird
+<tt>pdftotext</tt> gebraucht; fehlt es, arbeitet die Benennung
+weiter, nur schlechter.</p>
+
 <p><b>Es wird nicht jeder Brief erkannt, und das ist kein Fehler.</b>
 Ein Lieferschein, eine Zeichnung, eine Postkarte haben keinen
 Briefkopf. Erkennt SCANSuite keinen Absender oder kein Datum, behält

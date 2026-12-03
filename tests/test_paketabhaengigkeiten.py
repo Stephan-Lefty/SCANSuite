@@ -70,5 +70,85 @@ class TestQtAbhaengigkeiten(unittest.TestCase):
         self.assertIn("scansuite.ui.app", werkzeug)
 
 
+#: Fremde Programme, die SCANSuite aufruft, und das Paket dahinter.
+#:
+#: **Derselbe Fehlertyp wie bei den Qt-Modulen.** Ein Programm, das
+#: auf dem Entwicklungsrechner liegt, aber in keiner Paketliste steht,
+#: fehlt beim Anwender — und die Funktion scheitert still. Bei
+#: `pdftotext` war es genau so: Die Benennung »Aus dem Dokument« liest
+#: damit, wo Absenderzeile und Datum auf dem Blatt stehen, und es
+#: stand am 03.12.2026 in keiner der beiden Paketlisten.
+FREMDPROGRAMME = {
+    "pdftotext": "poppler-utils",
+    "ocrmypdf": "ocrmypdf",
+    "tesseract": "tesseract",
+    "rclone": "rclone",
+    "thunderbird": "thunderbird",
+    "notify-send": "libnotify-bin",
+    "lp": "cups-client",
+    "lpstat": "cups-client",
+    "pip": "python3-pip",
+}
+
+#: Programme, die aufgerufen werden und **absichtlich** in keiner
+#: Paketliste stehen.
+#:
+#: `sudo` ist keine Abhängigkeit, sondern eine Eigenschaft des
+#: Systems: Auf manchen Installationen heißt es `doas` oder `pkexec`,
+#: auf anderen gibt es es gar nicht und man arbeitet als Verwalter.
+#: SCANSuite sucht danach, um das Nachrüsten anzubieten — findet es
+#: nichts, sagt es das und nennt den Befehl zum Kopieren.
+OHNE_PAKET = {"sudo"}
+
+#: Wie ein Aufruf im Quelltext aussieht: `finde("…")` sucht in der
+#: eigenen Umgebung und im Suchpfad, `shutil.which("…")` nur dort.
+AUFRUF = re.compile(r'(?:finde|which)\(\s*"([a-z][\w-]*)"')
+
+
+class FremdprogrammTest(unittest.TestCase):
+    """Steht jedes aufgerufene Programm in den Paketdaten?"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.control = (WURZEL / "debian" / "control").read_text(
+            encoding="utf-8")
+        cls.pkgbuild = (WURZEL / "paketierung" / "arch"
+                        / "PKGBUILD").read_text(encoding="utf-8")
+
+    def aufgerufene(self):
+        gefunden = set()
+        for datei in (WURZEL / "scansuite").rglob("*.py"):
+            gefunden |= set(AUFRUF.findall(
+                datei.read_text(encoding="utf-8")))
+        return gefunden
+
+    def test_jedes_aufgerufene_programm_ist_bekannt(self):
+        """Wird ein neues Fremdprogramm aufgerufen, muss es hier
+        eingetragen werden — sonst prüft dieser Test es nicht, und
+        genau dann fehlt es später im Paket."""
+        unbekannt = self.aufgerufene() - set(FREMDPROGRAMME) - OHNE_PAKET
+        self.assertEqual(
+            unbekannt, set(),
+            "Diese Programme werden aufgerufen, stehen aber nicht in "
+            "FREMDPROGRAMME: %s" % sorted(unbekannt))
+
+    def test_jedes_steht_in_debian_control(self):
+        for programm in sorted(self.aufgerufene() - OHNE_PAKET):
+            paket = FREMDPROGRAMME.get(programm)
+            if paket is None:
+                continue
+            with self.subTest(programm=programm):
+                self.assertIn(paket, self.control,
+                              "%s wird aufgerufen, %s fehlt in "
+                              "debian/control" % (programm, paket))
+
+    def test_pdftotext_ist_dabei(self):
+        """Namentlich, weil es beim Einbauen der Seitenlage gefehlt
+        hat — und weil ohne es die Benennung aus dem Dokument
+        schlechter arbeitet, ohne das zu sagen."""
+        self.assertIn("poppler-utils", self.control)
+        self.assertIn("poppler", self.pkgbuild)
+
+
 if __name__ == "__main__":
     unittest.main()

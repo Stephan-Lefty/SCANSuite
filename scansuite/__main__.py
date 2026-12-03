@@ -175,6 +175,7 @@ def brief_lesen(pfade, eigene_anschrift=()):
     Text beliebig oft prüfen, ohne tesseract erneut zu bemühen.
     """
     from . import briefkopf
+    from . import seitenlage
     from .texterkennung import finde, text_aus_bild
 
     fehler = 0
@@ -188,12 +189,23 @@ def brief_lesen(pfade, eigene_anschrift=()):
             fehler = 1
             continue
 
-        if pfad.suffix.lower() in (".txt", ".text"):
+        # **Erst die Lage versuchen.** Ein deutscher Geschäftsbrief
+        # ist genormt; wo das Datum steht, sagt mehr als jedes Wort
+        # darin. Nur wenn keine Koordinaten zu holen sind — bei einer
+        # Textdatei etwa —, bleibt der Text allein.
+        vermessen = seitenlage.aus_datei(pfad)
+        if vermessen:
+            quelle = vermessen
+            text = "\n".join(z.text for z in vermessen)
+        elif pfad.suffix.lower() in (".txt", ".text"):
             text = pfad.read_text(encoding="utf-8", errors="replace")
+            quelle = text
         elif pfad.suffix.lower() == ".pdf":
             text = _text_aus_pdf(pfad, finde)
+            quelle = text
         else:
             text = text_aus_bild(pfad)
+            quelle = text
 
         if not text.strip():
             print("  Kein Text erkannt. Ohne Text gibt es nichts zu "
@@ -201,12 +213,19 @@ def brief_lesen(pfade, eigene_anschrift=()):
             fehler = 1
             continue
 
-        alle = briefkopf.zeilen(text)
-        print("\n  Erkannt: %d Zeilen. Die ersten zehn:" % len(alle))
+        alle = briefkopf.zeilen(quelle)
+        print("\n  Erkannt: %d Zeilen%s. Die ersten zehn:"
+              % (len(alle), " mit Lage" if vermessen else " ohne Lage"))
         for nummer, zeile in enumerate(alle[:10]):
-            print("    %2d  %s" % (nummer, zeile[:66]))
+            if zeile.vermessen:
+                print("    %2d  [%3.0f%% von links, %3.0f%% von oben, "
+                      "%.1f%% hoch]  %s"
+                      % (nummer, 100 * zeile.links, 100 * zeile.oben,
+                         100 * (zeile.hoehe or 0), zeile.text[:34]))
+            else:
+                print("    %2d  %s" % (nummer, zeile.text[:66]))
 
-        brief = briefkopf.lies(text, eigene_anschrift=eigene_anschrift)
+        brief = briefkopf.lies(quelle, eigene_anschrift=eigene_anschrift)
 
         print("\n  Absender — Kandidaten (Schwelle %d):"
               % briefkopf.SCHWELLE_ABSENDER)

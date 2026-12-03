@@ -44,8 +44,17 @@ Depends: ${python3:Depends},
 # Die Texterkennung ist ausdrücklich freiwillig: Ohne sie arbeitet
 # alles andere unverändert weiter, und SCANSuite bietet an, sie per
 # Klick nachzurüsten.
+#
+# **poppler-utils gehört dazu**, nicht unter Suggests. Darin steckt
+# `pdftotext`, und davon hängt die Benennung »Aus dem Dokument« ab:
+# Sie liest aus dem fertigen PDF, wo Absenderzeile und Datum auf dem
+# Blatt stehen. Ohne diese Koordinaten muss aus Wörtern erraten
+# werden, was ein genormter Geschäftsbrief durch die Anordnung sagt —
+# die Benennung arbeitet dann schlechter, aber sie arbeitet. Deshalb
+# Recommends und nicht Depends.
 Recommends: ocrmypdf,
             tesseract-ocr-deu,
+            poppler-utils,
             libnotify-bin
 # python3-keyring nur unter Suggests: Ohne Cloud-Zugang braucht es
 # niemand, und der Weg über einen synchronisierten Ordner kommt ganz

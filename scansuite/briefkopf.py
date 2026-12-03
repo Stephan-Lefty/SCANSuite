@@ -38,6 +38,32 @@ from datetime import date
 #: nicht die, von der er kommt.
 KOPFZEILEN = 30
 
+# ----------------------------------------------- Lage auf dem Blatt
+#
+# **An sechs echten Dokumenten gemessen, nicht gesetzt** (03.12.2026).
+# Ein deutscher Geschäftsbrief ist genormt; die Anordnung sagt, was
+# kein Wort verrät. Die Zahlen sind Anteile der Seite, damit die
+# Auflösung des Scans keine Rolle spielt.
+
+#: Ab wo »rechts« anfängt. Gemessen: Das Briefdatum stand bei fünf von
+#: sechs Dokumenten zwischen 50 % und 71 % von links.
+DATUM_RECHTS = 0.45
+
+#: Wie weit oben das Briefdatum steht. Gemessen: 2 % bis 31 %.
+DATUM_OBEN = 0.38
+
+#: Die Absenderzeile über dem Anschriftenfeld. Gemessen: 8 % bis 11 %
+#: von links, 11 % bis 16 % von oben.
+ABSENDERZEILE_LINKS = 0.20
+ABSENDERZEILE_OBEN = 0.30
+
+#: Wie klein die Absenderzeile gesetzt ist — **das eigentliche
+#: Merkmal.** Gemessen: 6,5 bis 8,4 pt auf 842 pt Seitenhöhe, also
+#: 0,8 bis 1,0 Prozent. Der Fließtext derselben Briefe hatte 10 bis
+#: 14 pt, also 1,2 bis 1,7 Prozent. Die Zeile ist nicht nur irgendwo
+#: oben links, sie ist **kleiner als alles andere auf dem Blatt**.
+KLEINGEDRUCKT = 0.0125
+
 #: Bis zu welcher Zeile das Briefdatum zu erwarten ist.
 #:
 #: Etwas weiter als `KOPFZEILEN`: Das Datum steht nach Briefkopf und
@@ -341,13 +367,61 @@ def _entschaerft(zeile):
 
 
 def zeilen(text):
-    """Den erkannten Text in brauchbare Zeilen zerlegen."""
+    """Den erkannten Text in brauchbare Zeilen zerlegen.
+
+    Nimmt entweder einen Text oder eine Liste von `Textzeile` aus
+    `scansuite.seitenlage` — dann bleibt die Lage erhalten. Gibt immer
+    Objekte mit `.text` zurück; wer nur den Text braucht, nimmt `str()`.
+    """
+    if text is None:
+        return []
+    if not isinstance(text, str):
+        # Schon vermessene Zeilen. Nur säubern und filtern.
+        ergebnis = []
+        for zeile in text:
+            sauber = _entschaerft(getattr(zeile, "text", str(zeile)))
+            if sauber and not MUELL.match(sauber):
+                ergebnis.append(_mit_text(zeile, sauber))
+        return ergebnis
+
     ergebnis = []
-    for rohzeile in (text or "").splitlines():
-        zeile = _entschaerft(rohzeile)
-        if zeile and not MUELL.match(zeile):
-            ergebnis.append(zeile)
+    for rohzeile in text.splitlines():
+        sauber = _entschaerft(rohzeile)
+        if sauber and not MUELL.match(sauber):
+            ergebnis.append(Lose(sauber))
     return ergebnis
+
+
+@dataclass(frozen=True)
+class Lose:
+    """Eine Zeile ohne bekannte Lage.
+
+    **Damit der ganze Rest nicht zwei Fälle unterscheiden muss.** Ohne
+    sie stünde in jeder Bewertungsregel ein `if`, ob gerade Text oder
+    vermessene Zeilen vorliegen — und genau dort schleicht sich der
+    Fehler ein, der nur einen der beiden Wege trifft.
+    """
+
+    text: str
+    links: float = None
+    oben: float = None
+    hoehe: float = None
+
+    @property
+    def vermessen(self):
+        return self.links is not None and self.oben is not None
+
+    def __str__(self):
+        return self.text
+
+
+def _mit_text(zeile, sauber):
+    """Dieselbe Zeile mit gesäubertem Text."""
+    if sauber == getattr(zeile, "text", None):
+        return zeile
+    return Lose(sauber, getattr(zeile, "links", None),
+                getattr(zeile, "oben", None),
+                getattr(zeile, "hoehe", None))
 
 
 # ------------------------------------------------------------------ Datum
@@ -466,25 +540,54 @@ ZEITSPANNE = re.compile(
     r"\d{1,2}[./]\d{1,2}[./]\d{2,4}", re.IGNORECASE)
 
 
-def _datum_bewerten(zeile, nummer, anzahl, darueber=""):
+def _datum_bewerten(zeile, nummer, anzahl, darueber="", lage=None):
     """Wie sehr diese Zeile nach dem Briefdatum aussieht.
 
     `darueber` ist die vorhergehende Zeile. Sie wird mitgelesen, weil
     in einem Spaltensatz die Beschriftung dort steht und nicht beim
     Wert.
+
+    `lage` ist die vermessene Zeile, falls Koordinaten vorlagen. **Wo
+    das Datum steht, ist das stärkste Signal überhaupt** — stärker als
+    jedes Wort. Bei fünf von sechs gemessenen Dokumenten stand es
+    rechts der Mitte im oberen Drittel.
     """
     klein = zeile.casefold()
     oben = (darueber or "").casefold()
     punkte = 0
     gruende = []
 
+    # ------------------------------------------------- »steht es oben?«
+    #
+    # **Entweder die Lage oder der Zeilenindex, nie beides.** Sie
+    # messen dasselbe; doppelt gezählt bekäme eine Zeile zweimal
+    # Punkte für eine Eigenschaft. Im Test aufgefallen: Eine Zeile,
+    # die im Index weit oben, auf dem Blatt aber unten stand, landete
+    # mit +3 und −3 wieder genau auf der Schwelle.
+    #
+    # Liegt die Lage vor, ist sie die bessere Auskunft — sie sagt, wo
+    # die Zeile wirklich steht, nicht nur, als wievielte sie gelesen
+    # wurde.
+    vermessen = lage is not None and lage.vermessen
+    if vermessen:
+        if lage.links >= DATUM_RECHTS and lage.oben <= DATUM_OBEN:
+            punkte += 5
+            gruende.append("rechts oben")
+        elif lage.oben <= DATUM_OBEN:
+            punkte += 2
+            gruende.append("oberes Drittel")
+        elif lage.oben > 0.5:
+            # Unterhalb der Mitte steht kein Briefdatum. Dort stehen
+            # Fälligkeiten, Fußzeilen und Tabellen.
+            punkte -= 3
+            gruende.append("aber untere Hälfte")
     # **Absolut gemessen, nicht als Anteil.** Der Briefkopf liegt immer
     # in den ersten Zeilen, egal wie lang das Dokument ist. Mit einem
     # Anteil gerechnet, waren an einer dreiseitigen Mobilfunkrechnung
     # »die ersten 25 Prozent« noch 184 Zeilen — mitten im
     # Einzelverbindungsnachweis, und jedes Gesprächsdatum dort bekam
     # die Punkte der Briefkopfzone.
-    if nummer <= DATUMSZONE:
+    elif nummer <= DATUMSZONE:
         punkte += 3
         gruende.append("steht oben")
     elif nummer <= 2 * DATUMSZONE:
@@ -520,7 +623,8 @@ def _datum_bewerten(zeile, nummer, anzahl, darueber=""):
     # der Schwelle — bei einer Rechnung ohne Beschriftung »Datum«
     # hätte das erste Telefonat den Dateinamen bestimmt.
     ohne_datum = DATUM_ZIFFERN.sub("", DATUM_WORT.sub("", zeile))
-    if nummer <= DATUMSZONE and len(ohne_datum.strip(" ,.;:-–")) <= 8:
+    im_kopf = lage.oben <= DATUM_OBEN if vermessen else nummer <= DATUMSZONE
+    if im_kopf and len(ohne_datum.strip(" ,.;:-–")) <= 8:
         punkte += 2
         gruende.append("allein in der Zeile")
 
@@ -553,13 +657,15 @@ def finde_datum(text, heute=None):
     alle = zeilen(text)
     kandidaten = []
 
-    for nummer, zeile in enumerate(alle):
+    for nummer, lage in enumerate(alle):
+        zeile = lage.text
         treffer = daten_in_zeile(zeile, heute)
         if not treffer:
             continue
         punkte, gruende = _datum_bewerten(
             zeile, nummer, len(alle),
-            darueber=alle[nummer - 1] if nummer else "")
+            darueber=alle[nummer - 1].text if nummer else "",
+            lage=lage)
         for wert, genau in treffer:
             if not genau:
                 # **Ein Datum ohne Tag ist schwächer, aber nicht
@@ -717,8 +823,15 @@ def _ist_eigene_anschrift(zeile, eigene):
     return False
 
 
-def _absender_bewerten(zeile, nummer, eigene):
-    """Wie sehr diese Zeile nach dem Absender aussieht."""
+def _absender_bewerten(zeile, nummer, eigene, lage=None):
+    """Wie sehr diese Zeile nach dem Absender aussieht.
+
+    `lage` ist die vermessene Zeile, falls Koordinaten vorlagen. Die
+    Absenderzeile nach DIN 5008 ist daran **sicher** zu erkennen: oben
+    links und kleiner gesetzt als alles andere auf dem Blatt. Ohne
+    Koordinaten muss das aus Postleitzahl und Trennzeichen erraten
+    werden.
+    """
     punkte = 0
     gruende = []
 
@@ -757,7 +870,47 @@ def _absender_bewerten(zeile, nummer, eigene):
         punkte += 5
         gruende.append("Absenderzeile")
 
-    if nummer <= 2:
+    # **Die gemessene Lage bestätigt, sie erzeugt nicht.** Oben links
+    # und kleiner gesetzt als der Fließtext: Das ist die Zeile für den
+    # Fensterumschlag.
+    #
+    # Nur zusammen mit dem Textbefund, und das ist der ganze Punkt:
+    # **Das Anschriftenfeld liegt direkt darunter** und ist genauso
+    # klein gesetzt. An der Mobilfunkrechnung gesehen — die Zeilen der
+    # Empfängeradresse bekamen die Lage-Punkte und lagen damit genau
+    # auf der Schwelle. Bei einem Brief ohne erkennbaren Absender wäre
+    # der Empfänger genommen worden, also die eigene Anschrift: die
+    # teuerste Verwechslung, die hier möglich ist.
+    #
+    # Die DIN-5008-Absenderzeile trägt immer Postleitzahl *und* Namen
+    # — sie ist die Rücksendeadresse. »12345 Musterstadt« allein hat
+    # keinen Namen davor und ist damit kein Kandidat.
+    vermessen = lage is not None and lage.vermessen
+    if vermessen:
+        if (absenderzeile
+                and lage.links <= ABSENDERZEILE_LINKS
+                and lage.oben <= ABSENDERZEILE_OBEN
+                and lage.hoehe is not None
+                and lage.hoehe <= KLEINGEDRUCKT):
+            punkte += 5
+            gruende.append("kleingedruckt oben links")
+
+    # **Entweder die Lage oder der Zeilenindex, nie beides** — beide
+    # messen »steht oben«, und doppelt gezählt bekäme eine Zeile
+    # zweimal Punkte für eine Eigenschaft.
+    if vermessen:
+        if lage.oben <= 0.12:
+            punkte += 3
+            gruende.append("Briefkopf")
+        elif lage.oben <= ABSENDERZEILE_OBEN:
+            punkte += 1
+            gruende.append("oben")
+        elif lage.oben > 0.4:
+            # Kein Absender steht in der unteren Hälfte. Dort stehen
+            # Grußformel, Fußzeile und Bankverbindung.
+            punkte -= 4
+            gruende.append("aber untere Hälfte")
+    elif nummer <= 2:
         punkte += 3
         gruende.append("Briefkopf")
     elif nummer <= 7:
@@ -833,7 +986,7 @@ def _ist_fliesstext(zeile):
 def _domainstamm(alle):
     """Der Name aus einer Webadresse im Briefkopf, klein geschrieben."""
     for zeile in alle[:KOPFZEILEN]:
-        treffer = DOMAIN.search(zeile)
+        treffer = DOMAIN.search(zeile.text)
         if treffer:
             return treffer.group(1).replace("-", " ").casefold()
     return None
@@ -897,8 +1050,10 @@ def finde_absender(text, eigene_anschrift=()):
     alle = zeilen(text)
     kandidaten = []
 
-    for nummer, zeile in enumerate(alle[:KOPFZEILEN]):
-        punkte, gruende = _absender_bewerten(zeile, nummer, eigene_anschrift)
+    for nummer, lage in enumerate(alle[:KOPFZEILEN]):
+        zeile = lage.text
+        punkte, gruende = _absender_bewerten(
+            zeile, nummer, eigene_anschrift, lage=lage)
         if punkte is None:
             continue
         # **Bei der Absenderzeile steht der Name vor der
@@ -936,7 +1091,14 @@ def finde_absender(text, eigene_anschrift=()):
 
 
 def lies(text, eigene_anschrift=(), heute=None):
-    """Absender und Datum aus einem Brieftext — das Ganze auf einmal."""
+    """Absender und Datum aus einem Brief — das Ganze auf einmal.
+
+    `text` ist entweder der erkannte Text oder eine Liste vermessener
+    Zeilen aus `scansuite.seitenlage`. **Mit Lage ist es deutlich
+    besser**: Ein deutscher Geschäftsbrief ist genormt, und wo das
+    Datum steht, sagt mehr als jedes Wort darin. Ohne Lage greifen nur
+    die Regeln, die sich aus der Zeilenfolge lesen lassen.
+    """
     absender, absenderliste = finde_absender(text, eigene_anschrift)
     datum, genau, datumsliste = finde_datum(text, heute)
     return Brief(absender=absender, datum=datum, datum_genau=genau,
