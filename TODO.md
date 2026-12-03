@@ -85,6 +85,35 @@ Stand: 01.12.2026, nach Fassung 0.1.1
 - [ ] Der **Nachrüst-Knopf für den Schlüsselbund** ist gebaut, aber nie
       gedrückt worden — installiert wurde von Hand über pacman.
 
+## Worauf wir warten (03.12.2026, Forum linuxguides.de)
+
+Vier Anwender haben SCANSuite ausprobiert. Zwei scheiterten an
+Fehlern, die 0.1.4 behebt; von allen vieren steht die Rückmeldung
+aus.
+
+- [ ] **Nightwalker (Markus)** — Ricoh MP 307 im Netz. Startete nicht
+      (QtNetwork, 0.1.2). Erwartung: läuft jetzt, findet aber sein
+      Gerät nicht — Netzgeräte melden keine Tasten. Gebeten um
+      `scansuite --geraete`, um zu sehen, wie SANE den Ricoh benennt.
+- [ ] **Harry** — Canon LiDE 110 am USB, LMDE 7. Startete nicht
+      (derselbe Fehler). **Der interessanteste Fall:** Ein
+      USB-Scanner mit Tasten, den SCANSuite nicht kennt. Wenn das
+      Anlernen dort trägt, ist zum ersten Mal belegt, dass es an
+      fremder Hardware funktioniert — und das Profil wäre die erste
+      echte Zuschrift.
+- [ ] **Mastertac** — Canon DR-M1060II (1083:1657). Hat den
+      Herstellerfilter selbst diagnostiziert. Erwartung: wird jetzt
+      gefunden; ob ein Dokumentenscanner brauchbare Tastencodes
+      schickt, ist offen.
+- [ ] **Linuxonaut (Holger)** — Epson WorkForce ES-580W, WLAN. Will
+      testen. Offen, ob das Gerät auch per USB angeschlossen werden
+      kann.
+
+**Was diese Rückmeldungen klären sollen:** Ob die Klassenliste bei
+fremden Geräten richtig trennt. Sie ist an genau einem Gerät
+gemessen; sortiert sie jemandes Scanner fälschlich aus, ist das der
+nächste echte Befund.
+
 ## Noch offen
 
 - [ ] Scan dauert in der Kette 10–11,5 s statt 5,5 s, weil das Gerät je Scan
