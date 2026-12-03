@@ -153,6 +153,45 @@ def beispiel(schema, eigener_name="", zeitpunkt=None):
     return "%s-%s-%s" % (ERSATZNAME, _datum(zeitpunkt), _uhrzeit(zeitpunkt))
 
 
+#: Wie viele Stellen die Zählnummer bei gleichnamigen Briefen hat.
+#:
+#: **Zwei, und das ist keine Schönheitsfrage.** Mit einer Stelle
+#: sortiert der Dateimanager »-10« vor »-2«, weil er Zeichen
+#: vergleicht und nicht Zahlen:
+#:
+#:     Musterka-202611-10.pdf
+#:     Musterka-202611-2.pdf
+#:     Musterka-202611-3.pdf
+#:
+#: Am 03.12.2026 an zwölf nachgestellten Briefen gesehen, nachdem
+#: Stephan nach dem Durchzählen gefragt hatte. Zwei Stellen reichen
+#: bis 99 Briefe derselben Stelle im selben Monat; danach wird die
+#: Nummer von selbst dreistellig und sortiert wieder daneben — aber
+#: dann gibt es ein anderes Problem als Dateinamen.
+ZAEHLSTELLEN = 2
+
+
+def _durchgezaehlt(vorsatz, nummer, endung):
+    """Der Dateiname mit angehängter Zählnummer.
+
+    **Die erste Datei bleibt ohne Nummer**, und das hat eine
+    Nebenwirkung: Sie sortiert hinter die gezählten, weil der
+    Bindestrich im Zeichenvergleich vor dem Punkt kommt.
+
+        Musterka-202611-02.pdf
+        Musterka-202611-03.pdf
+        Musterka-202611.pdf      ← die erste, und sie steht hinten
+
+    Die erste nachträglich auf »-01« umzubenennen wäre sauberer
+    sortiert und schlechter: Beim Anlegen weiß niemand, dass ein
+    zweiter Brief kommt, und die Datei kann längst verschickt oder in
+    einer Cloud liegen. Ein Dateiname, der sich hinter dem Rücken des
+    Anwenders ändert, ist schlimmer als eine Gruppe in ungewohnter
+    Ordnung — beieinander stehen sie ohnehin.
+    """
+    return "%s-%0*d%s" % (vorsatz, ZAEHLSTELLEN, nummer, endung)
+
+
 def aus_brief(absender, datum, ordner=None, endung=".pdf", genau=True):
     """Den Dateinamen aus dem bilden, was im Brief stand.
 
@@ -181,11 +220,14 @@ def aus_brief(absender, datum, ordner=None, endung=".pdf", genau=True):
         return vorsatz
 
     # **Mehrere Briefe können vom selben Tag und derselben Stelle
-    # kommen** — eine Mahnung und eine Rechnung etwa. Dann wird
-    # durchgezählt, statt die erste zu überschreiben.
+    # kommen** — eine Mahnung und eine Rechnung etwa, oder zwei
+    # Schreiben aus demselben Monat, wenn das Datum nur den Monat
+    # hergibt. Dann wird durchgezählt, statt die erste zu
+    # überschreiben.
     if not (Path(ordner) / ("%s%s" % (vorsatz, endung))).exists():
         return vorsatz
     nummer = 2
-    while (Path(ordner) / ("%s-%d%s" % (vorsatz, nummer, endung))).exists():
+    while (Path(ordner) / _durchgezaehlt(vorsatz, nummer,
+                                        endung)).exists():
         nummer += 1
-    return "%s-%d" % (vorsatz, nummer)
+    return _durchgezaehlt(vorsatz, nummer, endung)[:-len(endung)]

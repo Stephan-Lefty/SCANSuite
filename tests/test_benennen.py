@@ -108,8 +108,31 @@ class TestPdf(BenennenTest):
         w.pdf_anhaengen()
         w.pdf_abschliessen()
         self.assertEqual(self.dateien,
-                         ["Stadtwerke Musterstadt-20261127-2.pdf",
+                         ["Stadtwerke Musterstadt-20261127-02.pdf",
                           "Stadtwerke Musterstadt-20261127.pdf"])
+
+    def test_die_zaehlnummer_hat_zwei_stellen(self):
+        """**Keine Schönheitsfrage, sondern die Sortierung.** Mit einer
+        Stelle stellt der Dateimanager »-10« vor »-2«, weil er Zeichen
+        vergleicht und nicht Zahlen. An zwölf Briefen gesehen, nachdem
+        Stephan am 03.12.2026 nach dem Durchzählen gefragt hatte."""
+        from datetime import date
+        ordner = Path(self.ordner.name)
+        gebaut = []
+        for _ in range(12):
+            stamm = namen.aus_brief("Musterka", date(2026, 11, 1),
+                                    ordner=ordner, endung=".pdf",
+                                    genau=False)
+            (ordner / (stamm + ".pdf")).touch()
+            gebaut.append(stamm)
+        self.assertEqual(gebaut[0], "Musterka-202611")
+        self.assertEqual(gebaut[1], "Musterka-202611-02")
+        self.assertEqual(gebaut[11], "Musterka-202611-12")
+        # Die gezählten stehen in der richtigen Ordnung beieinander.
+        gezaehlt = sorted(p.name for p in ordner.iterdir()
+                          if "-0" in p.name or "-1" in p.name)
+        self.assertEqual(gezaehlt[0], "Musterka-202611-02.pdf")
+        self.assertEqual(gezaehlt[-1], "Musterka-202611-12.pdf")
 
     def test_ohne_briefkopf_bleibt_der_name(self):
         """**Kein Fehler, sondern der Normalfall.** Ein Lieferschein

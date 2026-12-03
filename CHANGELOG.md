@@ -10,6 +10,21 @@ die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Geändert
 
+- **Die Zählnummer bei gleichnamigen Briefen hat zwei Stellen.** Zwei
+  Schreiben derselben Stelle aus demselben Monat heißen jetzt
+  `…-202611.pdf` und `…-202611-02.pdf`.
+
+  Keine Schönheitsfrage, sondern die Sortierung: Mit einer Stelle
+  stellt der Dateimanager »-10« vor »-2«, weil er Zeichen vergleicht
+  und nicht Zahlen. An zwölf Briefen gesehen, nachdem Stephan nach dem
+  Durchzählen gefragt hatte.
+
+  Die erste Datei bleibt ohne Nummer und sortiert damit hinter die
+  gezählten — der Bindestrich kommt im Zeichenvergleich vor dem Punkt.
+  Sie nachträglich auf »-01« umzubenennen wäre sauberer sortiert und
+  schlechter: Beim Anlegen weiß niemand, dass ein zweiter Brief kommt,
+  und die Datei kann längst verschickt oder in einer Cloud liegen.
+
 - **Der Empfänger wird über die Lage erkannt, nicht über eine
   Namensliste.** Stephans Einwand am 03.12.2026: Er verwaltet auch die
   Post seiner Eltern, mit anderer Anschrift — eine Liste eigener
