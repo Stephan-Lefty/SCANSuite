@@ -38,6 +38,14 @@ from datetime import date
 #: nicht die, von der er kommt.
 KOPFZEILEN = 30
 
+#: Bis zu welcher Zeile das Briefdatum zu erwarten ist.
+#:
+#: Etwas weiter als `KOPFZEILEN`: Das Datum steht nach Briefkopf und
+#: Anschriftenfeld, bei den gemessenen Briefen zwischen Zeile 8 und
+#: 22. **Absolut, nicht als Anteil** — die Begründung steht in
+#: `_datum_bewerten`.
+DATUMSZONE = 30
+
 #: Rechtsformen. Eine Zeile, die eine davon enthält, ist ein Name und
 #: keine Adresse — das stärkste Signal, das ein deutscher Brief hergibt.
 RECHTSFORMEN = (
@@ -426,19 +434,62 @@ def daten_in_zeile(zeile, heute):
     return gefunden
 
 
-def _datum_bewerten(zeile, nummer, anzahl):
-    """Wie sehr diese Zeile nach dem Briefdatum aussieht."""
+#: Wie stark ein Signalwort aus der Zeile *darüber* zählt.
+#:
+#: **Bei Rechnungen steht die Beschriftung über dem Wert.** An einer
+#: echten Mobilfunkrechnung gesehen: »Datum« in einer Zeile,
+#: »31.07.2026« in der nächsten — und »Zeitraum« über
+#: »01.07.26-31.07.26«. Beide Signalwörter griffen nicht, weil nur
+#: dieselbe Zeile durchsucht wurde. Die Folge: sechs Kandidaten mit
+#: genau gleich vielen Punkten, und der richtige gewann allein, weil
+#: er weiter oben stand.
+#:
+#: Nur die Zeile **darüber**, nicht darunter: In einem Spaltensatz
+#: folgt auf den Wert die nächste Beschriftung, und die gehört zum
+#: nächsten Feld.
+DARUEBER_FUER = 2
+DARUEBER_GEGEN = -5
+
+#: Zwei Daten, durch Bindestrich oder »bis« verbunden: ein Zeitraum.
+#:
+#: **Ein strukturelles Merkmal, kein Signalwort** — und deshalb das
+#: belastbarere. An der Mobilfunkrechnung stand »01.07.26-31.07.26«
+#: unter einer Tabellenüberschrift »Zeitraum«, die *vier* Zeilen
+#: entfernt war. Das Fenster für Beschriftungen auf vier Zeilen zu
+#: erweitern, hätte überall Fehltreffer erzeugt; die Form der Zeile
+#: selbst sagt es ohne jedes Wort.
+#:
+#: Nur Bindestrich und »bis« zählen. »Rechnung vom 18.11.2026 für
+#: 11/2026« enthält auch zwei Daten und ist kein Zeitraum.
+ZEITSPANNE = re.compile(
+    r"\d{1,2}[./]\d{1,2}[./]\d{2,4}\s*(?:-|–|—|bis)\s*"
+    r"\d{1,2}[./]\d{1,2}[./]\d{2,4}", re.IGNORECASE)
+
+
+def _datum_bewerten(zeile, nummer, anzahl, darueber=""):
+    """Wie sehr diese Zeile nach dem Briefdatum aussieht.
+
+    `darueber` ist die vorhergehende Zeile. Sie wird mitgelesen, weil
+    in einem Spaltensatz die Beschriftung dort steht und nicht beim
+    Wert.
+    """
     klein = zeile.casefold()
+    oben = (darueber or "").casefold()
     punkte = 0
     gruende = []
 
-    anteil = nummer / max(anzahl, 1)
-    if anteil <= 0.25:
+    # **Absolut gemessen, nicht als Anteil.** Der Briefkopf liegt immer
+    # in den ersten Zeilen, egal wie lang das Dokument ist. Mit einem
+    # Anteil gerechnet, waren an einer dreiseitigen Mobilfunkrechnung
+    # »die ersten 25 Prozent« noch 184 Zeilen — mitten im
+    # Einzelverbindungsnachweis, und jedes Gesprächsdatum dort bekam
+    # die Punkte der Briefkopfzone.
+    if nummer <= DATUMSZONE:
         punkte += 3
         gruende.append("steht oben")
-    elif anteil <= 0.5:
+    elif nummer <= 2 * DATUMSZONE:
         punkte += 1
-        gruende.append("obere Hälfte")
+        gruende.append("noch oben")
 
     # »Musterstadt, 27.11.2026« — die Ortszeile nach DIN 5008. Wenn sie
     # da ist, ist die Frage entschieden.
@@ -451,11 +502,25 @@ def _datum_bewerten(zeile, nummer, anzahl):
             punkte += 3
             gruende.append("»%s«" % wort.strip())
             break
+    else:
+        # Nichts in der Zeile selbst — dann die Beschriftung darüber.
+        for wort in FUER_DATUM:
+            if wort in oben:
+                punkte += DARUEBER_FUER
+                gruende.append("»%s« darüber" % wort.strip())
+                break
 
     # Eine Zeile, die fast nur aus dem Datum besteht, ist die
     # Datumszeile — nichts anderes steht so allein.
+    #
+    # **Nur oben im Dokument.** Weiter unten ist eine Zeile mit einem
+    # einzelnen Datum eine Tabellenzelle: Im Einzelverbindungsnachweis
+    # der Mobilfunkrechnung stand so jedes Gesprächsdatum, und jedes
+    # bekam die Punkte einer Datumszeile. Sie lagen damit genau auf
+    # der Schwelle — bei einer Rechnung ohne Beschriftung »Datum«
+    # hätte das erste Telefonat den Dateinamen bestimmt.
     ohne_datum = DATUM_ZIFFERN.sub("", DATUM_WORT.sub("", zeile))
-    if len(ohne_datum.strip(" ,.;:-–")) <= 8:
+    if nummer <= DATUMSZONE and len(ohne_datum.strip(" ,.;:-–")) <= 8:
         punkte += 2
         gruende.append("allein in der Zeile")
 
@@ -464,6 +529,16 @@ def _datum_bewerten(zeile, nummer, anzahl):
             punkte -= 6
             gruende.append("aber »%s«" % wort.strip())
             break
+    else:
+        for wort in GEGEN_DATUM:
+            if wort in oben:
+                punkte += DARUEBER_GEGEN
+                gruende.append("aber »%s« darüber" % wort.strip())
+                break
+
+    if ZEITSPANNE.search(zeile):
+        punkte -= 5
+        gruende.append("aber Zeitspanne")
 
     if NUMMERNZEILE.search(zeile):
         punkte -= 4
@@ -482,7 +557,9 @@ def finde_datum(text, heute=None):
         treffer = daten_in_zeile(zeile, heute)
         if not treffer:
             continue
-        punkte, gruende = _datum_bewerten(zeile, nummer, len(alle))
+        punkte, gruende = _datum_bewerten(
+            zeile, nummer, len(alle),
+            darueber=alle[nummer - 1] if nummer else "")
         for wert, genau in treffer:
             if not genau:
                 # **Ein Datum ohne Tag ist schwächer, aber nicht

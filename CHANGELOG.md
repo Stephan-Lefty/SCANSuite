@@ -90,14 +90,41 @@ unlesbares Fragment).
   derselbe Text, mit dem SCANSuite im Betrieb arbeitet — wer beim
   Prüfen einen neu erkannten liest, prüft das falsche.
 
+### Die Rechnung nachgezogen
+
+Eine echte dreiseitige Mobilfunkrechnung, 738 Zeilen Text. Der
+Absender saß sofort, das Datum war **richtig aus Zufall**: Sechs
+Kandidaten hatten genau gleich viele Punkte, und das Rechnungsdatum
+gewann allein, weil es weiter oben stand. Drei Ursachen:
+
+- **Die Beschriftung steht über dem Wert.** »Datum« in einer Zeile,
+  »31.07.2026« in der nächsten — bei Spaltensatz trennt die
+  Texterkennung Feldname und Inhalt. Gesucht wurde nur in derselben
+  Zeile. Jetzt zählt die Zeile darüber mit, positiv wie negativ.
+- **Zwei Daten mit Bindestrich sind ein Zeitraum.** Ein strukturelles
+  Merkmal statt eines Signalworts: »01.07.26-31.07.26« stand unter
+  einer Tabellenüberschrift »Zeitraum«, die *vier* Zeilen entfernt
+  war. Das Fenster für Beschriftungen so weit zu öffnen, hätte
+  überall Fehltreffer erzeugt; die Form der Zeile sagt es ohne Wort.
+- **Die Position wird absolut gemessen, nicht als Anteil.** Bei 738
+  Zeilen waren »die ersten 25 Prozent« noch 184 Zeilen — mitten im
+  Einzelverbindungsnachweis. Jedes Gesprächsdatum dort bekam die
+  Punkte der Briefkopfzone, und eine Zeile mit nur einem Datum galt
+  als Datumszeile statt als Tabellenzelle. Ohne die Beschriftung
+  »Datum« hätte das erste Telefonat den Dateinamen bestimmt.
+
+Das Rechnungsdatum gewinnt jetzt mit 7 Punkten gegen 0 — begründet,
+nicht zufällig.
+
 ### Bekannte Grenzen
 
 - Die Erkennung ist auf **deutsche Geschäftsbriefe** gebaut — DIN
   5008, deutsche Rechtsformen und Datumsformate. Briefe aus anderen
   Konventionen fallen meist auf die Vorgabe zurück.
-- Gemessen an fünf echten Briefen und sechs nachgestellten. Fünf
-  Briefe sind kein Beleg für eine Trefferquote; die Schwellen können
-  sich an weiterer Post noch ändern.
+- Gemessen an sechs echten Dokumenten (fünf benannt) und sieben
+  nachgestellten. Sechs Dokumente sind kein Beleg für eine
+  Trefferquote; die Schwellen können sich an weiterer Post noch
+  ändern.
 - **Zerstörte Briefköpfe sind nicht zu retten.** Ist der Name Teil
   einer Logo-Grafik, liest ihn keine Texterkennung richtig. Dann
   bleibt es beim Namen aus der Vorgabe.

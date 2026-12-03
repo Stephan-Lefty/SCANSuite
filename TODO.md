@@ -117,10 +117,22 @@ angefasst.
       »Schreiben vom« verweist auf *andere* Post · Punkt als
       Doppelpunkt gelesen · Behördennamen fehlten.
 
-- [ ] **Mehr Post, besonders Rechnungen.** Unter den fünf war keine —
-      und die Rechnung ist der Fall mit den meisten Daten
-      (Rechnungsdatum, Leistungsdatum, Fälligkeit, Zeitraum). Geprüft
-      ist das nur an einem nachgestellten Brief.
+- [x] **Rechnung nachgezogen (03.12.2026).** Eine echte dreiseitige
+      Mobilfunkrechnung, 738 Zeilen. Der Absender saß sofort; das
+      Datum war **richtig aus Zufall** — sechs Kandidaten mit gleich
+      vielen Punkten, und das Rechnungsdatum gewann allein, weil es
+      oben stand. Drei Ursachen behoben: Beschriftung steht über dem
+      Wert · zwei Daten mit Bindestrich sind ein Zeitraum · die
+      Position muss absolut gemessen werden, nicht als Anteil (bei 738
+      Zeilen waren »die ersten 25 Prozent« noch 184 Zeilen, mitten im
+      Einzelverbindungsnachweis).
+
+      Jetzt 7 Punkte gegen 0 — begründet statt zufällig.
+
+- [ ] **Noch keine Handwerkerrechnung.** Die geprüfte war eine
+      Mobilfunkrechnung mit Spaltensatz. Eine Rechnung mit
+      »Rechnungsdatum« / »Fällig bis« in Fließtextform ist nur
+      nachgestellt geprüft.
 - [ ] **Schwellen bleiben am Schreibtisch gesetzt.**
       `SCHWELLE_ABSENDER = 5`, `SCHWELLE_DATUM = 2`. Fünf Briefe sind
       kein Beleg für eine Trefferquote.

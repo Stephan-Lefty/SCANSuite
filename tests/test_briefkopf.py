@@ -567,6 +567,89 @@ nebenkosten@musterkammer.de
             "Allgemeine Versicherung", 9, ())
         self.assertGreater(amt, gattung)
 
+    # ------------------------------------------- Rechnung mit Spaltensatz
+
+    def test_die_beschriftung_steht_ueber_dem_wert(self):
+        """**An einer echten Mobilfunkrechnung gefunden.** »Datum« in
+        einer Zeile, »31.07.2026« in der nächsten — bei Spaltensatz
+        trennt die Texterkennung Beschriftung und Wert. Weil nur
+        dieselbe Zeile durchsucht wurde, hatten sechs Kandidaten genau
+        gleich viele Punkte, und der richtige gewann allein, weil er
+        weiter oben stand."""
+        mit, gruende = briefkopf._datum_bewerten(
+            "31.07.2026", 10, 738, darueber="Datum")
+        ohne, _ = briefkopf._datum_bewerten("31.07.2026", 10, 738)
+        self.assertGreater(mit, ohne)
+        self.assertIn("»datum« darüber", gruende)
+
+    def test_auch_gegensignale_von_oben(self):
+        """»Zeitraum« über dem Wert zählt genauso dagegen."""
+        punkte, gruende = briefkopf._datum_bewerten(
+            "01.07.2026", 31, 738, darueber="Abrechnungszeitraum")
+        self.assertLess(punkte, briefkopf.SCHWELLE_DATUM)
+        self.assertIn("aber »zeitraum« darüber", gruende)
+
+    def test_zwei_daten_mit_bindestrich_sind_ein_zeitraum(self):
+        """**Ein strukturelles Merkmal, kein Signalwort.** In der
+        Rechnung stand »01.07.26-31.07.26« unter einer
+        Tabellenüberschrift »Zeitraum«, die *vier* Zeilen entfernt war.
+        Das Fenster auf vier Zeilen zu erweitern, hätte überall
+        Fehltreffer erzeugt — die Form der Zeile sagt es ohne Wort."""
+        punkte, gruende = briefkopf._datum_bewerten(
+            "01.07.26-31.07.26", 31, 738)
+        self.assertLess(punkte, briefkopf.SCHWELLE_DATUM)
+        self.assertIn("aber Zeitspanne", gruende)
+
+    def test_zwei_daten_ohne_bindestrich_sind_keiner(self):
+        """Die Gegenprobe: »Rechnung vom 18.11.2026 für 11/2026«
+        enthält auch zwei Daten und ist kein Zeitraum."""
+        self.assertIsNone(briefkopf.ZEITSPANNE.search(
+            "Rechnung vom 18.11.2026 für 11/2026"))
+
+    def test_die_position_wird_absolut_gemessen(self):
+        """**Nicht als Anteil.** An der dreiseitigen Rechnung mit 738
+        Zeilen waren »die ersten 25 Prozent« noch 184 Zeilen — mitten
+        im Einzelverbindungsnachweis, und jedes Gesprächsdatum dort
+        bekam die Punkte der Briefkopfzone."""
+        oben, _ = briefkopf._datum_bewerten("31.07.2026", 10, 738)
+        unten, _ = briefkopf._datum_bewerten("02.07.2026", 161, 738)
+        self.assertGreater(oben, unten)
+        self.assertLess(unten, briefkopf.SCHWELLE_DATUM)
+
+    def test_ein_einzelnes_datum_unten_ist_eine_tabellenzelle(self):
+        """Oben ist eine Zeile mit nur einem Datum die Datumszeile,
+        unten eine Tabellenzelle. Im Einzelverbindungsnachweis stand
+        so jedes Gesprächsdatum — sie lagen damit genau auf der
+        Schwelle, und bei einer Rechnung ohne Beschriftung »Datum«
+        hätte das erste Telefonat den Dateinamen bestimmt."""
+        _, oben = briefkopf._datum_bewerten("27.11.2026", 8, 738)
+        _, unten = briefkopf._datum_bewerten("02.07.2026", 161, 738)
+        self.assertIn("allein in der Zeile", oben)
+        self.assertNotIn("allein in der Zeile", unten)
+
+    def test_die_rechnung_als_ganzes(self):
+        """Der Bau der echten Rechnung, mit erfundenen Angaben."""
+        rechnung = """SIM
+DE
+Musterfunk Online GmbH - Musterstraße 10 - 60300 Musterstadt
+Datum
+31.07.2026
+Rufnummer
+0151 1234567
+Kunden Nr.
+C0000000
+Monats-Basispreise
+Zeitraum
+Paketpreis
+01.07.26-31.07.26
+01.07.26-31.07.26
+Für den Zeitraum 01.07.-31.07.2026
+"""
+        gelesen = briefkopf.lies(rechnung, heute=HEUTE)
+        self.assertEqual(gelesen.absender, "Musterfunk Online")
+        self.assertEqual(gelesen.datum, date(2026, 7, 31))
+        self.assertTrue(gelesen.datum_genau)
+
     def test_die_namen_aus_echter_post_stehen_in_der_liste(self):
         """Ein Versorgungsnachweis des Landesverwaltungsamts und ein
         Schreiben der Versorgungskammer fielen beide durch, weil die
