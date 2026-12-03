@@ -1,3 +1,17 @@
+scansuite (0.1.4) unstable; urgency=medium
+
+  * Behoben: Die Gerätesuche fand nur Canon-Geraete (Hersteller 0x04A9).
+    Ein Epson, ein Brother oder auch ein Canon DR-Dokumentenscanner
+    (Hersteller 0x1083, "Canon Electronics") wurde verworfen, bevor
+    SANE ueberhaupt gefragt wurde.
+  * SCANSuite bemerkt jetzt einen Scanner, der waehrend des Betriebs
+    angesteckt wird - vorher half nur ein Neustart.
+  * Neu: "scansuite --geraete" listet jedes USB-Geraet samt Urteil.
+  * Unter GNOME sagt SCANSuite beim Schliessen, dass es damit beendet
+    wird und die Tasten nicht mehr reagieren.
+
+ -- Stephan Roesner <noreply@github.com>  Wed, 03 Dec 2026 09:00:00 +0100
+
 scansuite (0.1.3) unstable; urgency=medium
 
   * Behoben: SCANSuite liess sich auf Debian nicht starten. Im Paket

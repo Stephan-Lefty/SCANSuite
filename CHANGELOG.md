@@ -6,6 +6,52 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.1.4] – 2026-12-03
+
+**Behebt zwei Fehler, an denen SCANSuite bei den ersten Anwendern
+scheiterte.** Wer 0.1.2 oder 0.1.3 hat, sollte wechseln.
+
+### Behoben
+
+- **Nur Canon-Geräte wurden gefunden.** Die Suche fragte libusb nach
+  der Hersteller-ID 0x04A9 — ein Epson, ein Brother, auch ein Canon
+  *DR*-Dokumentenscanner (0x1083, »Canon Electronics«) wurde
+  verworfen, bevor SANE überhaupt gefragt wurde. Gemeldet von einem
+  Anwender mit einem DR-M1060II.
+
+  Jetzt entscheidet die USB-Klasse der Interfaces, und zwar als
+  **Ausschlussliste**: Was nur Eingabegerät, Verteiler, Speicher,
+  Audio, Video oder Funk ist, fällt weg; alles andere darf in die
+  Auswahl. Eine Liste der *erlaubten* Klassen hätte das nächste
+  Modell wieder ausgesperrt — und hätte »Drucker« darin gestanden,
+  wäre die getestete LiDE 400 verschwunden: Die meldet sich als
+  Drucker **und** herstellereigen.
+- **Ein angesteckter Scanner wurde nicht bemerkt.** Gesucht wurde
+  genau einmal, beim Start. Wer das Gerät später anschloss, musste
+  SCANSuite schließen und neu starten. Die udev-Regel half nicht —
+  sie startet SCANSuite, und die Einmalwache beendet diesen Start
+  sofort wieder. Jetzt wird nachgesehen, solange keiner da ist, und
+  nach dem Abziehen erneut.
+
+### Neu
+
+- **`scansuite --geraete`** listet jedes USB-Gerät mit seinen
+  Interface-Klassen und dem Urteil: Kandidat, »meldet keine Tasten«
+  oder »kein Scanner, weil …«. Für den Fall, dass ein Gerät nicht
+  gefunden wird — ohne das bleibt nur Raten.
+- Unter **GNOME** sagt SCANSuite beim Schließen, dass es damit
+  beendet wird und die Scannertasten nicht mehr reagieren. Dort gibt
+  es ohne Erweiterung keine Symbolablage; der Hinweis kam bisher nur
+  dort, wo er *nicht* gebraucht wurde.
+- Die Einrichtung unterscheidet drei Fälle statt zwei: bekanntes
+  Gerät, bekanntes mit ungeprüftem Profil, und »könnte ein Scanner
+  sein«. Letzteres als Scanner auszugeben wäre eine Behauptung.
+- Eine Übersicht **»Getestet auf«** in beiden README — mit dem, was
+  die jeweilige Prüfung aussagt, und was ungeprüft bleibt.
+- Die Arch-Anleitung holt jetzt auch `base-devel` und `git`; auf
+  einem frischen Arch fehlen sie, und der Bau brach ab, bevor er
+  anfing.
+
 ## [0.1.3] – 2026-12-02
 
 **Behebt einen Fehler, der SCANSuite auf Debian gar nicht starten
@@ -262,7 +308,8 @@ Erste Fassung. An einem Tag entstanden, an einem Gerät belegt.
 - Während eines Scans hört SCANSuite **keine Tasten** — das USB-Interface
   ist dann an SANE abgegeben. Ein Scan dauert rund zehn Sekunden.
 
-[Unveröffentlicht]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.3...HEAD
+[Unveröffentlicht]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Stephan-Lefty/SCANSuite/compare/v0.1.0...v0.1.1
