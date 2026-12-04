@@ -1,3 +1,30 @@
+scansuite (0.1.6) unstable; urgency=medium
+
+  * Behoben: Die Tasten wurden an einem geratenen USB-Endpunkt
+    gelesen. Jedes mitgelieferte Profil traegt Endpunkt 0x89 und
+    Schnittstelle 0 - abgeleitet von der einen CanoScan LiDE 400, an
+    der entwickelt wurde. An einer LiDE 110 scheiterte das Lauschen
+    zwanzigmal hintereinander mit "Input/Output Error". SCANSuite
+    liest die richtige Stelle laengst aus dem USB-Deskriptor und
+    hatte sie weggeworfen; jetzt gewinnt das Geraet, das Profil ist
+    der Rueckfall.
+  * Behoben: Nach einem Lesefehler wird 0,2 Sekunden gewartet. Ein
+    Endpunkt, der sofort EIO liefert, wartet nicht auf das Zeitlimit -
+    zwanzig Fehlversuche liefen in derselben Sekunde durch.
+  * Beide README nennen jetzt, dass das Paket Debian 13 (trixie) oder
+    neuer braucht: python3-pyside6 gibt es davor nicht. Dazu der Weg
+    ueber install.sh, das PySide6 bei Bedarf selbst holt.
+  * Geaendert: Jede Datei der Benennung "Aus dem Dokument" traegt eine
+    zweistellige Zaehlnummer, auch die erste.
+  * Geaendert: Der Empfaenger wird ueber seine Lage auf dem Blatt
+    erkannt statt ueber eine eingetragene Anschrift. Damit traegt es
+    auch fuer Post, die man fuer andere verwaltet.
+  * Zerrissene Textzeilen werden zusammengefuegt: pdftotext zerlegt
+    eine Zeile, wenn die Abstaende gross sind, und aus einer
+    Absenderzeile wurden sechs Bruchstuecke.
+
+ -- Stephan Roesner <noreply@github.com>  Fri, 04 Dec 2026 09:00:00 +0100
+
 scansuite (0.1.5) unstable; urgency=medium
 
   * Behoben: Das Fenster ging im Sieben-Sekunden-Takt auf und zu,

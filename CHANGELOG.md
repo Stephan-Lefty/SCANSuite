@@ -6,7 +6,45 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.1.6] – 2026-12-04
+
+**Behebt den Grund, warum SCANSuite an fremden Scannern scheiterte.**
+Wer 0.1.5 oder älter hat, sollte wechseln.
+
+### Behoben
+
+- **Die Tasten wurden an einem geratenen USB-Endpunkt gelesen.** Von
+  Harry am 04.12.2026 gemeldet: Seine CanoScan LiDE 110 wird gefunden,
+  das Lauschen scheitert zwanzigmal hintereinander mit »Input/Output
+  Error« an Endpunkt 0x89 — danach gibt SCANSuite auf.
+
+  Jedes mitgelieferte Profil trägt Endpunkt 0x89 und Schnittstelle 0,
+  abgeleitet von der einen CanoScan LiDE 400, an der entwickelt wurde.
+  Die LiDE 110 steht in keinem Profil und bekommt deshalb das
+  generische — also dieselbe Vermutung.
+
+  **Dabei liest SCANSuite die richtige Stelle längst aus dem
+  USB-Deskriptor** und hatte sie beim Lauschen weggeworfen. Am eigenen
+  Gerät fällt das nie auf, weil Vermutung und Wirklichkeit dort
+  übereinstimmen. Es ist dieselbe Art Fehler wie der Herstellerfilter
+  in 0.1.4: eine Annahme, an einem einzigen Gerät gemessen.
+
+  Jetzt gewinnt das Gerät; das Profil bleibt der Rückfall, wenn sich
+  nichts ermitteln lässt. Weichen beide voneinander ab, steht das im
+  Protokoll.
+
+- **Zwanzig Lesefehler in derselben Sekunde.** In Harrys Protokoll
+  standen alle bei 7,5 s: Ein Endpunkt, der sofort »Input/Output
+  Error« liefert, wartet nicht auf das Zeitlimit, und die Schleife
+  verbrennt eine Viertelsekunde lang einen Rechenkern. Jetzt liegen
+  0,2 Sekunden dazwischen.
+
+- **Das Paket ließ sich auf älteren Systemen nicht installieren**, und
+  nichts sagte warum. `python3-pyside6` gibt es erst ab Debian 13
+  (trixie) und Ubuntu 24.04; davor meldet `apt` nur »ist aber nicht
+  installierbar« für vier Pakete. Beide README nennen jetzt die
+  Voraussetzung und den Weg über `install.sh`, das PySide6 bei Bedarf
+  selbst holt.
 
 ### Geändert
 

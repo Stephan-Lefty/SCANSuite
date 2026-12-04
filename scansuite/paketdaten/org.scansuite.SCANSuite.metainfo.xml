@@ -89,6 +89,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.6" date="2026-12-04">
+      <description>
+        <p>
+          Behebt den Grund, warum SCANSuite an fremden Scannern
+          scheiterte: Es las die Tasten an einem geratenen
+          USB-Endpunkt statt an dem, den das Gerät selbst nennt. Die
+          Folge war »Input/Output Error«, zwanzigmal hintereinander.
+        </p>
+        <p>
+          Dazu benennt die Funktion "Aus dem Dokument" mehr Briefe
+          richtig, und der Empfaenger wird ueber seine Lage auf dem
+          Blatt erkannt statt ueber eine eingetragene Anschrift.
+        </p>
+      </description>
+    </release>
     <release version="0.1.5" date="2026-12-03">
       <description>
         <p>
