@@ -62,6 +62,13 @@ class Textzeile:
     """Anteil der Seitenhöhe, 0 oben bis 1 unten."""
     hoehe: float = None
     """Schrifthöhe, als Anteil der Seitenhöhe."""
+    rechts: float = None
+    """Wo die Zeile endet, als Anteil der Seitenbreite.
+
+    **Ohne sie ist der Abstand zweier Stücke nicht zu messen.** Von
+    linker Kante zu linker Kante gerechnet wäre ein langes Wort
+    dasselbe wie eine große Lücke.
+    """
 
     @property
     def vermessen(self):
@@ -123,13 +130,14 @@ def _aus_bbox(roh):
                 continue
             try:
                 x0 = float(zeile.get("xMin"))
+                x1 = float(zeile.get("xMax"))
                 y0 = float(zeile.get("yMin"))
                 y1 = float(zeile.get("yMax"))
             except (TypeError, ValueError):
                 continue
             gefunden.append(Textzeile(
                 text=text, links=x0 / breite, oben=y0 / hoehe,
-                hoehe=(y1 - y0) / hoehe))
+                hoehe=(y1 - y0) / hoehe, rechts=x1 / breite))
 
         # **Von oben nach unten sortieren, nicht in Flussreihenfolge.**
         # `pdftotext` gibt Blöcke in der Reihenfolge aus, in der sie im
@@ -137,8 +145,106 @@ def _aus_bbox(roh):
         # der tesseract sie gefunden hat. Für »steht oben« zählt die
         # Lage auf dem Blatt, nicht die im Datenstrom.
         gefunden.sort(key=lambda z: (round(z.oben, 4), z.links))
-        zeilen.extend(gefunden)
+        zeilen.extend(_auf_gleicher_hoehe(gefunden, hoehe / breite))
     return zeilen
+
+
+#: Wie stark sich zwei Stücke senkrecht überlappen müssen, um
+#: dieselbe Druckzeile zu sein — als Anteil der kleineren Höhe.
+#:
+#: **Überlappung, nicht Abstand der Oberkanten.** Ein Blatt liegt im
+#: Scanner nie ganz gerade; an echter Post wackelten die Oberkanten
+#: einer einzigen Zeile um fast eine volle Zeilenhöhe. Zwei Bereiche,
+#: die sich zur Hälfte überdecken, gehören zusammen — egal wie schief
+#: das Blatt lag.
+UEBERLAPPUNG = 0.4
+
+#: Wie groß die Lücke zwischen zwei Stücken sein darf, bevor sie als
+#: getrennte Felder gelten — als Vielfaches der Schrifthöhe.
+#:
+#: **Hier liegt die ganze Schwierigkeit.** Zu klein, und die
+#: Absenderzeile bleibt zerrissen; zu groß, und das Datum rechts oben
+#: wird an den Briefkopf links angeklebt.
+#:
+#: Gemessen wird von der **rechten Kante** des vorigen Stücks — ohne
+#: sie wäre ein langes Wort dasselbe wie eine große Lücke.
+LUECKE = 4.0
+
+
+def _auf_gleicher_hoehe(zeilen, seitenverhaeltnis=1.0):
+    """Stücke derselben Druckzeile wieder zusammensetzen.
+
+    **`pdftotext` zerlegt eine Zeile, wenn die Abstände groß sind.**
+    Am 03.12.2026 an einem Kontoauszug gesehen: Die Absenderzeile
+
+        Berliner Volksbank eG · Bundesallee 206 · 10717 Berlin
+
+    kam als sechs Stücke an — »Berliner«, »Voba«, »UK«, »e.V,.«,
+    »Berlin«, »2«, alle auf 6 bis 7 Prozent Höhe nebeneinander. Die
+    Erkennung sah sechs Zeilen mit je drei Punkten statt einer mit
+    vierzehn und gab auf.
+
+    Zusammengefügt wird nur, was **auf gleicher Höhe** steht und
+    **nicht zu weit** auseinander: Sonst klebte das Datum rechts oben
+    am Briefkopf links.
+
+    `seitenverhaeltnis` ist Höhe durch Breite der Seite. **Ohne das
+    wird falsch gerechnet**: Die Schrifthöhe ist ein Anteil der
+    Seitenhöhe, die Lücke einer der Seitenbreite — bei A4 liegt
+    dazwischen der Faktor 1,38.
+    """
+    if not zeilen:
+        return []
+
+    ergebnis = []
+    laufend = [zeilen[0]]
+    for naechste in zeilen[1:]:
+        vorige = laufend[-1]
+        if _dieselbe_druckzeile(vorige, naechste, seitenverhaeltnis):
+            laufend.append(naechste)
+        else:
+            ergebnis.append(_verschmolzen(laufend))
+            laufend = [naechste]
+    ergebnis.append(_verschmolzen(laufend))
+    return ergebnis
+
+
+def _dieselbe_druckzeile(vorige, naechste, seitenverhaeltnis=1.0):
+    """Gehören zwei Stücke in dieselbe Druckzeile?"""
+    hoehe = max(vorige.hoehe or 0, naechste.hoehe or 0) or 0.012
+
+    # Senkrecht: Überlappen sich die Bereiche?
+    oben = max(vorige.oben, naechste.oben)
+    unten = min(vorige.oben + (vorige.hoehe or hoehe),
+                naechste.oben + (naechste.hoehe or hoehe))
+    if unten - oben < hoehe * UEBERLAPPUNG:
+        return False
+
+    # Waagerecht: Wie groß ist die Lücke dazwischen?
+    #
+    # **Umgerechnet, nicht roh verglichen.** Die Schrifthöhe ist ein
+    # Anteil der Seitenhöhe, die Lücke einer der Seitenbreite; bei A4
+    # liegt dazwischen der Faktor 1,38. Ohne die Umrechnung ist die
+    # Toleranz um ein Drittel zu klein, und eine Absenderzeile bleibt
+    # zerrissen, obwohl die Lücke stimmt.
+    erlaubt = hoehe * LUECKE * seitenverhaeltnis
+    kante = vorige.rechts if vorige.rechts is not None else vorige.links
+    luecke = naechste.links - kante
+    return -erlaubt / LUECKE <= luecke <= erlaubt
+
+
+def _verschmolzen(stuecke):
+    """Mehrere Stücke einer Druckzeile als eine Zeile."""
+    if len(stuecke) == 1:
+        return stuecke[0]
+    return Textzeile(
+        text=" ".join(s.text for s in stuecke),
+        links=min(s.links for s in stuecke),
+        oben=min(s.oben for s in stuecke),
+        # Die größte Schrift bestimmt: Eine Zeile ist so hoch wie ihr
+        # höchster Buchstabe.
+        hoehe=max((s.hoehe or 0) for s in stuecke) or None,
+        rechts=max((s.rechts or s.links) for s in stuecke))
 
 
 #: Die Spalten, die `tesseract … tsv` schreibt.
@@ -237,7 +343,7 @@ def _aus_tsv(text, masse):
         for _, e in sorted(gesammelt.items())
     ]
     zeilen.sort(key=lambda z: (round(z.oben, 4), z.links))
-    return zeilen
+    return _auf_gleicher_hoehe(zeilen, hoehe / breite)
 
 
 def aus_datei(pfad, sprache="deu"):

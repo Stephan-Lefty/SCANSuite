@@ -112,6 +112,105 @@ class TestPdfLage(unittest.TestCase):
         self.assertEqual(seitenlage._aus_bbox(ohne), [])
 
 
+#: Eine Absenderzeile, die `pdftotext` in Stücke zerlegt hat.
+#:
+#: **Die Koordinaten sind die echten** aus einem Kontoauszug vom
+#: 03.12.2026, nur die Wörter sind ersetzt. Beim ersten Anlauf hatte
+#: ich sie aus der gerundeten Prozentanzeige geschätzt — und damit
+#: eine Schieflage nachgestellt, die es nicht gab. Die Tests waren
+#: rot, obwohl der Code an echter Post arbeitete.
+ZERRISSEN = b"""<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<body><doc>
+  <page width="612.48" height="841.92">
+    <flow><block xMin="72.89" yMin="54.22" xMax="128.57" yMax="64.03">
+      <line xMin="72.89" yMin="54.22" xMax="128.57" yMax="64.03">
+        <word xMin="72.89" yMin="54.22" xMax="128.57" yMax="64.03">Musterner</word>
+      </line>
+    </block></flow>
+    <flow><block xMin="138.17" yMin="54.88" xMax="164.57" yMax="64.68">
+      <line xMin="138.17" yMin="54.88" xMax="164.57" yMax="64.68">
+        <word xMin="138.17" yMin="54.88" xMax="164.57" yMax="64.68">Muba</word>
+      </line>
+    </block></flow>
+    <flow><block xMin="390.90" yMin="57.09" xMax="511.37" yMax="67.74">
+      <line xMin="390.90" yMin="57.09" xMax="511.37" yMax="67.74">
+        <word xMin="390.90" yMin="57.09" xMax="511.37" yMax="67.74">Entgeltabrechnung</word>
+      </line>
+    </block></flow>
+  </page>
+</doc></body></html>
+"""
+
+
+class TestZerrisseneZeilen(unittest.TestCase):
+    """**`pdftotext` zerlegt eine Zeile, wenn die Abstände groß sind.**
+
+    Am 03.12.2026 an einem echten Kontoauszug gesehen: Die
+    Absenderzeile kam als sechs Stücke an — die Erkennung sah sechs
+    Zeilen mit je drei Punkten statt einer mit vierzehn und gab auf.
+    """
+
+    def test_stuecke_derselben_zeile_werden_zusammengefuegt(self):
+        zeilen = seitenlage._aus_bbox(ZERRISSEN)
+        self.assertEqual(zeilen[0].text, "Musterner Muba")
+
+    def test_eine_weite_luecke_trennt(self):
+        """Sonst klebte das Datum rechts oben am Briefkopf links."""
+        zeilen = seitenlage._aus_bbox(ZERRISSEN)
+        self.assertEqual([z.text for z in zeilen],
+                         ["Musterner Muba", "Entgeltabrechnung"])
+
+    def test_gemessen_wird_die_ueberlappung(self):
+        """**Nicht der Abstand der Oberkanten.** Ein Blatt liegt im
+        Scanner nie ganz gerade. Am echten Kontoauszug war der
+        Versatz klein — 0,65 Punkt bei 9,8 Punkt Schrifthöhe —, aber
+        er wächst mit der Schieflage. Überlappende Bereiche gehören
+        zusammen, egal wie schief das Blatt lag."""
+        # Dreimal so schief wie der echte Brief: 2 von 9,8 Punkten.
+        a = seitenlage.Textzeile("links", links=0.12, oben=0.0644,
+                                 hoehe=0.0116, rechts=0.21)
+        b = seitenlage.Textzeile("rechts", links=0.226, oben=0.0668,
+                                 hoehe=0.0116, rechts=0.27)
+        self.assertTrue(
+            seitenlage._dieselbe_druckzeile(a, b, 841.92 / 612.48))
+
+    def test_die_naechste_druckzeile_bleibt_getrennt(self):
+        """Der Gegentest: Zwei Zeilen untereinander dürfen nicht
+        verschmelzen, sonst wird aus einem Absenderblock ein Satz."""
+        a = seitenlage.Textzeile("oben", links=0.1, oben=0.05,
+                                 hoehe=0.012, rechts=0.18)
+        b = seitenlage.Textzeile("unten", links=0.1, oben=0.08,
+                                 hoehe=0.012, rechts=0.18)
+        self.assertFalse(
+            seitenlage._dieselbe_druckzeile(a, b, 841.92 / 612.48))
+
+    def test_die_luecke_wird_von_der_rechten_kante_gemessen(self):
+        """**Ohne die rechte Kante ist kein Abstand zu messen.** Von
+        linker zu linker Kante wäre ein langes Wort dasselbe wie eine
+        große Lücke."""
+        lang = seitenlage.Textzeile("ein sehr langes Wort", links=0.10,
+                                    oben=0.05, hoehe=0.012, rechts=0.40)
+        kurz = seitenlage.Textzeile("kurz", links=0.10, oben=0.05,
+                                    hoehe=0.012, rechts=0.14)
+        folgt = seitenlage.Textzeile("danach", links=0.42, oben=0.05,
+                                     hoehe=0.012, rechts=0.50)
+        verhaeltnis = 841.92 / 612.48
+        # Direkt hinter dem langen Wort: gehört dazu.
+        self.assertTrue(
+            seitenlage._dieselbe_druckzeile(lang, folgt, verhaeltnis))
+        # Hinter dem kurzen klafft eine Lücke von 28 Prozent: nicht.
+        self.assertFalse(
+            seitenlage._dieselbe_druckzeile(kurz, folgt, verhaeltnis))
+
+    def test_die_verschmolzene_zeile_behaelt_ihre_lage(self):
+        zeilen = seitenlage._aus_bbox(ZERRISSEN)
+        zusammen = zeilen[0]
+        self.assertAlmostEqual(zusammen.links, 72.89 / 612.48, places=3)
+        self.assertAlmostEqual(zusammen.rechts, 164.57 / 612.48, places=3)
+        self.assertAlmostEqual(zusammen.oben, 54.22 / 841.92, places=3)
+
+
 class TestBildLage(unittest.TestCase):
     """Beim PNG kommen die Koordinaten von tesseract."""
 

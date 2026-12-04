@@ -83,6 +83,16 @@ KLEINGEDRUCKT = 0.0125
 #     Absenderzeile      links  8–11 %   oben 11–16 %
 #     Anschriftenfeld    links 11–13 %   oben 20–24 %
 
+#: Wo der Briefkopf steht: links.
+#:
+#: **Rechts oben steht der Infoblock**, nicht der Absender. An einem
+#: Kontoauszug gesehen: »Datum«, »Seite«, »Personalnummer«,
+#: »Geburtsdatum« und der Werbespruch standen alle zwischen 60 und
+#: 64 Prozent, der Absenderblock bei 12 Prozent. Ohne diese
+#: Unterscheidung hatten vier Zeilen genau gleich viele Punkte, und
+#: der Werbespruch hätte gewonnen, weil er eine Zeile höher stand.
+BRIEFKOPF_LINKS = 0.42
+
 #: Wie weit rechts das Anschriftenfeld reicht.
 #:
 #: Großzügig: Es beginnt links, aber lange Zeilen reichen weiter. Was
@@ -733,9 +743,17 @@ def _rechtsform(zeile):
     for form in RECHTSFORMEN:
         # Wortgrenzen, sonst findet »AG« jedes »Tag« und »SE« jedes
         # »Messe«. Punkte in »e.V.« müssen maskiert werden.
-        muster = r"(?<![\w.])%s(?![\w])" % re.escape(form)
-        if re.search(muster, zeile):
+        if re.search(r"(?<![\w.])%s(?![\w])" % re.escape(form), zeile):
             return form
+    # **Zweiter Anlauf mit verlesenen Satzzeichen.** Aus »e.V.« macht
+    # die Texterkennung in kleiner Schrift gern »e.V,.« oder »e,V.«.
+    entschaerft = re.sub(r"[,;]", ".", zeile)
+    if entschaerft != zeile:
+        for form in RECHTSFORMEN:
+            if "." not in form:
+                continue
+            if re.search(r"(?<![\w.])%s" % re.escape(form), entschaerft):
+                return form
     return None
 
 
@@ -762,12 +780,24 @@ def _kuerzen(name):
     name = _entschaerft(name)
     # Alles ab der Rechtsform abschneiden — dort endet der Name, und
     # was dahinter steht, ist Adresse oder Zusatz.
+    #
+    # **Gesucht wird auch mit geglätteten Satzzeichen.** Aus »e.V.«
+    # macht die Texterkennung in kleiner Schrift »e.V,.«; geschnitten
+    # wird aber im Original, und das geht, weil das Glätten die Länge
+    # nicht ändert — ein Komma wird zu einem Punkt, nicht zu nichts.
+    geglaettet = re.sub(r"[,;]", ".", name)
     for form in RECHTSFORMEN:
-        muster = r"(?<![\w.])%s(?![\w]).*$" % re.escape(form)
-        gekuerzt = re.sub(muster, "", name).strip(" ,-–·|")
-        if gekuerzt and gekuerzt != name:
-            name = gekuerzt
-            break
+        for text in (name, geglaettet):
+            treffer = re.search(r"(?<![\w.])%s(?![\w])" % re.escape(form),
+                                text)
+            if treffer is None and text is geglaettet and "." in form:
+                treffer = re.search(r"(?<![\w.])%s" % re.escape(form), text)
+            if treffer and treffer.start():
+                name = name[:treffer.start()].strip(" ,-–·|")
+                break
+        else:
+            continue
+        break
     # Trennzeichen der Absenderzeile: »Muster GmbH · Weg 1 · 12345 Ort«
     name = TRENNER.split(name)[0]
     name = re.sub(r"\s*[-–]\s*\d{5}.*$", "", name)
@@ -994,7 +1024,12 @@ def _absender_bewerten(zeile, nummer, eigene, lage=None, feld=None):
     # messen »steht oben«, und doppelt gezählt bekäme eine Zeile
     # zweimal Punkte für eine Eigenschaft.
     if vermessen:
-        if lage.oben <= 0.12:
+        if lage.links > BRIEFKOPF_LINKS and lage.oben <= DATUM_OBEN:
+            # Rechts oben steht der Infoblock: Datum, Seite,
+            # Kundennummer. Dort steht nie der Absender.
+            punkte -= 3
+            gruende.append("aber Infoblock rechts")
+        elif lage.oben <= 0.12:
             punkte += 3
             gruende.append("Briefkopf")
         elif lage.oben <= ABSENDERZEILE_OBEN:
