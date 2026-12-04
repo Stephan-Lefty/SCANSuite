@@ -24,6 +24,16 @@ logger = logging.getLogger(__name__)
 # kommen vor, eine Dauerstörung soll aber nicht endlos Last erzeugen.
 FEHLER_HINTEREINANDER_MAX = 20
 
+#: Wie lange nach einem Lesefehler gewartet wird, bevor es weitergeht.
+#:
+#: **Ohne Pause ist es eine heiße Schleife.** In Harrys Protokoll vom
+#: 04.12.2026 standen alle zwanzig Fehler bei derselben Zeitangabe
+#: (7,5 s): Ein Endpunkt, der sofort »Input/Output Error« liefert,
+#: wartet nicht auf das Zeitlimit — die Schleife dreht mit voller
+#: Geschwindigkeit und verbrennt eine Viertelsekunde lang einen
+#: Rechenkern.
+PAUSE_NACH_FEHLER_S = 0.2
+
 
 @dataclass
 class Zaehlwerk:
@@ -51,11 +61,30 @@ class Zaehlwerk:
 class Tastenlauscher:
     """Lauscht an einem Gerät und ruft bei jedem Tastendruck zurück."""
 
-    def __init__(self, offenes_geraet, profil, zeitlimit_ms=1000):
+    def __init__(self, offenes_geraet, profil, zeitlimit_ms=1000,
+                 endpunkt=None, pause_nach_fehler_s=PAUSE_NACH_FEHLER_S):
         self.geraet = offenes_geraet
         self.profil = profil
         self.zeitlimit_ms = zeitlimit_ms
         self.zaehlwerk = Zaehlwerk()
+        self.pause_nach_fehler_s = pause_nach_fehler_s
+        """**Im Test auf 0 setzen.** Zwanzig Fehlversuche mit je
+        zwei Zehntelsekunden sind im Betrieb richtig und machen aus
+        einem Testlauf von sechs Sekunden einen von fünfzehn."""
+        self.endpunkt = endpunkt if endpunkt is not None else profil.endpunkt
+        """Woher gelesen wird.
+
+        **Die am Gerät ermittelte Stelle hat Vorrang vor dem Profil.**
+        Jedes mitgelieferte Profil trägt Endpunkt 0x89 — abgeleitet
+        von der einen CanoScan LiDE 400, an der entwickelt wurde. Für
+        ein fremdes Gerät ist das geraten.
+
+        Am 04.12.2026 von Harry gemeldet: Seine LiDE 110 wurde
+        gefunden, das Lauschen scheiterte zwanzigmal hintereinander
+        mit »Input/Output Error« an Endpunkt 0x89. SCANSuite liest die
+        wirkliche Lauschstelle längst aus dem USB-Deskriptor — und
+        hatte sie hier weggeworfen.
+        """
 
     def _ein_durchgang(self, rueckruf):
         """Einmal lesen und gegebenenfalls zurückrufen.
@@ -63,7 +92,7 @@ class Tastenlauscher:
         Gibt True zurück, wenn weitergelauscht werden soll.
         """
         paket = self.geraet.lies_interrupt(
-            self.profil.endpunkt, zeitlimit_ms=self.zeitlimit_ms)
+            self.endpunkt, zeitlimit_ms=self.zeitlimit_ms)
 
         if paket is None:
             self.zaehlwerk.zeitueberschreitungen += 1
@@ -133,6 +162,8 @@ class Tastenlauscher:
                         "%d Lesefehler hintereinander, Lauschen beendet",
                         fehler_hintereinander)
                     raise
+                if self.pause_nach_fehler_s:
+                    time.sleep(self.pause_nach_fehler_s)
 
         return self.zaehlwerk
 
@@ -156,12 +187,33 @@ def lausche_auf(scanner, rueckruf, abbruch=None, dauer_s=None,
     """
     eigener = kontext is None
     kontext = kontext or UsbKontext()
+
+    # **Was am Gerät steht, schlägt die Tabelle.** Jedes mitgelieferte
+    # Profil trägt Schnittstelle 0 und Endpunkt 0x89 — abgeleitet von
+    # der einen CanoScan LiDE 400, an der entwickelt wurde. SCANSuite
+    # liest die wirkliche Lauschstelle beim Suchen aus dem
+    # USB-Deskriptor; sie hier nicht zu benutzen hieß, bei jedem
+    # fremden Gerät zu raten.
+    stelle = scanner.geraet.lauschstelle
+    schnittstelle = (stelle.schnittstelle if stelle is not None
+                     else scanner.profil.schnittstelle)
+    endpunkt = stelle.endpunkt if stelle is not None else None
+    if stelle is not None and (
+            stelle.schnittstelle != scanner.profil.schnittstelle
+            or stelle.endpunkt != scanner.profil.endpunkt):
+        logger.info(
+            "Am Gerät gefunden: Interface %d, Endpunkt 0x%02x — das "
+            "Profil nennt Interface %d, Endpunkt 0x%02x. Das Gerät "
+            "gewinnt.", stelle.schnittstelle, stelle.endpunkt,
+            scanner.profil.schnittstelle, scanner.profil.endpunkt)
+
     try:
         with kontext.oeffne(scanner.geraet.hersteller_id,
                             scanner.geraet.produkt_id) as geraet:
-            geraet.belege(scanner.profil.schnittstelle)
+            geraet.belege(schnittstelle)
             lauscher = Tastenlauscher(geraet, scanner.profil,
-                                      zeitlimit_ms=zeitlimit_ms)
+                                      zeitlimit_ms=zeitlimit_ms,
+                                      endpunkt=endpunkt)
             return lauscher.lausche(rueckruf, abbruch=abbruch,
                                     dauer_s=dauer_s)
     finally:
