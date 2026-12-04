@@ -229,6 +229,39 @@ angefasst.
   513 px — auf einem Laptop abgeschnitten. Jetzt rollt er, und der
   Assistent rechnet beim Schemawechsel nach.
 
+## Auflösung und die Absenderzeile (04.12.2026)
+
+Stephans Frage: Mit wie viel dpi soll man Briefe scannen? Gemessen an
+seinen sechs Dokumenten — alle mit **300 dpi** gescannt, fünf davon
+benannt.
+
+300 dpi ist tesseracts eigene Empfehlung (»works best on images which
+have a DPI of at least 300 dpi«). Aber die Rechnung zeigt, wo es eng
+wird:
+
+| | 200 dpi | 300 dpi | 400 dpi | 600 dpi |
+|---|---|---|---|---|
+| Absenderzeile (6,5 pt) | 18 | **27** | 36 | 54 |
+| Fließtext (10–14 pt) | 28–39 | **42–58** | 56–78 | 83–117 |
+
+*Zeilenhöhe in Bildpunkten*
+
+**Die Absenderzeile ist die kleinste Schrift auf dem Blatt** — und
+genau sie braucht die Erkennung für den Absender. Bei 300 dpi sind
+ihre Großbuchstaben rund 19 Bildpunkte hoch, der Fließtext daneben
+hat das Doppelte.
+
+- [ ] **Hypothese prüfen, wenn der Scanner wieder dran ist:** Den
+      einen Brief, der durchfiel (»Volksbank eG« wurde zu »Voba UK
+      e.V,.«), mit 600 dpi scannen und `--brief` darüber laufen
+      lassen. Kommt der Name dann sauber heraus, lag es an der
+      Auflösung und **nicht** am Logo — meine bisherige Erklärung
+      »zerstörter Briefkopf« wäre dann falsch und gehört
+      richtiggestellt, in CHANGELOG, README und Release-Text.
+- [ ] Je nach Ergebnis: einen Hinweis in die Hilfe, dass eine höhere
+      Auflösung hilft, wenn der Absender nicht erkannt wird. Erst
+      messen, dann schreiben.
+
 ## Worauf wir warten (04.12.2026, nach 0.1.6)
 
 Drei Rückmeldungen kamen am 04.12.2026, drei verschiedene Fehler —
