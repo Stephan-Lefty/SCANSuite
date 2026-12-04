@@ -71,6 +71,14 @@ Zeile. Ist es schon da, sagt `apt` das und macht weiter.
 
 Danach steht SCANSuite im Startmenü unter *Grafik*.
 
+> **Das Paket braucht Debian 13 (trixie) oder neuer.** Darin steckt
+> PySide6; in Debian 12 (bookworm) und in Ubuntu vor 24.04 gibt es
+> `python3-pyside6` nicht, und `apt` meldet dann »ist aber nicht
+> installierbar«. Auf solchen Systemen führt der Weg über
+> [»Alle anderen«](#alle-anderen) weiter unten: Das
+> Installationsskript holt PySide6 bei Bedarf selbst.
+
+
 Wer lieber selbst herunterlädt: Das Paket liegt bei den
 [Veröffentlichungen](https://github.com/Stephan-Lefty/SCANSuite/releases)
 und wird mit `sudo apt install ./scansuite.deb` installiert — **mit

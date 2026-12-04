@@ -76,6 +76,12 @@ The leading `apt install -y wget` is deliberate: on a lean system
 `wget` is missing, and the command would fail on its first step. If
 it is already there, `apt` says so and carries on.
 
+> **The package needs Debian 13 (trixie) or newer.** That is where
+> PySide6 lives; Debian 12 (bookworm) and Ubuntu before 24.04 have no
+> `python3-pyside6`, and `apt` then reports "is not installable". On
+> those systems use [Everything else](#everything-else) below — the
+> install script fetches PySide6 itself if needed.
+
 Prefer to download it yourself? The package is attached to the
 [releases](https://github.com/Stephan-Lefty/SCANSuite/releases); install
 it with `sudo apt install ./scansuite.deb` — **with the `./`**, or
