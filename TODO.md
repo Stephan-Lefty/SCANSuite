@@ -6,7 +6,7 @@ SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung,
 optionaler Texterkennung und Scans in die Cloud.
 
-Stand: 03.12.2026, nach Fassung 0.1.5
+Stand: 04.12.2026, nach Fassung 0.1.6
 
 ---
 
@@ -228,6 +228,34 @@ angefasst.
 - Der Reiter »Scannen« wächst mit dem Anschriftkasten von 282 auf
   513 px — auf einem Laptop abgeschnitten. Jetzt rollt er, und der
   Assistent rechnet beim Schemawechsel nach.
+
+## Worauf wir warten (04.12.2026, nach 0.1.6)
+
+Drei Rückmeldungen kamen am 04.12.2026, drei verschiedene Fehler —
+alle drei in 0.1.6 behoben oder erklärt. Antworten sind raus.
+
+- [ ] **Harry (CanoScan LiDE 110, LMDE 7).** Hatte den geratenen
+      Endpunkt: 20× »Input/Output Error« an 0x89. Behoben. **Was
+      seine Rückmeldung klären soll:** ob das Lauschen jetzt trägt —
+      und ob seine Ausgabe von `scansuite --geraete` für ein
+      geprüftes LiDE-110-Profil reicht. Das wäre die erste Zuschrift
+      überhaupt und der erste Einsatz des Beisteuern-Knopfs.
+- [ ] **Nightwalker/Markus (Epson, USB).** Hatte die Startschleife
+      aus 0.1.4 (»ständige Meldung, dass nicht zugegriffen werden
+      kann«) — in 0.1.5 behoben. Ob sein *eigentliches*
+      Zugriffsproblem der geratene Endpunkt war, zeigt erst 0.1.6.
+- [ ] **Linuxonaut/Holger (Installation).** Kein Programmfehler,
+      sondern eine fehlende Angabe: Das .deb braucht Debian 13.
+      **Der Weg über `install.sh` ohne PySide6 im System ist nie
+      durchgespielt worden** — das Skript zieht es aus PyPI, aber
+      belegt ist das nicht. Seine Rückmeldung ist der erste echte
+      Test dieses Wegs.
+
+**Was zweimal in drei Tagen passiert ist:** eine Annahme, an einem
+einzigen Gerät gemessen — erst der Herstellerfilter (0x04A9), dann
+der Endpunkt (0x89). Beide Male lag der richtige Wert schon im
+Programm vor und wurde zugunsten einer Tabelle ignoriert. Bei der
+nächsten Tabelle zuerst fragen: Gibt es die Auskunft am Gerät?
 
 ## Worauf wir warten (03.12.2026, Forum linuxguides.de)
 
