@@ -630,14 +630,14 @@ class AblageSeite(Seite):
         # wäre es eine Frage, die vier von fünf Anwendern nichts
         # angeht — und in der Einrichtung ist jede überflüssige Frage
         # eine Hürde.
-        self.anschriftkasten = QGroupBox("Meine Anschrift")
+        self.anschriftkasten = QGroupBox("Meine Anschrift (meist nicht nötig)")
         anschriftaufbau = QVBoxLayout(self.anschriftkasten)
         anschriftaufbau.addWidget(Fliesstext(
-            "Ihre Anschrift steht in jedem Brief, den Sie bekommen — "
-            "und meist ordentlicher gedruckt als der Briefkopf des "
-            "Absenders. Ohne diese Angabe hieße jede zweite Datei nach "
-            "Ihnen selbst. Eine Zeile je Angabe; sie bleibt auf diesem "
-            "Rechner."))
+            "Können Sie leer lassen. SCANSuite erkennt den Empfänger "
+            "an seiner Lage im Brief — das Anschriftenfeld steht nach "
+            "DIN 5008 an einem festen Platz. Eine Angabe hier hilft "
+            "nur, wenn sich die Lage nicht ermitteln lässt; sie bleibt "
+            "auf diesem Rechner."))
         self.eigene_anschrift = QPlainTextEdit()
         self.eigene_anschrift.setPlaceholderText(
             "Vorname Nachname\nStraße und Hausnummer\nPLZ Ort")

@@ -70,8 +70,9 @@ Texterkennung eingeschaltet haben — und der Dateiname.
 
 Für dieses Schema können Sie **Ihre eigene Anschrift** eintragen. Sie
 dient einem einzigen Zweck: den Absender vom Empfänger zu
-unterscheiden. Ihre Anschrift steht in jedem Brief, den Sie bekommen,
-und ohne diese Angabe hieße jede zweite Datei nach Ihnen selbst.
+unterscheiden. **Meist ist sie nicht nötig** — SCANSuite erkennt den
+Empfänger an der Lage des Anschriftenfelds auf dem Blatt. Die Angabe
+ist der Rückfall, wenn sich diese Lage nicht ermitteln lässt.
 
 Diese Angabe **verlässt Ihren Rechner nicht** und wird nirgends
 mitgeschickt — auch nicht, wenn Sie ein Geräteprofil beisteuern. Sie

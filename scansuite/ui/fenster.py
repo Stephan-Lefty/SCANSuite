@@ -241,14 +241,17 @@ class Scanseite(QWidget):
         # gehört nur zu einem von fünf Schemata und braucht drei Zeilen
         # Erklärung; zwischen »Eigener Name« und »Heißt dann« gelesen
         # sähe es aus wie eine Angabe, die immer gilt.
-        self.anschriftkasten = QGroupBox("Meine Anschrift")
+        self.anschriftkasten = QGroupBox("Meine Anschrift (meist nicht nötig)")
         anschriftaufbau = QVBoxLayout(self.anschriftkasten)
         anschriftaufbau.addWidget(Fliesstext(
-            "Damit SCANSuite den Absender vom Empfänger unterscheiden "
-            "kann. Ihre Anschrift steht in jedem Brief, den Sie "
-            "bekommen — ohne diese Angabe hieße jede zweite Datei nach "
-            "Ihnen selbst. Eine Zeile je Angabe: Name, Straße, Ort. "
-            "Die Angabe bleibt auf diesem Rechner."))
+            "SCANSuite erkennt den Empfänger an seiner Lage im Brief: "
+            "Das Anschriftenfeld steht nach DIN 5008 an einem festen "
+            "Platz, und wer dort steht, bekommt den Brief. Das gilt "
+            "auch für Post, die Sie für andere verwalten.\n\n"
+            "Diese Angabe ist nur der Rückfall, wenn sich die Lage "
+            "nicht ermitteln lässt — etwa bei einem PDF ohne "
+            "Textebene. Eine Zeile je Angabe: Name, Straße, Ort. Sie "
+            "bleibt auf diesem Rechner."))
         self.eigene_anschrift = QPlainTextEdit(
             "\n".join(einstellungen.eigene_anschrift))
         self.eigene_anschrift.setPlaceholderText(

@@ -202,11 +202,14 @@ keine Erkennung richtig. Steht im Brief nur ein Monat (»Im November
 2026«), endet der Name auf `JJJJMM`: Einen Tag dazuzuschreiben, der
 dort nicht steht, wäre eine Behauptung.
 
-Tragen Sie dafür in den Einstellungen **Ihre eigene Anschrift** ein.
-Sie steht in jedem Brief, den Sie bekommen, meist ordentlicher
-gedruckt als der Briefkopf des Absenders — ohne diese Angabe hieße
-jede zweite Datei nach Ihnen selbst. Sie bleibt auf Ihrem Rechner
-([Datenschutz](DATENSCHUTZ.md)).
+**Den Empfänger erkennt SCANSuite an seiner Lage**, nicht an seinem
+Namen: Nach DIN 5008 steht das Anschriftenfeld links unterhalb der
+kleingedruckten Absenderzeile. Wer dort steht, bekommt den Brief —
+das trägt auch für Post, die Sie für andere verwalten.
+
+Das Feld *Meine Anschrift* in den Einstellungen können Sie deshalb
+leer lassen. Es ist nur der Rückfall, wenn sich die Lage nicht
+ermitteln lässt ([Datenschutz](DATENSCHUTZ.md)).
 
 Was bei einem bestimmten Brief herauskäme, und warum:
 

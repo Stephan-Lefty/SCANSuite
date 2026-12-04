@@ -73,12 +73,17 @@ class Einstellungen:
 
     **Nur zum Aussortieren**, und sie verlässt den Rechner nie. Beim
     Schema »Aus dem Dokument« ist der Empfänger die teuerste
-    Verwechslung: Die eigene Anschrift steht in jedem Brief, meist
-    ordentlicher gesetzt als der Briefkopf. Ohne diese Angabe hieße
-    jede zweite Datei nach dem Anwender selbst.
+    Verwechslung.
 
-    Leer ist erlaubt. Dann greifen nur die übrigen Regeln, und bei
-    Briefen ohne erkennbaren Absender bleibt der übliche Dateiname.
+    **Meist bleibt das Feld leer**, und das ist richtig so: Seit
+    04.12.2026 erkennt SCANSuite den Empfänger an seiner Lage im
+    Brief — das Anschriftenfeld steht nach DIN 5008 an einem festen
+    Platz, und wer dort steht, bekommt den Brief, ganz gleich wie er
+    heißt. Eine Namensliste wäre bei Post, die jemand für andere
+    verwaltet, ohnehin nie vollständig.
+
+    Die Angabe ist der Rückfall für den Fall ohne Koordinaten: eine
+    Textdatei, ein PDF ohne Textebene, ein fehlendes `pdftotext`.
     """
 
     scan: Scanvorgaben = field(default_factory=Scanvorgaben)

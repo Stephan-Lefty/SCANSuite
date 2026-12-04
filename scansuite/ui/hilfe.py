@@ -158,12 +158,17 @@ erkannten Text gibt es nichts zu lesen — dann bleibt es bei
 <i>Scan-Datum-Uhrzeit</i>. Steht die Texterkennung nicht bereit, sagt
 SCANSuite das unter dem Auswahlfeld.</p>
 
-<p><b>Tragen Sie Ihre eigene Anschrift ein.</b> Das Feld erscheint,
-sobald Sie diese Benennung wählen. Ihre Anschrift steht in jedem
-Brief, den Sie bekommen — meist ordentlicher gedruckt als der
-Briefkopf des Absenders. Ohne diese Angabe hieße jede zweite Datei
-nach Ihnen selbst. Die Angabe bleibt auf Ihrem Rechner und wird
-nirgends mitgeschickt.</p>
+<p><b>Den Empfänger erkennt SCANSuite an seiner Lage.</b> Nach
+DIN 5008 steht das Anschriftenfeld an einem festen Platz: links,
+unterhalb der kleingedruckten Absenderzeile. Wer dort steht, bekommt
+den Brief — ganz gleich wie er heißt. Das trägt auch für Post, die
+Sie für andere verwalten.</p>
+
+<p>Das Feld <i>Meine Anschrift</i> in den Einstellungen können Sie
+deshalb <b>leer lassen</b>. Es ist nur der Rückfall, wenn sich die
+Lage nicht ermitteln lässt — bei einem PDF ohne Textebene etwa.
+Eingetragen bleibt die Angabe auf Ihrem Rechner und wird nirgends
+mitgeschickt.</p>
 
 <p><b>Die Anordnung zählt mit, nicht nur die Wörter.</b> Ein
 deutscher Geschäftsbrief ist genormt: Über dem Anschriftenfeld steht
