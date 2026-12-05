@@ -251,16 +251,28 @@ genau sie braucht die Erkennung für den Absender. Bei 300 dpi sind
 ihre Großbuchstaben rund 19 Bildpunkte hoch, der Fließtext daneben
 hat das Doppelte.
 
-- [ ] **Hypothese prüfen, wenn der Scanner wieder dran ist:** Den
-      einen Brief, der durchfiel (»Volksbank eG« wurde zu »Voba UK
-      e.V,.«), mit 600 dpi scannen und `--brief` darüber laufen
-      lassen. Kommt der Name dann sauber heraus, lag es an der
-      Auflösung und **nicht** am Logo — meine bisherige Erklärung
-      »zerstörter Briefkopf« wäre dann falsch und gehört
-      richtiggestellt, in CHANGELOG, README und Release-Text.
-- [ ] Je nach Ergebnis: einen Hinweis in die Hilfe, dass eine höhere
-      Auflösung hilft, wenn der Absender nicht erkannt wird. Erst
-      messen, dann schreiben.
+- [x] **Hypothese geprüft und widerlegt (05.12.2026).** Derselbe
+      Brief mit 600 dpi gescannt. Dieselbe Zeile:
+
+          300 dpi:   Berliner Voba UK e.V,. Berlin 2
+          600 dpi:  IBerliner Voba UK e.V.  Berlin 2
+
+      Die doppelte Auflösung verbesserte **ein** Zeichen (»e.V,.« zu
+      »e.V.«) und **erfand ein neues** — das »I« vor »Berliner«,
+      vermutlich ein Teil des Logos, das erst bei 600 dpi als
+      Buchstabe durchgeht. Entscheidend: »Volksbank eG« bleibt »Voba
+      UK«.
+
+      **Mehr Auflösung macht aus einem Logo keinen Text.** Die
+      Erklärung »zerstörter Briefkopf« in CHANGELOG, README und
+      Release-Text stimmt und bleibt stehen. Kein Hinweis in die
+      Hilfe, dass höhere Auflösung hilft — er wäre falsch gewesen.
+
+- [ ] **Neuer Befund daraus: ein einzelner Großbuchstabe, der an ein
+      Wort klebt.** »IBerliner« ist ein typischer Lesefehler an
+      Logos. Ein Wort, das mit zwei Großbuchstaben beginnt und dann
+      klein weitergeht, trägt vorn vermutlich Müll. Vorsichtig
+      prüfen — »IBM« und »DVag« dürfen nicht darunter leiden.
 
 ## Worauf wir warten (04.12.2026, nach 0.1.6)
 
