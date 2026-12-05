@@ -136,15 +136,27 @@ def satz_fuer(treiber):
                 "USB-Interrupt-Endpunkt, und nicht jeder Treiber "
                 "meldet sie dort. Sie können es trotzdem versuchen — "
                 "kaputtgehen kann nichts." % (name, grund))
-        if name in UEBER_SANE:
-            text += ("\n\nImmerhin: SANE selbst kennt bei diesem "
-                     "Treiber Tasten (%s). Ein zweiter Weg darüber "
-                     "ist in Arbeit." % UEBER_SANE[name])
-        return text
+        return text + _sane_zusatz(name)
 
     return ("Ihr Gerät läuft über den Treiber »%s«. %s Wenn es bei "
             "Ihnen klappt — oder eben nicht —, ist eine Rückmeldung "
-            "sehr willkommen." % (name, grund))
+            "sehr willkommen." % (name, grund)) + _sane_zusatz(name)
+
+
+def _sane_zusatz(treiber):
+    """Was SANE selbst über die Tasten dieses Treibers weiß.
+
+    **Gilt für jedes Urteil außer »belegt«.** Der Hinweis stand
+    zuerst nur beim Urteil »voraussichtlich nicht« — und fehlte damit
+    ausgerechnet dort, wo er am meisten hilft: Wer »unbekannt« liest
+    und zugleich erfährt, dass SANE die Tasten kennt, weiß, dass sein
+    Gerät nicht hoffnungslos ist.
+    """
+    if treiber not in UEBER_SANE:
+        return ""
+    return ("\n\nImmerhin: SANE selbst kennt bei diesem Treiber "
+            "Tasten (%s). Ein zweiter Weg darüber ist in Arbeit."
+            % UEBER_SANE[treiber])
 
 
 def treiber_fuer_geraet(geraet, sane_geraete):

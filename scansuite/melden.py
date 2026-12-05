@@ -21,6 +21,7 @@ keinen Scan verhindern.
 """
 
 import logging
+import os
 import shutil
 import subprocess
 
@@ -65,6 +66,16 @@ class Benachrichtiger:
 
     def __init__(self, aktiv=True):
         self.verfuegbar = shutil.which("notify-send") is not None
+        # **Ein Schalter für beide Wege.** `--still` gilt nur für den
+        # Dienst ohne Fenster; die Oberfläche meldete immer. Beim
+        # Entwickeln und Prüfen stapeln sich dann Blasen, die jemand
+        # wegklicken muss — Stephan am 04.12.2026: »Das nervt.«
+        #
+        # Die Umgebungsvariable wirkt überall, ohne dass eine
+        # Einstellung dauerhaft verstellt wird: Wer sie setzt, meint
+        # diesen einen Lauf.
+        if os.environ.get("SCANSUITE_STILL", "").strip() not in ("", "0"):
+            aktiv = False
         self.aktiv = aktiv and self.verfuegbar
         self._letzte_id = None
         if aktiv and not self.verfuegbar:

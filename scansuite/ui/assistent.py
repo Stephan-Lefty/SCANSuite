@@ -314,6 +314,12 @@ class TastenSeite(Seite):
         self.stand = Fliesstext("")
         aufbau.addWidget(self.stand)
 
+        # **Vor dem ersten Tastendruck, nicht danach.** Siehe
+        # `_aussicht_zeigen`.
+        self.aussicht = Fliesstext("")
+        self.aussicht.setVisible(False)
+        aufbau.addWidget(self.aussicht)
+
         # **Der Weg für alle, deren Gerät schon jemand gemessen hat.**
         # Anlernen ist das Mittel der Wahl für ein unbekanntes Gerät —
         # aber wer dasselbe Modell wie ein anderer hat, soll die Arbeit
@@ -412,6 +418,45 @@ class TastenSeite(Seite):
             self._zeige_bekannte(scanner)
         else:
             self._zeige_anlernen(scanner)
+        self._aussicht_zeigen(scanner)
+
+    def _aussicht_zeigen(self, scanner):
+        """Sagen, ob die Tasten dieses Geräts überhaupt ankommen.
+
+        **Hier sitzt der Anwender und drückt.** Kam nichts, hatte er
+        bisher keinen Anhaltspunkt, woran es liegt — drei von vier
+        Anwendern ging es am 04.12.2026 so, und jeder hielt zuerst
+        sich oder seine Installation für die Ursache.
+
+        Die Auskunft steht **vor** dem ersten Tastendruck, nicht
+        hinterher: Wer weiß, dass sein Treiber keine Tasten meldet,
+        probiert es einmal und hört auf — statt zehn Minuten lang
+        jede Taste durchzuprobieren.
+        """
+        from .. import tastenaussicht
+        self.aussicht.setVisible(False)
+        try:
+            from ..scannen.sane import gefundene_geraete
+            treiber = tastenaussicht.treiber_fuer_geraet(
+                scanner.geraet, gefundene_geraete())
+        except Exception:
+            # **Eine Auskunft darf die Einrichtung nicht aufhalten.**
+            # Antwortet SANE nicht, bleibt der Hinweis eben weg.
+            logger.info("Treiber nicht zu ermitteln", exc_info=True)
+            return
+
+        urteil, _ = tastenaussicht.aussicht(treiber)
+        if urteil == tastenaussicht.BELEGT:
+            return
+
+        text = tastenaussicht.satz_fuer(treiber)
+        # Der Text kommt mit Markdown-Hervorhebung; hier wird HTML
+        # gezeigt.
+        text = text.replace("**", "").replace("\n\n", "<br><br>")
+        self.aussicht.setText(text)
+        self.aussicht.setStyleSheet(
+            farben.stil(urteil != tastenaussicht.VORAUSSICHTLICH_NICHT))
+        self.aussicht.setVisible(True)
 
     def _zeige_bekannte(self, scanner):
         self.text.setText(
