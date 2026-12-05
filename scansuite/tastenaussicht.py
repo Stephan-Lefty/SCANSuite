@@ -191,10 +191,22 @@ def sane_name_fuer_geraet(geraet, sane_geraete):
     **Der ganze Name wird gebraucht, nicht nur der Treiber**, um das
     Gerät zu öffnen und zu messen, was es hergibt.
 
-    Am 05.12.2026 nebenbei gesehen, dass auch die Kennung wechselt:
-    Aus `pixma:04A91912_ABCDEF` wurde nach einem Neustart
-    `pixma:04A91912`. **Gespeichert werden darf dieser Name also
-    nicht** — er gilt für den Augenblick der Abfrage.
+    **Der Name wechselt, und zwar nicht zufällig.** Am 05.12.2026
+    gemessen: Ist das USB-Interface frei, nennt `pixma` das Gerät
+    `pixma:04A91912_ABCDEF` — mit Seriennummer. Hält SCANSuite das
+    Interface, heißt dasselbe Gerät `pixma:04A91912`. Der Treiber
+    kommt dann nicht an die Seriennummer heran und bildet den kurzen
+    Namen.
+
+    Daraus folgt zweierlei: **Gespeichert werden darf dieser Name
+    nicht** — er gilt für den Augenblick der Abfrage. Und ein
+    Vergleich zweier Namen aus verschiedenen Zuständen schlägt fehl,
+    obwohl es dasselbe Gerät ist; deshalb wird hier über USB-Kennung
+    und Busadresse zugeordnet und nicht über den Namen.
+
+    (Zuerst stand hier »nach einem Neustart geändert«. Das war eine
+    erfundene Ursache für eine richtige Beobachtung — nachgemessen
+    mit belegtem und freiem Interface, zweimal reproduziert.)
 
     Gibt den Namen zurück oder None.
     """

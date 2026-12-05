@@ -13,14 +13,37 @@ ausführte, hielte das Interface noch — und der Scan scheiterte.
 
 Während eines Scans ist SCANSuite taub. Das ist hinnehmbar: Der
 Scanner ist dann ohnehin beschäftigt.
+
+**Zwei Wege zu den Tasten, seit 05.12.2026.** Der Dienst fragt beim
+Start, was das Gerät hergibt, und wählt danach:
+
+*Am USB-Interrupt-Endpunkt* — das Gerät meldet von selbst. Belegt für
+den Treiber `pixma`.
+
+*Über SANE-Sensoroptionen* — zyklisch gefragt, weil es dort kein
+Melden gibt. Für `genesys`-Geräte der einzige Weg; siehe
+`sensorlauscher.py`.
+
+Der Wechsel ist in beiden Fällen derselbe, nur die Sperre ist eine
+andere: beim ersten das USB-Interface, beim zweiten die
+SANE-Verbindung.
+
+**Und wenn beides nicht geht, läuft der Dienst nicht.** Bis zu diesem
+Tag lauschte er auch an einem Endpunkt, der nie etwas melden kann —
+drei Anwender saßen vor einem Programm, das auf Tastendrücke wartete,
+die es nicht geben konnte. Jetzt sagt es das und beendet sich; alles
+andere (Scannen, Texterkennung, Cloud, Benennung) arbeitet über das
+Fenster weiter.
 """
 
 import logging
 
 from . import aktionen as aktionen_modul
+from . import betriebsart
 from .ausfuehrung import AktionGescheitert, Werkstatt
 from .scannen import sane as sane_modul
 from .scannen.bild import zu_bild
+from .sensorlauscher import Sensorlauscher
 from .tasten.lauscher import Tastenlauscher
 from .tasten.usb import GeraetVerschwunden, UsbFehler, UsbKontext
 
@@ -56,6 +79,9 @@ class Dienst:
         `scansuite/ui/sendefrage.py`. Ohne Oberfläche gibt es das
         nicht; dann wird abgelegt."""
         self.werkstatt = None
+        self.betriebsart = None
+        """Auf welchem Weg die Tasten kommen — erst in `laufe()`
+        bekannt, weil dafür das Gerät befragt werden muss."""
         self._sane_name = sane_modul.sane_name_aus_usb(
             scanner.geraet.hersteller_id,
             scanner.geraet.produkt_id,
@@ -115,6 +141,77 @@ class Dienst:
         # Hier ist das Interface frei - erst jetzt darf gescannt werden.
         return sammler.ereignis
 
+    def _warte_auf_sensortaste(self, sitzung, abbruch):
+        """Dasselbe über SANE-Optionen — für Geräte ohne Interrupt.
+
+        **Derselbe Wechsel wie beim USB-Weg, nur mit SANE.** Während
+        gelauscht wird, ist das Gerät offen; zum Scannen muss es
+        geschlossen sein. Der Lauscher gibt deshalb nach einem
+        Ereignis zurück, und die Verbindung endet mit dem `with`.
+
+        Gibt das Ereignis zurück, oder None, wenn in dieser Runde
+        nichts kam. **None heißt hier nicht »aufhören«**, anders als
+        beim USB-Weg: Der Lauscher kehrt planmäßig nach `RUNDE_S`
+        zurück, damit das Gerät regelmäßig freikommt.
+        """
+        name = self._sane_name_ermitteln(sitzung)
+        if not name:
+            raise AktionGescheitert(
+                "SANE findet den Scanner nicht mehr.")
+
+        sammler = _BisZumEreignis(abbruch)
+        with sitzung.oeffne(name) as geraet:
+            lauscher = Sensorlauscher(geraet)
+            if not lauscher.tasten:
+                raise AktionGescheitert(
+                    "Dieses Gerät meldet über den Treiber keine Tasten "
+                    "mehr. Hat sich der Treiber geändert?")
+            lauscher.lausche(sammler.merke, abbruch=sammler)
+        return sammler.ereignis
+
+    def _sane_name_ermitteln(self, sitzung):
+        """Unter welchem Namen SANE den Scanner gerade kennt.
+
+        **Der Name ist nicht konstant.** Am 05.12.2026 gemessen: Bei
+        freiem USB-Interface heißt das Gerät `pixma:04A91912_<serie>`,
+        bei belegtem `pixma:04A91912` — der Treiber kommt dann nicht
+        an die Seriennummer. Gespeichert werden darf er also nicht.
+        """
+        if self._sane_name:
+            return self._sane_name
+        gefunden = [g["name"] for g in sitzung.geraete()
+                    if not g["name"].startswith("v4l:")]
+        return gefunden[0] if gefunden else None
+
+    def _betriebsart_bestimmen(self, sitzung):
+        """Auf welchem Weg dieses Gerät seine Tasten hergibt.
+
+        **Einmal beim Start, nicht bei jeder Runde.** Die Auskunft
+        kostet ein Öffnen des Geräts, und sie ändert sich nicht,
+        solange dasselbe Gerät am selben Treiber hängt.
+
+        Gemessen wird am offenen Gerät — nicht aus einer Treiberliste
+        abgeleitet. Eine Liste weiß nichts über das Gerät, das gerade
+        angesteckt ist.
+        """
+        name = self._sane_name_ermitteln(sitzung)
+        if not name:
+            return betriebsart.OHNE_TASTEN
+
+        try:
+            with sitzung.oeffne(name) as geraet:
+                wege = betriebsart.moeglich(self.scanner.geraet, geraet)
+        except sane_modul.SaneFehler as fehler:
+            # Das Gerät gab keine Auskunft. Dann bleibt der Weg, den
+            # SCANSuite ohne SANE gehen kann.
+            logger.info("Betriebsart nicht messbar: %s", fehler)
+            wege = betriebsart.moeglich(self.scanner.geraet, None)
+
+        gewaehlt = wege[0]
+        logger.info("Betriebsart %s (möglich: %s)",
+                    gewaehlt, ", ".join(wege))
+        return gewaehlt
+
     def laufe(self, abbruch=None):
         """Lauschen und handeln, bis abgebrochen wird."""
         with UsbKontext() as usb, sane_modul.SaneSitzung() as sitzung:
@@ -128,11 +225,34 @@ class Dienst:
                 scanne=lambda: self._scanne_eine_seite(sitzung),
                 frage_senden=self.frage_senden)
 
+            self.betriebsart = self._betriebsart_bestimmen(sitzung)
+
+            if self.betriebsart == betriebsart.OHNE_TASTEN:
+                # **Kein Leerlauf.** Bis zum 05.12.2026 lauschte der
+                # Dienst auch dann an einem Endpunkt, der nie etwas
+                # meldet — drei Anwender saßen vor einem Programm, das
+                # auf Tastendrücke wartete, die nicht kommen können.
+                self.melde(
+                    "%s gibt seine Tasten nicht her — Scannen über das "
+                    "Fenster geht trotzdem." % self.scanner.name,
+                    gut=False)
+                return
+
             self.melde("Lausche an %s." % self.scanner.name)
 
             while abbruch is None or not abbruch.is_set():
                 try:
-                    ereignis = self._warte_auf_taste(usb, abbruch)
+                    if self.betriebsart == betriebsart.SENSORTASTEN:
+                        ereignis = self._warte_auf_sensortaste(
+                            sitzung, abbruch)
+                        if ereignis is None:
+                            # Runde planmäßig zu Ende, das Gerät war
+                            # kurz frei. Weiterlauschen.
+                            continue
+                    else:
+                        ereignis = self._warte_auf_taste(usb, abbruch)
+                        if ereignis is None:
+                            return
                 except GeraetVerschwunden:
                     self.melde("Der Scanner wurde abgezogen.", gut=False)
                     return
@@ -140,9 +260,10 @@ class Dienst:
                     self.melde("Zugriff auf den Scanner gescheitert: %s"
                                % fehler, gut=False)
                     return
-
-                if ereignis is None:
+                except AktionGescheitert as fehler:
+                    self.melde(str(fehler), gut=False)
                     return
+
                 self._handle(ereignis)
 
     def _handle(self, ereignis):

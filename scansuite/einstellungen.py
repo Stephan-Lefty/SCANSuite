@@ -164,7 +164,27 @@ class Einstellungen:
 
 
 def schluessel_fuer(code):
-    """Tastencodes werden als "0x05" abgelegt, damit die Datei lesbar bleibt."""
+    """Wie eine Taste in der Einstellungsdatei heißt.
+
+    **Zwei Arten von Tasten, zwei Arten von Schlüsseln.**
+
+    Tasten am USB-Interrupt-Endpunkt melden ein Byte; das steht als
+    `"0x05"` in der Datei, damit sie lesbar bleibt.
+
+    Tasten, die über eine SANE-Option kommen, haben keinen Code,
+    sondern einen **Namen** — `genesys` nennt sie `scan`, `file`,
+    `email`, `copy`. Der wird unverändert übernommen. Künstliche
+    Nummern zu verteilen wäre schlechter: Sie hingen an der
+    Reihenfolge, in der der Treiber seine Optionen aufzählt, und eine
+    neue Treiberfassung könnte stillschweigend alle Belegungen
+    verschieben.
+
+    Dass beide Arten in derselben Datei stehen, ist gewollt: Ein
+    Gerät nutzt zu einer Zeit nur einen Weg, und die Schlüssel können
+    sich nicht überschneiden — ein Optionsname beginnt nie mit `0x`.
+    """
+    if isinstance(code, str):
+        return code
     return "0x%02x" % code
 
 
