@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import aktionen as aktionen_modul
+from .. import betriebsart
 from .. import anlernen as anlern_modul
 from .. import einstellungen as einstellungen_modul
 from .. import eigeneprofile as eigeneprofile_modul
@@ -410,15 +411,176 @@ class TastenSeite(Seite):
         self.completeChanged.emit()
 
     def initializePage(self):
+        """**Vier Fälle, und jeder bekommt eine eigene Seite.**
+
+        Bis zum 05.12.2026 gab es zwei: bekanntes Profil oder
+        anlernen. Wer ein Gerät hatte, das seine Tasten nicht am
+        USB-Endpunkt meldet, landete beim Anlernen und wartete dort
+        auf Pakete, die nie kommen — drei von vier Anwendern ging es
+        so.
+
+        Jetzt wird **zuerst gemessen**, was das Gerät hergibt, und
+        danach entschieden. Das kostet ein Öffnen des Geräts und ist
+        es wert: Die Alternative ist, den Anwender zehn Minuten lang
+        Tasten drücken zu lassen, die nichts auslösen können.
+        """
         scanner = self.assistent.scanner
         self.liste.clear()
         self.proben = []
 
-        if scanner.profil.tasten and scanner.profil.bestaetigt:
+        art, tasten, gemessen = self._betriebsart_messen(scanner)
+        self.assistent.betriebsart = art
+        self.assistent.betriebsart_gemessen = gemessen
+
+        if art == betriebsart.SENSORTASTEN:
+            self._zeige_sensortasten(scanner, tasten)
+        elif art == betriebsart.OHNE_TASTEN and gemessen:
+            self._zeige_ohne_tasten(scanner)
+        elif art == betriebsart.OHNE_TASTEN:
+            self._zeige_nicht_messbar(scanner)
+        elif scanner.profil.tasten and scanner.profil.bestaetigt:
             self._zeige_bekannte(scanner)
         else:
             self._zeige_anlernen(scanner)
         self._aussicht_zeigen(scanner)
+
+    def _betriebsart_messen(self, scanner):
+        """Was dieses Gerät hergibt — am Gerät gefragt, nicht geraten.
+
+        Gibt `(betriebsart, tasten, gemessen)` zurück. `tasten` ist nur
+        bei `SENSORTASTEN` gefüllt.
+
+        **`gemessen` ist der wichtigste Rückgabewert.** Er
+        unterscheidet »nachgesehen, es gibt keinen Weg« von »konnte
+        nicht nachsehen«. Ohne ihn sagte die Seite in beiden Fällen
+        »Ihr Scanner gibt seine Tasten nicht her« — eine Behauptung
+        über ein Gerät, das gar nicht gefragt wurde. Aufgefallen am
+        05.12.2026 beim Durchspielen der Seite, als ein Gerätename
+        nicht zuzuordnen war.
+
+        **Ein Fehler hier darf die Einrichtung nicht aufhalten.**
+        Antwortet SANE nicht — etwa weil der Dienst gerade läuft und
+        das Gerät hält —, bleibt es beim bisherigen Verhalten: Wer
+        einen Interrupt-Endpunkt hat, lernt an.
+        """
+        from .. import tastensensor
+        from ..scannen import sane as sanemodul
+        from ..tastenaussicht import sane_name_fuer_geraet
+
+        try:
+            with sanemodul.SaneSitzung() as sitzung:
+                name = sane_name_fuer_geraet(scanner.geraet,
+                                             sitzung.geraete())
+                if not name:
+                    raise RuntimeError("SANE kennt dieses Gerät nicht")
+                with sitzung.oeffne(name) as offen:
+                    wege = betriebsart.moeglich(scanner.geraet, offen)
+                    tasten = (tastensensor.als_tasten(offen)
+                              if wege[0] == betriebsart.SENSORTASTEN
+                              else ())
+                    return wege[0], tasten, True
+        except Exception:
+            logger.info("Betriebsart nicht messbar", exc_info=True)
+            wege = betriebsart.moeglich(scanner.geraet, None)
+            return wege[0], (), False
+
+    def _zeige_sensortasten(self, scanner, tasten):
+        """Die Tasten, die der Treiber selbst nennt.
+
+        **Hier gibt es nichts anzulernen.** Der Treiber führt jede
+        Taste als eigene Option, mit Namen und Beschriftung — das
+        Raten entfällt, und der Anwender muss nichts drücken.
+
+        Am 05.12.2026 an einer CanoScan LiDE 35 belegt: vier Tasten,
+        25 Tastendrücke, alle einzeln erkannt.
+        """
+        self.assistent.erkannte_tasten = tasten
+        self.text.setText(
+            "<b>Ihr Scanner meldet seine Tasten über den "
+            "Treiber.</b> SCANSuite hat sie dort gefunden — anlernen "
+            "müssen Sie nichts.<br><br>"
+            "Im nächsten Schritt legen Sie fest, was jede Taste tun "
+            "soll.<br><br>"
+            "<b>Eines sollten Sie wissen:</b> Auf diesem Weg hält "
+            "SCANSuite den Scanner belegt, solange es auf Tasten "
+            "wartet. Wollen Sie mit einem anderen Programm scannen, "
+            "halten Sie SCANSuite über das Symbol in der Leiste kurz "
+            "an.")
+        self.text.setStyleSheet(farben.stil(True))
+        for nummer, taste in enumerate(tasten, 1):
+            self.liste.addItem("%d.  %s  (Option »%s«)"
+                               % (nummer, taste.name, taste.code))
+        auf_inhalt_begrenzen(self.liste)
+        self.namensfeld.setVisible(False)
+        self.lernknopf.setVisible(False)
+        self.fertigkasten.setVisible(False)
+        self.stand.setText(
+            "%d Tasten gefunden." % len(tasten) if tasten else "")
+        self.completeChanged.emit()
+
+    def _zeige_nicht_messbar(self, scanner):
+        """Wenn SCANSuite das Gerät nicht fragen konnte.
+
+        **Der Unterschied zu `_zeige_ohne_tasten` ist wichtig.** Dort
+        steht »Ihr Gerät gibt seine Tasten nicht her« — eine Aussage
+        über das Gerät. Hier ist nicht das Gerät das Problem, sondern
+        dass SCANSuite nicht herankam; das zu vermischen hieße, dem
+        Anwender etwas über seine Hardware zu erzählen, was niemand
+        geprüft hat.
+
+        Der häufigste Grund steht gleich dabei: SCANSuite läuft schon
+        und hält den Scanner.
+        """
+        self.assistent.erkannte_tasten = ()
+        self.text.setText(
+            "<b>SCANSuite konnte Ihren Scanner nicht fragen</b>, auf "
+            "welchem Weg er seine Tasten meldet.<br><br>"
+            "Der häufigste Grund: Ein anderes Programm hält das Gerät "
+            "gerade — oft SCANSuite selbst, wenn es im Hintergrund "
+            "läuft. Beenden Sie es über das Symbol in der Leiste und "
+            "gehen Sie einen Schritt zurück und wieder vor.<br><br>"
+            "<b>Das ist keine Aussage über Ihren Scanner.</b> Die "
+            "Einrichtung läuft weiter; wenn Ihr Gerät seine Tasten "
+            "über USB meldet, lässt sich das unten anlernen.")
+        self.text.setStyleSheet(farben.stil(False))
+        self.namensfeld.setVisible(True)
+        self.lernknopf.setVisible(True)
+        self.fertigkasten.setVisible(False)
+        self.stand.setText("")
+        self.completeChanged.emit()
+
+    def _zeige_ohne_tasten(self, scanner):
+        """Wenn das Gerät seine Tasten nicht hergibt.
+
+        **Der Fall, der bisher gefehlt hat** — und der drei Anwender
+        zwei Tage gekostet hat. Sie standen vor dem Anlernen und
+        drückten Tasten, die nicht ankommen konnten.
+
+        Wichtig ist, was hier **nicht** steht: keine
+        Fehlermeldung, kein »Ihr Gerät wird nicht unterstützt«.
+        Scannen geht vollständig, und zwar mit allem drum herum. Nur
+        der Teil, der dem Programm seinen Namen gibt, bleibt
+        ungenutzt.
+        """
+        self.assistent.erkannte_tasten = ()
+        self.text.setText(
+            "<b>Ihr Scanner gibt seine Tasten nicht her</b> — weder "
+            "von selbst über USB noch über den Treiber. Daran lässt "
+            "sich von hier aus nichts ändern; es liegt nicht an Ihrer "
+            "Installation und nicht an Ihrem Gerät.<br><br>"
+            "<b>Scannen können Sie trotzdem, mit allem drum herum:</b> "
+            "Auflösung und Farbmodus, mehrseitige PDF, Texterkennung, "
+            "Ablage in die Cloud und die Benennung nach Absender und "
+            "Datum. Nur ausgelöst wird es über das Fenster statt über "
+            "eine Taste.<br><br>"
+            "Die Einrichtung läuft normal weiter — den nächsten "
+            "Schritt (Tasten belegen) überspringt SCANSuite.")
+        self.text.setStyleSheet(farben.stil(False))
+        self.namensfeld.setVisible(False)
+        self.lernknopf.setVisible(False)
+        self.fertigkasten.setVisible(False)
+        self.stand.setText("")
+        self.completeChanged.emit()
 
     def _aussicht_zeigen(self, scanner):
         """Sagen, ob die Tasten dieses Geräts überhaupt ankommen.
@@ -469,8 +631,8 @@ class TastenSeite(Seite):
             "falsch herum.")
         self.text.setStyleSheet("")
         for nummer, taste in enumerate(scanner.profil.tasten, 1):
-            self.liste.addItem("%d.  %s  (Code 0x%02x)"
-                               % (nummer, taste.name, taste.code))
+            self.liste.addItem("%d.  %s  (Code %s)"
+                               % (nummer, taste.name, taste.codetext))
         auf_inhalt_begrenzen(self.liste)
         self.namensfeld.setVisible(False)
         self.lernknopf.setVisible(False)
@@ -569,8 +731,46 @@ class TastenSeite(Seite):
             self.faenger.wait(3000)
 
     def isComplete(self):
+        """Wann es weitergehen darf — **und das ist fast immer.**
+
+        Bis zum 05.12.2026 hing diese Bedingung allein an
+        `profil.tasten`. Wer ein Gerät hatte, das seine Tasten nicht
+        hergibt, kam hier nicht weiter und damit nie zu Ablage, Cloud,
+        Auflösung und Testscan — also nicht an die Teile, die bei ihm
+        sehr wohl funktionieren.
+
+        Blockiert wird nur noch der eine Fall, in dem Warten wirklich
+        hilft: Ein Gerät **mit** Interrupt-Endpunkt, dessen Tasten noch
+        nicht angelernt sind. Dort steht der Anwender vor einer
+        Aufgabe, die er lösen kann.
+
+        Beim Durchspielen am 05.12.2026 aufgefallen: Ein Gerät, das
+        sich nicht befragen ließ **und** keinen Endpunkt hat, saß
+        fest — es gab nichts anzulernen und kein Weiter.
+        """
+        if self.assistent.tasten():
+            return True
         scanner = self.assistent.scanner
-        return bool(scanner and scanner.profil.tasten)
+        if scanner is None:
+            return False
+        # Nur wo es etwas zu lernen gibt, lohnt das Warten.
+        return scanner.geraet.lauschstelle is None
+
+    def nextId(self):
+        """Ohne Tasten gibt es nichts zuzuordnen.
+
+        **Sonst stünde der Anwender vor einer leeren Seite** mit der
+        Überschrift »Was die Tasten tun sollen«. Übersprungen wird nur
+        dieser eine Schritt; Ablage, Cloud, Auflösung und Testscan
+        kommen wie immer, weil sie bei ihm funktionieren.
+
+        Die Bedingung hängt an den **Tasten** und nicht an der
+        Betriebsart: Es ist gleichgültig, warum keine da sind — eine
+        leere Zuordnungsseite hilft in keinem Fall.
+        """
+        if not self.assistent.tasten():
+            return self.assistent.seite_ablage
+        return super().nextId()
 
 
 # ----------------------------------------------------------- 4. Zuordnung
@@ -607,7 +807,7 @@ class ZuordnungsSeite(Seite):
         formular = QFormLayout(self.kasten)
         formular.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
 
-        for nummer, taste in enumerate(scanner.profil.tasten, 1):
+        for nummer, taste in enumerate(self.assistent.tasten(), 1):
             feld = auswahlfeld()
             for aktion in aktionen_modul.ALLE:
                 feld.addItem(aktion.name, aktion.kennung)
@@ -994,11 +1194,29 @@ class Einrichtungsassistent(QWizard):
         self.einstellungen = einstellungen or einstellungen_modul.Einstellungen()
         self.scanner = None
 
-        self.addPage(VoraussetzungsSeite(self))
-        self.addPage(ScannerSeite(self))
-        self.addPage(TastenSeite(self))
-        self.addPage(ZuordnungsSeite(self))
-        self.addPage(AblageSeite(self))
+        self.betriebsart = None
+        """Auf welchem Weg die Tasten kommen — die TastenSeite misst es
+        am Gerät und legt es hier ab, damit die folgenden Seiten es
+        kennen."""
+
+        self.erkannte_tasten = ()
+        """Tasten, die nicht aus dem Geräteprofil stammen, sondern aus
+        den Treiberoptionen. Siehe `tastensensor.als_tasten`."""
+
+        self.betriebsart_gemessen = False
+        """Ob die Betriebsart am Gerät **gemessen** wurde oder nur
+        aus dem ergibt, was ohne SANE erkennbar ist.
+
+        **Der Unterschied entscheidet, ob Schritte übersprungen
+        werden.** »Nachgesehen, es gibt keine Tasten« rechtfertigt
+        das; »konnte nicht nachsehen« nicht — dort darf der Anwender
+        noch anlernen, und dann braucht er die Zuordnung."""
+
+        self.seite_voraussetzungen = self.addPage(VoraussetzungsSeite(self))
+        self.seite_scanner = self.addPage(ScannerSeite(self))
+        self.seite_tasten = self.addPage(TastenSeite(self))
+        self.seite_zuordnung = self.addPage(ZuordnungsSeite(self))
+        self.seite_ablage = self.addPage(AblageSeite(self))
         self.addPage(CloudSeite(self))
         self.addPage(QualitaetsSeite(self))
         self.addPage(TestscanSeite(self))
@@ -1015,6 +1233,25 @@ class Einrichtungsassistent(QWizard):
         # Seiten tragen aber anderen Inhalt — die Scanseite mehr als die
         # Testscanseite.
         self.currentIdChanged.connect(self._nachrechnen)
+
+    def tasten(self):
+        """Die Tasten, die für dieses Gerät gelten.
+
+        **Eine Quelle für alle Seiten.** Sie kommen aus einer von zwei
+        Richtungen: aus dem Geräteprofil (Tastencodes vom
+        USB-Endpunkt) oder aus den Treiberoptionen (Namen wie
+        »copy«). Welche es sind, entscheidet die TastenSeite, indem
+        sie das Gerät fragt.
+
+        Ohne diese Methode müsste jede folgende Seite beide Fälle
+        kennen — und eine, die es vergisst, zeigt dem Anwender
+        stillschweigend die falschen Tasten oder keine.
+        """
+        if self.erkannte_tasten:
+            return self.erkannte_tasten
+        if self.scanner is not None:
+            return self.scanner.profil.tasten
+        return ()
 
     def _mindestgroesse(self):
         """Mindestgröße aus der Schrift, gedeckelt auf den Bildschirm."""

@@ -179,6 +179,45 @@ def gedrueckt(vorher, nachher):
     return los
 
 
+def als_tasten(geraet):
+    """Die Sensortasten eines Geräts als `profile.Taste`-Objekte.
+
+    **Damit die Oberfläche nicht zweigleisig werden muss.** Zuordnung,
+    Einstellungen, Hilfe und Anzeige arbeiten mit `Taste`; wären
+    Sensortasten etwas anderes, müsste jede dieser Stellen zwei Fälle
+    kennen. So kennt nur `Taste.code` zwei Fälle — eine Zahl vom
+    USB-Endpunkt oder einen Optionsnamen vom Treiber.
+
+    Die Reihenfolge ist **festgelegt und nicht die des Treibers**:
+    Sonst hinge die Nummerierung in der Oberfläche davon ab, wie SANE
+    seine Optionen aufzählt, und eine neue Treiberfassung könnte sie
+    stillschweigend vertauschen.
+    """
+    from .tasten.profile import Taste
+
+    gefunden = tasten(geraet)
+    return tuple(
+        Taste(code=name, name=beschriftung(gefunden[name]))
+        for name in sorted(gefunden, key=_reihenfolge))
+
+
+#: In welcher Reihenfolge Sensortasten gezeigt werden.
+#:
+#: Angelehnt daran, wie die Tasten an einer CanoScan sitzen — und
+#: nicht an der Aufzählreihenfolge des Treibers, die sich mit einer
+#: neuen Fassung ändern kann. Was hier nicht steht, kommt dahinter,
+#: alphabetisch.
+TASTENFOLGE = ("scan", "copy", "email", "file", "ocr", "pdf", "extra",
+               "power")
+
+
+def _reihenfolge(name):
+    try:
+        return (0, TASTENFOLGE.index(name))
+    except ValueError:
+        return (1, name)
+
+
 def beschriftung(option):
     """Wie diese Taste in der Oberfläche heißen soll.
 

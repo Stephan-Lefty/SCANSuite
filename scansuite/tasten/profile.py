@@ -35,7 +35,22 @@ class Taste:
     """Eine Taste am Gerät."""
 
     code: int
-    """Wert, den der Scanner im Tastenbyte meldet."""
+    """Wie diese Taste identifiziert wird.
+
+    **Eine Zahl oder ein Name**, je nachdem, auf welchem Weg sie
+    gemeldet wird:
+
+    *Eine Zahl* — der Wert im Tastenbyte, das das Gerät am
+    USB-Interrupt-Endpunkt schickt. So entstand dieses Feld.
+
+    *Ein Name* — die SANE-Option, über die der Treiber die Taste
+    führt: `scan`, `file`, `email`, `copy` bei `genesys`. Seit
+    05.12.2026, als sich zeigte, dass viele Geräte ihre Tasten nur so
+    hergeben.
+
+    Für die Anzeige gibt es `codetext`, damit nicht an fünfzehn
+    Stellen zwischen den beiden Fällen unterschieden werden muss.
+    """
 
     name: str
     """Aufschrift am Gerät, so wie der Benutzer sie liest."""
@@ -45,6 +60,24 @@ class Taste:
 
     Für uns ohne Belang, aber nützlich beim Abgleich mit `scanimage -A`.
     """
+
+    @property
+    def codetext(self):
+        """Der Code, wie er dem Anwender gezeigt wird.
+
+        **Eine Stelle statt fünfzehn.** Vor diesem Feld stand an jedem
+        Ausgabeort `"0x%02x" % taste.code` — und jede dieser Stellen
+        wäre mit einem Namen statt einer Zahl gescheitert, mit einem
+        `TypeError` mitten in der Oberfläche.
+        """
+        if isinstance(self.code, str):
+            return self.code
+        return "0x%02x" % self.code
+
+    @property
+    def ueber_sane(self):
+        """Kommt diese Taste über eine SANE-Option statt über USB?"""
+        return isinstance(self.code, str)
 
 
 @dataclass(frozen=True)

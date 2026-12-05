@@ -274,7 +274,10 @@ class Dienst:
         """
         kennung = self.einstellungen.aktion_fuer(ereignis.code)
         aktion = aktionen_modul.aktion_fuer(kennung)
-        logger.info("Taste %s (0x%02x) -> %s",
+        # **Nicht »0x%02x«.** Bei Sensortasten ist der Code ein Name,
+        # und ein TypeError im Protokoll hätte den Tastendruck
+        # verschluckt.
+        logger.info("Taste %s (%s) -> %s",
                     ereignis.name, ereignis.code, aktion.name)
 
         if kennung == "nichts":

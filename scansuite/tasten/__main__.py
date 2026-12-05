@@ -33,7 +33,7 @@ def zeige_scanner(scanner_liste):
               % (scanner.profil.endpunkt, scanner.profil.schnittstelle))
         if scanner.tasten_bekannt:
             print("    Tasten:    %s"
-                  % ", ".join("%s (0x%02x)" % (t.name, t.code)
+                  % ", ".join("%s (%s)" % (t.name, t.codetext)
                               for t in scanner.profil.tasten))
         else:
             print("    Tasten:    unbekannt, Codes werden durchgereicht")

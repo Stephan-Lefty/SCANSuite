@@ -54,7 +54,7 @@ def zeigen(scanner, einstellungen):
     for taste in scanner.profil.tasten:
         kennung = einstellungen.aktion_fuer(taste.code)
         aktion = aktionen_modul.aktion_fuer(kennung)
-        print("  %-22s 0x%02x  ->  %s" % (taste.name, taste.code,
+        print("  %-22s %-8s  ->  %s" % (taste.name, taste.codetext,
                                           aktion.name))
     if not scanner.profil.bestaetigt:
         print("\nHinweis: Dieses Geräteprofil ist an keinem Gerät geprüft.")
