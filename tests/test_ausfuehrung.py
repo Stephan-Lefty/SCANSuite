@@ -14,6 +14,7 @@ from unittest import mock
 
 from PIL import Image
 
+from scansuite import ausfuehrung as modul
 from scansuite.ausfuehrung import AktionGescheitert, Werkstatt
 from scansuite.einstellungen import Einstellungen
 
@@ -265,6 +266,78 @@ class TestZuordnung(WerkstattTest):
                 self.assertTrue(hasattr(w, aktion.kennung),
                                 "Für %r fehlt das Verfahren"
                                 % aktion.kennung)
+
+
+class TestWelchesMailprogramm(unittest.TestCase):
+    """**Nicht nur Thunderbird.**
+
+    Ein Anwender meldete am 05.12.2026: »Senden versucht, Thunderbird
+    aufzurufen. Ich habe aber nur Evolution installiert.« SCANSuite
+    suchte nach einem Programmnamen statt nach der Einstellung der
+    Arbeitsumgebung — Evolution, KMail, Geary und Claws waren damit
+    alle übergangen.
+    """
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _gerufen(self, vorhanden, popen_scheitert=False):
+        """Was gestartet wird, wenn nur `vorhanden` installiert ist."""
+        rufe = []
+
+        def popen(befehl, **_):
+            if popen_scheitert and "xdg-email" in befehl[0]:
+                raise OSError("geht nicht")
+            rufe.append(befehl)
+
+        with mock.patch.object(
+                modul, "finde",
+                lambda n: "/usr/bin/%s" % n if n in vorhanden else None), \
+             mock.patch.object(modul.subprocess, "Popen", popen):
+            modul._an_mailprogramm("/tmp/scan.pdf")
+        return rufe
+
+    def test_zuerst_das_programm_des_anwenders(self):
+        """`xdg-email` öffnet, was in der Arbeitsumgebung eingestellt
+        ist — damit greift es für jedes Mailprogramm."""
+        rufe = self._gerufen({"xdg-email", "thunderbird"})
+        self.assertEqual(len(rufe), 1)
+        self.assertIn("xdg-email", rufe[0][0])
+        self.assertEqual(rufe[0][1], "--attach")
+
+    def test_thunderbird_als_rueckfall(self):
+        """**Nicht garantiert vorhanden.** Auf einem schlanken System
+        ohne Arbeitsumgebung — SCANSuite läuft auch als Dienst ohne
+        Fenster — kann `xdg-email` fehlen."""
+        rufe = self._gerufen({"thunderbird"})
+        self.assertIn("thunderbird", rufe[0][0])
+        self.assertIn("attachment=file://", rufe[0][2])
+
+    def test_scheitert_xdg_email_greift_der_rueckfall(self):
+        """Vorhanden heißt nicht startbar."""
+        rufe = self._gerufen({"xdg-email", "thunderbird"},
+                             popen_scheitert=True)
+        self.assertEqual(len(rufe), 1)
+        self.assertIn("thunderbird", rufe[0][0])
+
+    def test_ohne_beides_eine_erklaerung(self):
+        """**Und zwar eine, die weiterhilft.** »Thunderbird ist nicht
+        installiert« war die alte Meldung — sie nannte ein Programm,
+        das der Anwender gar nicht wollte."""
+        with self.assertRaises(modul.AktionGescheitert) as fehler:
+            self._gerufen(set())
+        text = str(fehler.exception)
+        self.assertIn("xdg-email", text)
+        self.assertIn("eingestellt", text)
+
+    def test_der_pfad_geht_unverfaelscht_durch(self):
+        """Ein Dateiname mit Leerzeichen darf die Argumentliste nicht
+        zerlegen."""
+        rufe = self._gerufen({"xdg-email"})
+        self.assertEqual(rufe[0][2], "/tmp/scan.pdf")
 
 
 if __name__ == "__main__":

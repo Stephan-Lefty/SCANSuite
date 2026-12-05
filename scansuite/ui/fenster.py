@@ -24,6 +24,7 @@ from .. import texterkennung
 from . import farben
 from . import hilfe as hilfe_modul
 from .cloudseite import Cloudseite
+from .arbeit import sofort_weiter
 from .fliesstext import Fliesstext
 
 #: Auflösungen, die jeder Flachbettscanner kann. Die Liste wird beim
@@ -467,7 +468,10 @@ class Hauptfenster(QMainWindow):
         # Werden von `ui/app.py` gesetzt, sobald es einen Dienst gibt.
         # Ohne Dienst bleiben sie wirkungslos - dann hält auch niemand
         # den Scanner fest.
-        self.dienst_anhalten = lambda: None
+        self.dienst_anhalten = sofort_weiter
+        """Wird von `ui.app` überschrieben. Die Vorgabe nimmt ein
+        Argument, weil der Assistent einen Rückruf übergibt — siehe
+        `app.Anwendung._dienst_anhalten`."""
         self.dienst_starten = lambda: None
         # Wird von `ui/app.py` gesetzt. Ohne Tray beendet das Schließen
         # das Programm, dann wäre der Hinweis schlicht falsch.

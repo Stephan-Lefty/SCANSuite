@@ -111,7 +111,7 @@ class Werkstatt:
         self.einstellungen = einstellungen
         self._scanne = scanne
         self._drucke = drucke or _an_drucker
-        self._maile = maile or _an_thunderbird
+        self._maile = maile or _an_mailprogramm
         self._texterkennung = texterkennung or _texterkennung
         self._lade_hoch = lade_hoch or cloud_modul.lade_hoch
         self._frage_senden = frage_senden
@@ -453,20 +453,56 @@ def _an_drucker(pfad, drucker=""):
             % fertig.stderr.decode(errors="replace").strip())
 
 
-def _an_thunderbird(pfad):
-    # Thunderbird erwartet eine Datei-URL; ein blanker Pfad mit
-    # Leerzeichen zerlegt die Argumentliste.
+def _an_mailprogramm(pfad):
+    """Eine neue Nachricht mit dem Scan als Anhang öffnen.
+
+    **Zuerst das Mailprogramm des Anwenders, dann Thunderbird.** Bis
+    zum 05.12.2026 suchte SCANSuite nur nach »thunderbird« und gab
+    sonst auf. Ein Anwender meldete: »Senden versucht, Thunderbird
+    aufzurufen. Ich habe aber nur Evolution installiert.« Evolution,
+    KMail, Geary, Claws — alle übergangen, weil nach einem
+    Programmnamen gesucht wurde statt nach der Einstellung.
+
+    `xdg-email` öffnet das Programm, das der Anwender in seiner
+    Arbeitsumgebung als Standard gewählt hat. Es gehört zu
+    `xdg-utils`, das praktisch jede Oberfläche mitbringt.
+
+    **Thunderbird bleibt als Rückfall**, denn `xdg-email` ist nicht
+    garantiert: Auf einem schlanken System ohne Arbeitsumgebung — und
+    SCANSuite läuft auch als Dienst ohne Fenster — kann es fehlen,
+    oder es ist kein Standardprogramm eingestellt.
+    """
+    # Eine Datei-URL, weil ein blanker Pfad mit Leerzeichen die
+    # Argumentliste zerlegt.
     adresse = Path(pfad).absolute().as_uri()
+
+    programm = finde("xdg-email")
+    if programm is not None:
+        try:
+            subprocess.Popen(
+                [programm, "--attach", str(pfad)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except (OSError, subprocess.SubprocessError) as fehler:
+            # Kein Abbruch: Vielleicht trägt Thunderbird noch.
+            logger.info("xdg-email ließ sich nicht starten: %s", fehler)
+
     try:
         programm = finde("thunderbird")
         if programm is None:
-            raise AktionGescheitert("Thunderbird ist nicht installiert.")
+            raise AktionGescheitert(
+                "Es ließ sich kein Mailprogramm öffnen. SCANSuite "
+                "fragt zuerst Ihre Arbeitsumgebung über »xdg-email«, "
+                "welches Programm für E-Mail zuständig ist — dafür "
+                "muss dort eines eingestellt sein. Ersatzweise sucht "
+                "es Thunderbird, und auch der ist nicht vorhanden.")
         subprocess.Popen(
             [programm, "-compose", "attachment=%s" % adresse],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError) as fehler:
         raise AktionGescheitert(
-            "Thunderbird ließ sich nicht starten: %s" % fehler) from fehler
+            "Das Mailprogramm ließ sich nicht starten: %s"
+            % fehler) from fehler
 
 
 @dataclass(frozen=True)

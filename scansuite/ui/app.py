@@ -205,13 +205,42 @@ class Anwendung(QObject):
     def _aufgegeben(self, kennung):
         return self._fehlstarts.get(kennung, 0) >= HOECHSTE_FEHLSTARTS
 
-    def _dienst_anhalten(self):
+    def _dienst_anhalten(self, dann=None):
+        """Den Tastendienst beenden, damit der Scanner frei wird.
+
+        **Mit `dann` wird nicht gewartet, sondern zurückgerufen.**
+
+        Bis zum 05.12.2026 wartete diese Methode immer — bis zu 30
+        Sekunden, und zwar im Thread, der das Fenster zeichnet. Ein
+        Anwender meldete »Absturz beim Start eines Testausdrucks,
+        Einrichtung muss wiederholt werden«: Das Fenster reagierte
+        nicht mehr, die Arbeitsumgebung legte ihre »Programm antwortet
+        nicht«-Frage darüber, und ein Klick auf »Beenden erzwingen«
+        sah aus wie ein Absturz.
+
+        Der Dienst merkt den Abbruch »spätestens nach einer Sekunde —
+        oder nach einem laufenden Scan«. Letzterer dauert mit
+        Texterkennung gut und gern zwanzig Sekunden.
+
+        **Ohne `dann` wird weiter gewartet, und das ist richtig:** Beim
+        Programmende muss das Gerät frei sein, bevor der Prozess
+        endet. Dort gibt es kein Fenster mehr, das einfrieren könnte.
+        """
         if self.faden is None or not self.faden.isRunning():
+            if dann is not None:
+                dann()
             return
+
+        if dann is not None:
+            # **Einmalig.** Ohne `SingleShotConnection` sammelt sich
+            # bei jedem Testscan eine weitere Verbindung an, und beim
+            # fünften Mal startet der Scan fünfmal.
+            self.faden.finished.connect(
+                dann, Qt.ConnectionType.SingleShotConnection)
+            self.faden.anhalten()
+            return
+
         self.faden.anhalten()
-        # Ein laufender Scan braucht seine Zeit; danach kehrt die
-        # Schleife zurück. Wir warten, damit das Gerät wirklich frei
-        # ist, bevor jemand ein anderes Programm startet.
         if not self.faden.wait(30000):
             logger.warning("Der Dienstfaden endet nicht, er wird "
                            "liegen gelassen")

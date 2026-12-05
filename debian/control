@@ -52,10 +52,18 @@ Depends: ${python3:Depends},
 # werden, was ein genormter Geschäftsbrief durch die Anordnung sagt —
 # die Benennung arbeitet dann schlechter, aber sie arbeitet. Deshalb
 # Recommends und nicht Depends.
+#
+# **xdg-utils gehört unter Recommends**, nicht unter Suggests. Darin
+# steckt `xdg-email`, und damit öffnet die Aktion »Als Anhang
+# verschicken« das Mailprogramm, das der Anwender eingestellt hat.
+# Fehlt es, sucht SCANSuite ersatzweise Thunderbird — wer Evolution,
+# KMail oder Geary benutzt, hätte dann nichts. Genau das hat ein
+# Anwender am 05.12.2026 gemeldet.
 Recommends: ocrmypdf,
             tesseract-ocr-deu,
             poppler-utils,
-            libnotify-bin
+            libnotify-bin,
+            xdg-utils
 # python3-keyring nur unter Suggests: Ohne Cloud-Zugang braucht es
 # niemand, und der Weg über einen synchronisierten Ordner kommt ganz
 # ohne Passwort aus. Fehlt es, bietet SCANSuite an, es per Klick

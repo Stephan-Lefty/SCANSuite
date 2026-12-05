@@ -21,6 +21,26 @@ from ..dienst import Dienst
 logger = logging.getLogger(__name__)
 
 
+def sofort_weiter(dann=None):
+    """Steht für »es gibt keinen Dienst, der anzuhalten wäre«.
+
+    Die Vorgabe für `dienst_anhalten` in Fenster und Assistent. Der
+    Rückruf wird gleich ausgeführt: Ohne laufenden Dienst ist der
+    Scanner frei, und ein Testscan kann sofort beginnen.
+
+    **Sie nimmt ein Argument, und das ist der Punkt.** Vorher stand
+    an beiden Stellen ein `lambda: None`. Nach dem Umbau auf den
+    Rückruf (05.12.2026) hätte das mit `TypeError` abgebrochen — und
+    zwar nur dort, wo der Assistent ohne laufende Anwendung benutzt
+    wird: im Test und beim ersten Start ohne Dienst.
+
+    Sie liegt hier und nicht in `fenster.py`, weil `assistent.py`
+    aus `fenster.py` importiert; der Gegenweg wäre ein Zirkelimport.
+    """
+    if dann is not None:
+        dann()
+
+
 class DienstFaden(QThread):
     """Lässt den Dienst laufen, ohne die Oberfläche anzuhalten."""
 

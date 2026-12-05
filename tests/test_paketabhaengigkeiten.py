@@ -84,6 +84,7 @@ FREMDPROGRAMME = {
     "tesseract": "tesseract",
     "rclone": "rclone",
     "thunderbird": "thunderbird",
+    "xdg-email": "xdg-utils",
     "notify-send": "libnotify-bin",
     "lp": "cups-client",
     "lpstat": "cups-client",

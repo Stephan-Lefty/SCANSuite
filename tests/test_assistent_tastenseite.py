@@ -351,3 +351,79 @@ class TestZuordnungMitSensortasten(Basis):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
+class TestDerTestscanFriertNichtEin(unittest.TestCase):
+    """**»Absturz beim Start eines Testausdrucks«** — joka63, 05.12.2026.
+
+    Es war keiner. Vor dem Testscan gibt SCANSuite den Scanner frei
+    und wartete dabei bis zu 30 Sekunden auf das Ende des
+    Tastendienstes — im Thread, der das Fenster zeichnet. Der Dienst
+    merkt den Abbruch »spätestens nach einer Sekunde — oder nach einem
+    laufenden Scan«, und ein Scan mit Texterkennung dauert gut zwanzig.
+
+    So lange reagierte das Fenster nicht. Die Arbeitsumgebung legt
+    dann ihre »Programm antwortet nicht«-Frage darüber, und ein Klick
+    auf »Beenden erzwingen« sieht aus wie ein Absturz — mit dem
+    Ergebnis, dass die Einrichtung von vorn beginnt.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(["test"])
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _seite(self):
+        assistent = modul.Einrichtungsassistent(
+            einstellungen=Einstellungen())
+        self.addCleanup(assistent.deleteLater)
+        assistent.scanner = _Scanner()
+        return assistent, assistent.page(assistent.seite_testscan)
+
+    def test_der_scan_wartet_auf_den_rueckruf(self):
+        """**Der Kern der Behebung.** Der Scan startet erst, wenn das
+        Gerät gemeldet frei ist — nicht nach Ablauf einer Frist."""
+        assistent, seite = self._seite()
+        rufe = []
+        assistent.dienst_anhalten = lambda dann=None: rufe.append(dann)
+        seite._jetzt_scannen = lambda: rufe.append("gescannt")
+
+        seite._scannen()
+
+        self.assertEqual(len(rufe), 1, "Es darf nicht sofort gescannt "
+                                       "werden")
+        self.assertTrue(callable(rufe[0]),
+                        "dienst_anhalten braucht einen Rückruf")
+
+    def test_der_rueckruf_startet_den_scan(self):
+        assistent, seite = self._seite()
+        gescannt = []
+        seite._jetzt_scannen = lambda: gescannt.append(True)
+        # Kein Dienst läuft: Die Vorgabe ruft sofort zurück.
+        seite._scannen()
+        self.assertEqual(gescannt, [True])
+
+    def test_der_anwender_erfaehrt_warum_es_dauert(self):
+        """**Ein Fortschritt ohne Erklärung ist ein Hänger.** Wer
+        »Scanner wird freigegeben« liest, wartet; wer nichts liest,
+        klickt."""
+        _, seite = self._seite()
+        seite._jetzt_scannen = lambda: None
+        seite._scannen()
+        self.assertIn("freigegeben", seite.stand.text())
+        self.assertIn("dauern", seite.stand.text())
+
+    def test_die_vorgabe_nimmt_einen_rueckruf(self):
+        """**Sonst bricht es mit TypeError ab**, und zwar genau dort,
+        wo kein Dienst läuft: im Test und beim ersten Start."""
+        from scansuite.ui.arbeit import sofort_weiter
+        gerufen = []
+        sofort_weiter(dann=lambda: gerufen.append(True))
+        sofort_weiter()
+        self.assertEqual(gerufen, [True])

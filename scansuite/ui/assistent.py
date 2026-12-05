@@ -41,7 +41,7 @@ from ..tasten.geraete import Scanner, finde_scanner
 from ..tasten.usb import UsbFehler
 from . import farben
 from . import hilfe as hilfe_modul
-from .arbeit import Scanfaden, Tastenfaenger
+from .arbeit import Scanfaden, Tastenfaenger, sofort_weiter
 from .cloudseite import Cloudseite
 from .fenster import AUFLOESUNGEN, MODI, auswahlfeld
 from .fliesstext import Fliesstext
@@ -1120,10 +1120,22 @@ class TestscanSeite(Seite):
         self.setButtonText(QWizard.FinishButton, "Fertig")
 
     def _scannen(self):
+        """Den Testscan anstoßen — in zwei Schritten.
+
+        **Erst das Gerät freigeben, dann scannen**, und zwischen
+        beidem darf das Fenster nicht einfrieren. Bis zum 05.12.2026
+        stand hier ein blockierender Aufruf; ein Anwender meldete
+        daraufhin »Absturz beim Start eines Testausdrucks«. Es war
+        kein Absturz, sondern bis zu 30 Sekunden Stillstand — und die
+        Arbeitsumgebung bot an, das Programm abzuschießen.
+        """
         self.knopf.setEnabled(False)
-        # Erst das Gerät freigeben - siehe Einrichtungsassistent.
-        self._sage("Scanner wird freigegeben …")
-        self.assistent.dienst_anhalten()
+        self._sage("Scanner wird freigegeben … (das kann einen "
+                   "Augenblick dauern, wenn gerade gescannt wird)")
+        self.assistent.dienst_anhalten(dann=self._jetzt_scannen)
+
+    def _jetzt_scannen(self):
+        """Der Scanner ist frei — jetzt wirklich scannen."""
         self._sage("Wird gescannt … bitte warten.")
         self.faden = Scanfaden(self.assistent.scanner,
                                self.assistent.einstellungen, self)
@@ -1187,7 +1199,15 @@ class Einrichtungsassistent(QWizard):
         # argument«. Am 01.12.2026 im Betrieb aufgefallen: Der Zyklus
         # abgeben/scannen/zurücknehmen war im Dienst gebaut und im
         # Assistenten vergessen.
-        self.dienst_anhalten = dienst_anhalten or (lambda: None)
+        self.dienst_anhalten = dienst_anhalten or sofort_weiter
+        """Hält den Tastendienst an und ruft `dann` zurück, sobald der
+        Scanner frei ist.
+
+        **Nimmt ein Argument, und das ist wichtig.** Die Vorgabe war
+        ein `lambda: None` ohne Parameter; nach dem Umbau auf den
+        Rückruf hätte sie mit `TypeError` abgebrochen — und zwar nur
+        dort, wo der Assistent ohne laufende Anwendung benutzt wird,
+        also im Test und beim ersten Start ohne Dienst."""
         self.dienst_starten = dienst_starten or (lambda: None)
         self.setWindowTitle("SCANSuite einrichten")
         self.setWizardStyle(QWizard.ModernStyle)
@@ -1221,7 +1241,7 @@ class Einrichtungsassistent(QWizard):
         self.seite_ablage = self.addPage(AblageSeite(self))
         self.addPage(CloudSeite(self))
         self.addPage(QualitaetsSeite(self))
-        self.addPage(TestscanSeite(self))
+        self.seite_testscan = self.addPage(TestscanSeite(self))
 
         self.setButtonText(QWizard.NextButton, "Weiter")
         self.setButtonText(QWizard.BackButton, "Zurück")
