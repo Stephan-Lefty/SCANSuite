@@ -13,6 +13,7 @@ wird deshalb nicht geprüft, ob *gemeldet* wird, sondern **wohin**.
 """
 
 import logging
+import os
 import unittest
 from unittest import mock
 
@@ -176,6 +177,16 @@ class TestBefehl(unittest.TestCase):
 
     def setUp(self):
         logging.disable(logging.CRITICAL)
+        # **`SCANSUITE_STILL` muss hier weg.** Der Schalter schaltet
+        # genau das ab, was diese Klasse prüft. Am 05.12.2026 lief ein
+        # Testlauf mit gesetztem Schalter: vier Tests rot, obwohl am
+        # Code nichts fehlte. Auf dem Bauserver ist die Variable nicht
+        # gesetzt — es wäre dort also nie aufgefallen, und wer beim
+        # Entwickeln still testet, hätte vier Fehlalarme dauerhaft im
+        # Lauf.
+        still = mock.patch.dict(os.environ, {"SCANSUITE_STILL": "0"})
+        still.start()
+        self.addCleanup(still.stop)
 
     def tearDown(self):
         logging.disable(logging.NOTSET)
