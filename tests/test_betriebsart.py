@@ -24,8 +24,19 @@ class _Geraet:
 
 
 class _Option:
+    """Eine setzbare Option — etwa die Warteoption.
+
+    Fahnen aus der echten Messung am eigenen Gerät (05.12.2026):
+    `button-controlled` trägt cap 5, also `CAP_SOFT_SELECT |
+    CAP_SOFT_DETECT`. **Kein `CAP_HARD_SELECT`** — genau deshalb ist
+    sie keine Sensortaste, und genau das soll geprüft werden.
+    """
+
     setzbar = True
     inaktiv = False
+    name = "button-controlled"
+    typ = 0                     # TYP_BOOL
+    faehigkeiten = 5
 
 
 class _SaneGeraet:
@@ -36,6 +47,30 @@ class _SaneGeraet:
         return self._optionen
 
 
+def _sensortaste(name):
+    """Eine Taste, wie `genesys` sie führt.
+
+    Fahnen aus der echten Ausgabe einer CanoScan LiDE 35
+    (05.12.2026): `--scan[=(yes|no)] [no] [hardware]`.
+    """
+    from scansuite.scannen import sane
+
+    class O:
+        pass
+    o = O()
+    o.name = name
+    o.typ = sane.TYP_BOOL
+    o.faehigkeiten = sane.CAP_HARD_SELECT | sane.CAP_SOFT_DETECT
+    o.titel = "%s button" % name.capitalize()
+    o.setzbar = False
+    o.inaktiv = False
+    return o
+
+
+#: Die vier Tasten der LiDE 35.
+LIDE_35 = {n: _sensortaste(n) for n in ("scan", "file", "email", "copy")}
+
+
 class TestWasMoeglichIst(unittest.TestCase):
 
     def test_mit_endpunkt_und_warteoption_alle_drei(self):
@@ -44,6 +79,30 @@ class TestWasMoeglichIst(unittest.TestCase):
             _Geraet(), _SaneGeraet({"button-controlled": _Option()}))
         self.assertEqual(wege, [modul.EINZELNE_TASTEN, modul.EINE_TASTE,
                                 modul.OHNE_TASTEN])
+
+    def test_der_fall_der_lide_35(self):
+        """**Der Fall, für den Weg D gebaut wurde.** Kein brauchbarer
+        Interrupt-Endpunkt, keine Warteoption — aber vier Tasten als
+        Sensoroptionen. Fahnen aus der echten Ausgabe eines
+        Forum-Anwenders vom 05.12.2026."""
+        wege = modul.moeglich(_Geraet(mit_lauschstelle=False),
+                              _SaneGeraet(LIDE_35))
+        self.assertEqual(wege, [modul.SENSORTASTEN, modul.OHNE_TASTEN])
+
+    def test_sensortasten_vor_der_warteoption(self):
+        """**Beide halten das Gerät fest, aber nur einer
+        unterscheidet die Tasten.** Wer vier Tasten hat, soll nicht
+        auf eine Funktion verzichten."""
+        wege = modul.moeglich(
+            _Geraet(mit_lauschstelle=False),
+            _SaneGeraet({**LIDE_35, "wait-for-button": _Option()}))
+        self.assertEqual(wege, [modul.SENSORTASTEN, modul.EINE_TASTE,
+                                modul.OHNE_TASTEN])
+
+    def test_der_usb_weg_bleibt_vorne(self):
+        """Er ist der einzige, der das Gerät zwischendurch freigibt."""
+        wege = modul.moeglich(_Geraet(), _SaneGeraet(LIDE_35))
+        self.assertEqual(wege[0], modul.EINZELNE_TASTEN)
 
     def test_nur_warteoption(self):
         """Der Fall, für den Weg C gebaut wurde: ein Gerät ohne
@@ -107,8 +166,8 @@ class TestVorschlag(unittest.TestCase):
 class TestWasDerAnwenderLiest(unittest.TestCase):
 
     def test_jede_betriebsart_hat_namen_und_erklaerung(self):
-        for art in (modul.EINZELNE_TASTEN, modul.EINE_TASTE,
-                    modul.OHNE_TASTEN):
+        for art in (modul.EINZELNE_TASTEN, modul.SENSORTASTEN,
+                    modul.EINE_TASTE, modul.OHNE_TASTEN):
             with self.subTest(art=art):
                 self.assertTrue(modul.name(art))
                 self.assertGreater(len(modul.erklaerung(art)), 40)

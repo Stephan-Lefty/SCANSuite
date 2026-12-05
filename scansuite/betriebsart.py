@@ -35,6 +35,21 @@ logger = logging.getLogger(__name__)
 #: Belegt an der CanoScan LiDE 400 (Treiber `pixma`).
 EINZELNE_TASTEN = "einzelne_tasten"
 
+#: **Alle Tasten einzeln** — über SANE-Sensoroptionen.
+#:
+#: Derselbe Nutzen wie `EINZELNE_TASTEN`, aber über SANE statt über
+#: USB: Der Treiber führt je Taste eine Option mit der Fahne
+#: `CAP_HARD_SELECT`, und SCANSuite fragt sie zyklisch ab.
+#:
+#: Für `genesys`-Geräte der einzige Weg zu allen Tasten — am
+#: 05.12.2026 an einer CanoScan LiDE 35 belegt, dass die vier
+#: Optionen da und richtig gekennzeichnet sind (`scan`, `file`,
+#: `email`, `copy`).
+#:
+#: **Der Preis:** Das Gerät bleibt offen, solange gelauscht wird. Ein
+#: anderes Scanprogramm kommt in dieser Zeit nicht daran.
+SENSORTASTEN = "sensortasten"
+
 #: **Eine Taste, irgendeine** — über die SANE-Warteoption.
 #:
 #: Der Scan selbst wartet, bis am Gerät gedrückt wird. Welche Taste
@@ -56,6 +71,7 @@ OHNE_TASTEN = "ohne_tasten"
 #: Was in der Oberfläche steht.
 NAMEN = {
     EINZELNE_TASTEN: "Jede Taste einzeln",
+    SENSORTASTEN: "Jede Taste einzeln (über den Treiber)",
     EINE_TASTE: "Eine Taste löst einen Scan aus",
     OHNE_TASTEN: "Ohne Tasten — nur scannen",
 }
@@ -65,6 +81,13 @@ ERKLAERUNGEN = {
         "Ihr Gerät meldet jeden Tastendruck von selbst. Jede Taste "
         "lässt sich einzeln belegen, und andere Scanprogramme kommen "
         "zwischendurch an den Scanner."),
+    SENSORTASTEN: (
+        "Der Treiber Ihres Geräts führt jede Taste als eigene "
+        "Option. SCANSuite fragt sie regelmäßig ab, deshalb lässt "
+        "sich jede Taste einzeln belegen.\n\n"
+        "Solange SCANSuite lauscht, ist der Scanner belegt: Ein "
+        "anderes Scanprogramm kommt in dieser Zeit nicht daran. Über "
+        "den Pause-Schalter in der Leiste geben Sie ihn frei."),
     EINE_TASTE: (
         "Ihr Gerät meldet keine einzelnen Tasten, aber der Scan kann "
         "warten, bis Sie am Gerät drücken. Welche Taste es war, "
@@ -97,7 +120,12 @@ def moeglich(geraet, sane_geraet=None):
         wege.append(EINZELNE_TASTEN)
 
     if sane_geraet is not None:
-        from . import tastenwarten
+        from . import tastensensor, tastenwarten
+        # **Sensortasten vor der Warteoption.** Beide halten das Gerät
+        # fest, aber nur der eine Weg unterscheidet die Tasten. Wer
+        # vier Tasten hat, soll nicht auf eine Funktion verzichten.
+        if tastensensor.kann_sensoren(sane_geraet):
+            wege.append(SENSORTASTEN)
         if tastenwarten.kann_warten(sane_geraet):
             wege.append(EINE_TASTE)
 
