@@ -29,7 +29,7 @@ Wege, und kein Treiber bietet alle an.
 | **A** | USB-Interrupt-Endpunkt, an SANE vorbei | ja | nein, gibt zwischendurch frei |
 | **B** | `button-1`/`button-2` zyklisch lesen | ja | nein | 
 | **C** | `button-controlled` / `wait-for-button` | **nein** | ja, ein Scan läuft |
-| **D** | Sensoroptionen mit `CAP_HARD_SELECT` | ja | nein |
+| **D** | Sensoroptionen mit `CAP_HARD_SELECT` | ja | ja, Verbindung offen |
 
 **Weg B ist verworfen.** Im `pixma`-Backend belegt
 `update_button_state()` die Fahnen mit ihrem alten Wert vor; nach dem
@@ -46,7 +46,7 @@ eigenen USB-Weg zu bauen.
 | `epson2` | `wait-for-button` | C |
 | `epson` | `wait-for-button` | C |
 | `hp5590` | `wait-for-button` | C |
-| `genesys` | Gruppe »Scanner sensors and buttons«: Scan, Copy, Email, File, OCR, Extra, Power, »PDF function button 1–4«; dazu `page-loaded` | D |
+| `genesys` | Gruppe »Scanner sensors and buttons«: Scan, Copy, Email, File, OCR, Extra, Power, »PDF function button 1–4«; dazu `page-loaded` | **D, belegt** |
 | `plustek` | »This option reflects the status of the scanner buttons«, »Scanner button %d« | D |
 | `canon_dr` | `button-3` | D (unsicher) |
 | `fujitsu`, `epjitsu`, `gt68xx`, `p5` | nur `page-loaded` | keiner |
@@ -83,8 +83,12 @@ scanimage -A -d pixma:… | grep -i button
 | `button-2` | int | 68 | soft-detect, advanced |
 
 **`pixma` trägt `CAP_HARD_SELECT` nicht** (das wäre Bit 1, Wert 2).
-Weg D lässt sich hier also bauen, aber nicht erproben — dafür braucht
-es ein `genesys`- oder `plustek`-Gerät.
+Weg D ließ sich hier also bauen, aber nicht erproben — gemessen hat
+ihn am selben Tag ein Anwender mit einer LiDE 35 (siehe unten).
+
+Zum Vergleich, was `scanimage` anzeigt: Bei `pixma` steht
+`[read-only]` hinter diesen Optionen, bei `genesys` steht
+`[hardware]`. **Der Unterschied ist der ganze Grund für Weg D.**
 
 ## Welches Gerät über welchen Treiber läuft
 
@@ -100,20 +104,62 @@ done
 |---|---|---|
 | CanoScan LiDE 400 | `pixma` | A (im Betrieb), C |
 | CanoScan LiDE 110 | `genesys` | D, kein C |
-| CanoScan LiDE 35 | `genesys` | D, kein C |
+| CanoScan LiDE 35 | `genesys` | **D belegt** (25 Drücke, 4 Tasten), kein C |
 | Epson Perfection 1240U | `epson2` | C |
 
 Die LiDE 35 läuft **nicht** über `plustek`, obwohl das naheliegt — die
 Treffer dort gehören zur CanoScan N1240U/LiDE30. Ebenso ist der
 »1240«-Treffer in `snapscan` ein Acer 1240, nicht der Epson.
 
+## Weg D ist belegt (05.12.2026, CanoScan LiDE 35)
+
+Ein Anwender aus dem Forum hat mit `werkzeuge/tastenprobe.py` an einer
+CanoScan LiDE 35 gemessen (Treiber `genesys`, LMDE):
+
+```
+4 Tasten über SANE gefunden:
+   scan                     Scan button
+   file                     File button
+   email                    Email button
+   copy                     Copy button
+
+      2.4s  copy      3.4s  scan      4.0s  file      4.9s  email
+      5.5s  email     6.1s  email     7.9s  file      8.5s  scan
+      …
+ERGEBNIS: Dieser Weg funktioniert.
+25 Tastendrücke erkannt, auf 4 verschiedenen Tasten:
+   copy 8x · email 6x · file 5x · scan 6x
+```
+
+**Drei Dinge sind damit belegt:**
+
+*Die Optionen liefern Werte.* Das war die offene Frage — bei `pixma`
+stehen ähnliche Optionen im Treiber und melden konstant Null.
+
+*Die Tasten sind unterscheidbar.* Alle vier getrennt, über 60 Sekunden
+hinweg, ohne Verwechslung. Weg D ist damit so gut wie Weg A und
+deutlich besser als Weg C, der nur »irgendeine Taste« kennt.
+
+*Der Takt von 0,3 s reicht.* Zwei Drücke im Abstand von 0,6 Sekunden
+(5,5 s und 6,1 s) wurden beide erkannt.
+
+Nebenbei ergibt sich, dass `genesys` den Tastenstand **beim Auslesen
+zurücksetzt**: Sonst hätte eine gehaltene Taste Dauerfeuer erzeugt.
+Die Flankenerkennung in `tastensensor.gedrueckt()` deckt trotzdem auch
+den anderen Fall ab — es gibt keinen Grund anzunehmen, dass alle
+Treiber das so machen.
+
 ## Was noch ungemessen ist
 
-*Ob `genesys`-Sensoroptionen an einem echten Gerät brauchbare Werte
-liefern.* Dass die Namen im Treiber stehen, ist **kein Beweis** — bei
-`pixma` stehen ähnliche Optionen drin und melden konstant Null. Zwei
-Anwender mit LiDE 110 und LiDE 35 sind am 05.12.2026 um die Messung
-gebeten worden.
+*Ob dabei Tastendrücke verloren gingen.* 25 wurden erkannt; wie oft
+der Anwender gedrückt hat, ist nicht bekannt. Für den Takt wäre das
+die genauere Auskunft.
+
+*Ob die LiDE 110 dasselbe tut.* Gleicher Treiber, aber anderes Modell;
+`genesys` führt je Modell eigene Tastenlisten (die LiDE 110 hat bei
+manchen Fassungen »PDF function button 1–4« statt scan/file/email/copy).
+Harry hat gesagt, dass er den Scanner nicht braucht — das wird
+voraussichtlich offen bleiben, und das ist in Ordnung.
 
 *Ob der Epson Perfection 1240U `wait-for-button` beherrscht.* Der
 Treiber fragt das Gerät; `epson2` enthält auch den Fall »push button

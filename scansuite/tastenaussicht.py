@@ -38,6 +38,17 @@ MELDET_TASTEN = {
     "pixma": "An der CanoScan LiDE 400 belegt.",
 }
 
+#: Treiber, die ihre Tasten über **SANE-Optionen** hergeben — belegt.
+#:
+#: Das ist ein anderer Weg als der Interrupt-Endpunkt, und für diese
+#: Treiber der richtige. `genesys` steht hier, weil ein Anwender am
+#: 05.12.2026 an einer CanoScan LiDE 35 gemessen hat: 25 Tastendrücke
+#: in 60 Sekunden, alle vier Tasten einzeln unterschieden.
+MELDET_UEBER_SANE = {
+    "genesys": ("An einer CanoScan LiDE 35 gemessen — vier Tasten "
+                "einzeln, über den Treiber statt über USB."),
+}
+
 #: Treiber, bei denen nach Rückmeldungen **nichts** ankommt.
 #:
 #: Hier steht nur, was Anwender gemeldet haben — nicht, was ich
@@ -45,11 +56,12 @@ MELDET_TASTEN = {
 #: beiden registrierte das Anlernen keinen einzigen Tastendruck. Der
 #: Interrupt-Endpunkt ist im Gerät vorhanden und wird gefunden; er
 #: liefert nur nichts.
+#: **`genesys` steht hier nicht mehr.** Am Interrupt-Endpunkt meldet
+#: es tatsächlich nichts — aber über SANE-Optionen schon, und das ist
+#: seit 05.12.2026 belegt. Es in dieser Liste zu führen hieße, zwei
+#: Anwendern zu sagen, ihr Gerät könne nichts, während es gerade
+#: funktioniert. Siehe `MELDET_UEBER_SANE`.
 MELDET_NICHTS = {
-    "genesys": ("Zwei Anwender mit CanoScan-Geräten (LiDE 110, "
-                "LiDE 35) haben gemeldet, dass am Interrupt-Endpunkt "
-                "kein Tastendruck ankommt. Dieser Treiber führt die "
-                "Tasten aber als eigene Optionen — darüber geht es."),
     "epson": ("Ein Anwender mit einem Epson 1240U hat gemeldet, dass "
               "keine Taste gefunden wird."),
 }
@@ -128,6 +140,10 @@ def aussicht(treiber):
     treiber = treiber.lower()
     if treiber in MELDET_TASTEN:
         return BELEGT, MELDET_TASTEN[treiber]
+    if treiber in MELDET_UEBER_SANE:
+        # **Belegt, nur auf dem anderen Weg.** Für den Anwender ist
+        # das dasselbe Ergebnis: Seine Tasten funktionieren.
+        return BELEGT, MELDET_UEBER_SANE[treiber]
     if treiber in MELDET_NICHTS:
         return VORAUSSICHTLICH_NICHT, MELDET_NICHTS[treiber]
     return UNBEKANNT, ("Für diesen Treiber liegt keine Rückmeldung "

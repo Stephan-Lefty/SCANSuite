@@ -19,12 +19,26 @@ installierten Treibern nachgesehen (`forschung/treiberwege.md`):
 Power und »PDF function button 1–4«. Für die CanoScan LiDE 110 und die
 LiDE 35 ist das der einzige Weg zu den Tasten.
 
-**Was hier ungemessen ist.** Dass die Optionen im Treiber stehen, ist
-**kein Beweis**, dass sie am Gerät Werte liefern: Bei `pixma` stehen
-`button-1` und `button-2` drin und melden konstant Null. Dieses Modul
-ist an einem `pixma`-Gerät entstanden, das die Fahne gar nicht trägt —
-erprobt ist es also **nicht**. Zwei Anwender sind um die Messung
-gebeten worden.
+**Am 05.12.2026 an echter Hardware belegt.** Ein Anwender aus dem
+Forum hat seine CanoScan LiDE 35 (Treiber `genesys`, LMDE) 60 Sekunden
+lang gemessen: **25 Tastendrücke, alle vier Tasten einzeln
+unterschieden**, keine Dublette und kein Dauerfeuer.
+
+      2.4s  copy      3.4s  scan      4.0s  file      4.9s  email
+      5.5s  email     6.1s  email     7.9s  file      8.5s  scan
+      …
+      copy 8x · email 6x · file 5x · scan 6x
+
+Zwei Dinge sind damit mitbelegt: Der Treiber setzt den Tastenstand
+beim Auslesen zurück — sonst hätte eine gehaltene Taste Dauerfeuer
+erzeugt. Und der Abfragetakt von 0,3 s reicht: Zwei Drücke im Abstand
+von 0,6 s (5,5 s und 6,1 s) wurden beide erkannt.
+
+Dass die Optionen im Treiber stehen, wäre allein **kein Beweis**
+gewesen: Bei `pixma` stehen `button-1` und `button-2` drin und melden
+konstant Null. Entstanden ist dieses Modul an genau so einem Gerät,
+das die Fahne nicht trägt — gemessen hat es ein Fremder mit anderer
+Hardware.
 
 **Der Preis dieses Wegs:** Das Gerät bleibt offen, solange gelauscht
 wird. Ein anderes Scanprogramm kommt in dieser Zeit nicht daran. Beim

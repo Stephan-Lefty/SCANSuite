@@ -204,10 +204,17 @@ class TestSensorereignis(unittest.TestCase):
 
 class TestWasDasModulDokumentiert(unittest.TestCase):
 
-    def test_dass_der_takt_geraten_ist(self):
-        """**Keine Messung vortäuschen.** Es gibt hier kein
-        genesys-Gerät, an dem sich der Wert einstellen ließe."""
-        self.assertIn("geraten", modul.__doc__)
+    def test_dass_der_takt_gemessen_ist_und_von_wem(self):
+        """**Dieser Test stand vorher auf dem Kopf** und verlangte das
+        Wort »geraten«. Am 05.12.2026 hat ein Anwender den Takt an
+        seiner CanoScan LiDE 35 bestätigt: 25 Drücke in 60 Sekunden,
+        alle erkannt.
+
+        Dass es ein Fremder war, steht mit dabei — hier gibt es kein
+        `genesys`-Gerät, und das bestimmt die Reichweite der Aussage.
+        """
+        self.assertIn("25 Tastendrücke", modul.__doc__)
+        self.assertIn("kein `genesys`-Gerät", modul.__doc__)
 
     def test_dass_zwischen_den_fragen_nichts_ankommt(self):
         self.assertIn("blind", modul.__doc__)

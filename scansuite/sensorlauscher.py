@@ -8,9 +8,17 @@ SCANSuite blind.
 
 Daraus folgt der Takt. Zu langsam gefragt, und ein kurzer Tastendruck
 geht verloren; zu schnell, und das Gerät wird mit Abfragen beschäftigt,
-die niemandem nützen. `TAKT_S` ist der Kompromiss — und der Wert ist
-geraten, nicht gemessen: Es gibt hier kein Gerät, an dem er sich
-messen ließe.
+die niemandem nützen.
+
+**`TAKT_S` ist am 05.12.2026 an einer CanoScan LiDE 35 bestätigt
+worden**: 25 Tastendrücke in 60 Sekunden, alle erkannt — darunter zwei
+im Abstand von 0,6 Sekunden. Gemessen hat das ein Anwender aus dem
+Forum; hier steht kein `genesys`-Gerät.
+
+Dabei zeigte sich auch, dass `genesys` den Tastenstand beim Auslesen
+zurücksetzt. Eine gehaltene Taste erzeugt deshalb kein Dauerfeuer —
+die Flankenerkennung in `tastensensor.gedrueckt()` deckt den anderen
+Fall ab, für Treiber, die das nicht tun.
 
 **Warum trotzdem ein eigenes Modul.** Man könnte dies in den
 bestehenden `Tastenlauscher` hineinbauen. Dagegen spricht, dass der
@@ -28,11 +36,14 @@ logger = logging.getLogger(__name__)
 
 #: Wie oft nachgefragt wird, in Sekunden.
 #:
-#: **Geraten, nicht gemessen.** Drei Zehntel ist kurz genug, dass ein
-#: normaler Tastendruck nicht durchfällt, und lang genug, dass die
-#: Abfrage nicht zur Dauerlast wird. Wer ein `genesys`-Gerät hat und
-#: Tastendrücke verliert, sollte diesen Wert kennen — deshalb steht er
-#: hier oben und nicht im Code versteckt.
+#: **An einer CanoScan LiDE 35 bestätigt** (05.12.2026): 25 Drücke in
+#: 60 Sekunden, alle erkannt, der engste Abstand 0,6 Sekunden. Drei
+#: Zehntel ist kurz genug, dass ein normaler Tastendruck nicht
+#: durchfällt, und lang genug, dass die Abfrage nicht zur Dauerlast
+#: wird.
+#:
+#: Wer dennoch Tastendrücke verliert, soll den Wert finden können —
+#: deshalb steht er hier oben und nicht im Code versteckt.
 TAKT_S = 0.3
 
 #: Wie lange höchstens gelauscht wird, bevor neu begonnen wird.

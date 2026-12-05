@@ -11,9 +11,15 @@
 > presented as universal. Three out of four reports from the community
 > described a program waiting for button presses that never arrive.
 >
-> The rebuild under way: SCANSuite should **first ask what your device
-> offers** and then pick a path that fits — or say honestly that there
-> is none for your device. Scanning itself is unaffected.
+> **Status, evening of 2026-12-05:** The rebuild is well under way.
+> SCANSuite now asks first what a device offers and picks a path
+> accordingly — the second path, via driver options, is confirmed on a
+> CanoScan LiDE 35 with all four buttons individually. Where there is
+> no path, the program says so instead of listening into the void.
+>
+> **What is still missing:** the guided setup. It still offers button
+> learning to every device, including those where there is nothing to
+> learn. No new release goes out while that is the case.
 >
 > If you have already installed SCANSuite, feel free to keep it; it
 > does no harm. Removing it leaves no traces: `./deinstall.sh`.
@@ -236,30 +242,40 @@ the name that would result. The original is left untouched.
 
 ## Which scanners
 
-> **Please read this first — as of 2026-12-04.** SCANSuite reads the
-> buttons from the **USB interrupt endpoint**. That is proven to work
-> on Canon scanners using the `pixma` driver. Four users have tried
-> other devices by now, and for three of them the learning step
-> registers no button press at all — two CanoScan models on the
-> `genesys` driver and an older Epson.
+> **As of 2026-12-05 — two paths instead of one.** SCANSuite used to
+> read buttons only from the **USB interrupt endpoint**. That was
+> measured on a single device and presented as universal; three out of
+> four users then faced a program waiting for button presses that
+> never arrive.
 >
-> The cause is in the program: that decision was measured on exactly
-> one device. Scanners that do not report their buttons over an
-> interrupt endpoint are currently out of reach.
+> By now SCANSuite **asks first what your device offers** and picks
+> accordingly:
 >
-> **To see which driver your device uses**, run `scansuite --geraete`
-> and look at the line "Was SANE kennt": if it says `pixma:`, your
-> chances are good. Anything else, and the learning step will
-> probably find nothing.
+> | Path | For whom | Status |
+> |---|---|---|
+> | USB interrupt | Canon via `pixma` | confirmed on the CanoScan LiDE 400 |
+> | Driver options | `genesys`, `plustek` and others | confirmed on the CanoScan LiDE 35 — 25 button presses, four buttons individually |
+> | none | devices that do not expose their buttons | SCANSuite says so instead of listening into the void |
 >
-> This is being worked on. A report including the output of
-> `scansuite --geraete` helps.
+> The second path covers the **older CanoScan models** that run on
+> `genesys` — exactly the devices where nothing arrived before.
+>
+> **To see where you stand**, run `scansuite --geraete` and look under
+> "Wie kommt SCANSuite an die Tasten?". It shows the measured path for
+> your device, not a guess from a list.
 
 **Verified on real hardware:**
 
 | Make | Model | Buttons |
 |---|---|---|
 | Canon | CanoScan LiDE 400 | PDF, PDF finish, AUTO SCAN, COPY, SEND |
+
+> **Devices that expose their buttons through the driver need no entry
+> here.** There SCANSuite reads the buttons complete with their labels
+> from the driver options — there is no profile for anyone to measure.
+> This path is confirmed on a **CanoScan LiDE 35** (`genesys`): four
+> buttons — Scan, File, Email, Copy —, 25 presses in 60 seconds, each
+> one recognised separately.
 
 If your device is listed, you can pick its profile during setup. Other
 profiles are taken from the SANE driver source and have not been
@@ -272,25 +288,32 @@ which byte carries the button code. The same method yields, for the
 LiDE 400, exactly the byte documented in the driver source — which is
 the proof that it works.
 
-The scanner has to report its buttons through a USB interrupt
-endpoint — and **far from all of them do**.
+Learning mode needs a USB interrupt endpoint, and **not every device
+has one**. For scanners that expose their buttons through the driver it
+is not needed: there the buttons appear in the driver options complete
+with their labels, so there is nothing to learn.
 
 ### Which driver runs your device
 
-Everything depends on this, and here is the uncomfortable part first:
-**button detection is only proven to work with Canon devices.** The
-SANE driver `pixma` is named after Canon's product line and serves
-Canon exclusively; every other make runs on a different driver, and
-for none of those is there a successful case on record.
-
-The dividing line even cuts through Canon's own CanoScan range:
+This decides which path SCANSuite takes to your buttons. **Every
+driver does it differently, and no driver can do everything.**
 
 | Driver | Devices | Outlook |
 |---|---|---|
-| **pixma** | about 280 Canon models from the PIXMA MP, MG, MX, TR, TS, E and G lines — among flatbeds **only CanoScan LiDE 300 and 400** | Every button separately. Proven on the LiDE 400. |
-| **genesys** | CanoScan LiDE 35, 40, 50, 60, 80, 90, 100, 110, 120, 200, 210, 220, 500F, 700F; plus Plustek OpticBook and OpticFilm, HP ScanJet, Medion, Xerox, Syscan, Pentax, Visioneer | Two users report: **no button press arrives.** |
-| **epson2** | Epson devices | No report yet. The driver does know "wait for button". |
-| anything else | | Unknown. |
+| **pixma** | about 280 Canon models from the PIXMA MP, MG, MX, TR, TS, E and G lines — among flatbeds **only CanoScan LiDE 300 and 400** | Every button separately, via USB interrupt. Confirmed on the LiDE 400. |
+| **genesys** | CanoScan LiDE 35, 40, 50, 60, 80, 90, 100, 110, 120, 200, 210, 220, 500F, 700F; plus Plustek OpticBook and OpticFilm, HP ScanJet, Medion, Xerox, Syscan, Pentax, Visioneer | Every button separately, via the driver. **Confirmed on the LiDE 35** — 25 presses, four buttons kept apart. |
+| **plustek** | Plustek, Canon N1240U and LiDE 30, Mustek, UMAX | Buttons via the driver. No report yet. |
+| **epson2** | Epson devices | Only "wait for button" — one function for all buttons, not individually. No report yet. |
+| anything else | | Unknown. `scansuite --geraete` measures it for your device. |
+
+The drivers differ not only in **whether** they expose the buttons but
+in **how precisely**: with `epson2`, SCANSuite only learns that a
+button was pressed, not which one. That leaves one function instead of
+four.
+
+How this table came about is documented in
+[forschung/treiberwege.md](forschung/treiberwege.md) (German), with the
+commands so it can be verified.
 
 **How to find out where you stand:**
 

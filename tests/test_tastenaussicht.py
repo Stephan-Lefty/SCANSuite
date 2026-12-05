@@ -58,11 +58,28 @@ class TestUrteil(unittest.TestCase):
         urteil, _ = modul.aussicht("pixma")
         self.assertEqual(urteil, modul.BELEGT)
 
-    def test_genesys_voraussichtlich_nicht(self):
-        """Zwei Anwender, zwei CanoScan, kein Tastendruck."""
+    def test_genesys_ist_belegt_ueber_sane(self):
+        """**Dieser Test stand vorher auf dem Kopf.** Bis zum
+        05.12.2026 galt `genesys` als »voraussichtlich nicht«, weil am
+        Interrupt-Endpunkt nichts ankam. Dann hat ein Anwender seine
+        CanoScan LiDE 35 über SANE-Optionen gemessen: 25 Tastendrücke
+        in 60 Sekunden, alle vier Tasten einzeln.
+
+        Für den Anwender ist das dasselbe Ergebnis wie bei `pixma` —
+        seine Tasten funktionieren. Nur der Weg dorthin ist ein
+        anderer.
+        """
         urteil, grund = modul.aussicht("genesys")
+        self.assertEqual(urteil, modul.BELEGT)
+        self.assertIn("LiDE 35", grund)
+
+    def test_epson_voraussichtlich_nicht(self):
+        """Der letzte Treiber, für den eine Rückmeldung ohne Erfolg
+        vorliegt: ein Epson 1240U, bei dem keine Taste gefunden
+        wurde."""
+        urteil, grund = modul.aussicht("epson")
         self.assertEqual(urteil, modul.VORAUSSICHTLICH_NICHT)
-        self.assertIn("LiDE 110", grund)
+        self.assertIn("1240U", grund)
 
     def test_fremder_treiber_ist_unbekannt(self):
         """**»Unbekannt« ist eine ehrliche Auskunft.** »Geht nicht«
@@ -156,9 +173,17 @@ class TestSatzFuerDieOberflaeche(unittest.TestCase):
     def test_bei_voraussichtlich_nicht_steht_da_dass_es_nicht_am_nutzer_liegt(self):
         """**Der wichtigste Satz.** Drei Anwender hielten zuerst sich
         oder ihre Installation für die Ursache."""
-        text = modul.satz_fuer("genesys")
+        text = modul.satz_fuer("epson")
         self.assertIn("nicht an Ihnen", text)
-        self.assertIn("genesys", text)
+        self.assertIn("epson", text)
+
+    def test_bei_genesys_steht_keine_warnung_mehr(self):
+        """**Sonst steht dort eine Entschuldigung für etwas, das
+        funktioniert.** Zwei Anwender mit genesys-Geräten haben zwei
+        Tage geglaubt, ihre Scanner könnten es nicht."""
+        text = modul.satz_fuer("genesys")
+        self.assertNotIn("nicht an Ihnen", text)
+        self.assertIn("belegt", text)
 
     def test_wo_sane_die_tasten_kennt_steht_das_dabei(self):
         """Wer weiß, dass sein Treiber die Tasten grundsätzlich kennt,

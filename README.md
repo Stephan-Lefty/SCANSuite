@@ -12,10 +12,15 @@
 > Community berichteten daraufhin von einem Programm, das auf
 > Tastendrücke wartet, die nie ankommen.
 >
-> Gerade wird umgebaut: SCANSuite soll **erst fragen, was Ihr Gerät
-> hergibt**, und dann den passenden Weg wählen — oder ehrlich sagen,
-> dass es für Ihr Gerät keinen gibt. Das Scannen selbst ist davon nicht
-> betroffen.
+> **Stand am Abend des 05.12.2026:** Der Umbau trägt schon weit.
+> SCANSuite fragt jetzt erst, was ein Gerät hergibt, und wählt danach
+> den Weg — der zweite Weg über die Treiberoptionen ist an einer
+> CanoScan LiDE 35 belegt, mit allen vier Tasten einzeln. Wo es
+> keinen Weg gibt, sagt das Programm es, statt ins Leere zu lauschen.
+>
+> **Was noch fehlt:** die geführte Einrichtung. Sie bietet das
+> Anlernen weiter jedem Gerät an, auch wo es nichts zu lernen gibt.
+> Solange das so ist, geht keine neue Fassung raus.
 >
 > Wer SCANSuite schon installiert hat, kann es behalten; Schaden
 > richtet es nicht an. Entfernen geht jederzeit rückstandslos mit
@@ -241,24 +246,28 @@ den Namen, der entstünde. Die Vorlage wird dabei nicht angefasst.
 
 ## Welche Scanner
 
-> **Bitte zuerst lesen — Stand 04.12.2026.** SCANSuite liest die
-> Tasten am **USB-Interrupt-Endpunkt**. Das funktioniert belegt an
-> Canon-Scannern mit dem `pixma`-Treiber. Vier Anwender haben
-> inzwischen andere Geräte ausprobiert, und bei dreien registriert
-> das Anlernen keinen einzigen Tastendruck — betroffen waren zwei
-> CanoScan über den `genesys`-Treiber und ein älterer Epson.
+> **Stand 05.12.2026 — zwei Wege statt einem.** SCANSuite las die
+> Tasten bisher nur am **USB-Interrupt-Endpunkt**. Das war an einem
+> einzigen Gerät gemessen und als allgemein ausgegeben; drei von vier
+> Anwendern standen daraufhin vor einem Programm, das auf
+> Tastendrücke wartete, die nie ankommen.
 >
-> Der Grund liegt im Programm: Diese Entscheidung ist an genau einem
-> Gerät gemessen. Scanner, die ihre Tasten nicht von selbst über
-> einen Interrupt melden, erreicht SCANSuite derzeit nicht.
+> Inzwischen fragt SCANSuite **erst, was Ihr Gerät hergibt**, und
+> wählt danach:
 >
-> **Welchen Treiber Ihr Gerät benutzt**, zeigt `scansuite --geraete`
-> in der Zeile »Was SANE kennt«: Steht dort `pixma:`, stehen die
-> Chancen gut. Steht dort `genesys:` oder etwas anderes, wird das
-> Anlernen voraussichtlich nichts finden.
+> | Weg | Für wen | Stand |
+> |---|---|---|
+> | USB-Interrupt | Canon mit `pixma` | an der CanoScan LiDE 400 belegt |
+> | Treiberoptionen | `genesys`, `plustek` und andere | an der CanoScan LiDE 35 belegt — 25 Tastendrücke, vier Tasten einzeln |
+> | keiner | Geräte, die ihre Tasten nicht hergeben | SCANSuite sagt es, statt ins Leere zu lauschen |
 >
-> Daran wird gearbeitet. Eine Rückmeldung mit der Ausgabe von
-> `scansuite --geraete` hilft dabei.
+> Der zweite Weg deckt die **älteren CanoScan-Modelle** ab, die über
+> `genesys` laufen — und damit genau die Geräte, bei denen vorher
+> nichts ankam.
+>
+> **Woran Sie sind**, zeigt `scansuite --geraete` unter »Wie kommt
+> SCANSuite an die Tasten?«. Dort steht der gemessene Weg für Ihr
+> Gerät, nicht eine Schätzung aus einer Liste.
 
 **Geprüft an echter Hardware:**
 
@@ -267,7 +276,14 @@ den Namen, der entstünde. Die Vorlage wird dabei nicht angefasst.
 | Canon | CanoScan LiDE 400 | PDF, PDF-Abschluss, AUTO SCAN, COPY, SEND |
 
 Steht Ihr Gerät dabei, lässt sich das Profil in der Einrichtung direkt
-auswählen. Weitere Profile sind aus dem Quelltext des SANE-Treibers
+auswählen.
+
+> **Geräte, die ihre Tasten über den Treiber hergeben, brauchen hier
+> keinen Eintrag.** Dort liest SCANSuite die Tasten samt Beschriftung
+> aus den Treiberoptionen — es gibt kein Profil, das jemand nachmessen
+> müsste. Belegt ist dieser Weg an einer **CanoScan LiDE 35**
+> (`genesys`): vier Tasten — Scan, File, Email, Copy —, 25
+> Tastendrücke in 60 Sekunden, alle einzeln erkannt. Weitere Profile sind aus dem Quelltext des SANE-Treibers
 übernommen und an keinem Gerät nachgemessen; sie greifen automatisch
 über die USB-Kennung und sind im Programm als ungeprüft gekennzeichnet.
 
@@ -277,26 +293,33 @@ selbst heraus, an welcher Stelle der Tastencode steht. Dasselbe
 Verfahren liefert bei der LiDE 400 genau das Byte, das auch im
 Treiberquelltext steht — das ist der Prüfstein dafür, dass es trägt.
 
-Voraussetzung ist, dass der Scanner seine Tasten über einen
-USB-Interrupt-Endpunkt meldet — und **das tun längst nicht alle**.
+Das Anlernen braucht einen USB-Interrupt-Endpunkt, und **den haben
+längst nicht alle Geräte**. Bei Scannern, die ihre Tasten über den
+Treiber hergeben, ist es nicht nötig: Dort stehen die Tasten samt
+Beschriftung schon in den Treiberoptionen, es gibt also nichts zu
+lernen.
 
 ### Welcher Treiber Ihr Gerät bedient
 
-Daran hängt alles — und die unangenehme Wahrheit vorweg: **Belegt
-funktioniert die Tastenerkennung bisher nur mit Canon-Geräten.** Der
-SANE-Treiber `pixma` ist nach Canons Produktreihe benannt und bedient
-ausschließlich Canon; alle anderen Hersteller laufen über andere
-Treiber, und für die liegt kein geglückter Fall vor.
-
-Die Trennlinie verläuft sogar mitten durch Canons eigene
-CanoScan-Reihe:
+Daran hängt, auf welchem Weg SCANSuite an Ihre Tasten kommt. **Jeder
+Treiber macht es anders, und kein Treiber kann alles.**
 
 | Treiber | Geräte | Aussicht |
 |---|---|---|
-| **pixma** | rund 280 Canon-Modelle der Reihen PIXMA MP, MG, MX, TR, TS, E und G — bei den Flachbettscannern **nur CanoScan LiDE 300 und 400** | Alle Tasten einzeln. An der LiDE 400 belegt. |
-| **genesys** | CanoScan LiDE 35, 40, 50, 60, 80, 90, 100, 110, 120, 200, 210, 220, 500F, 700F; dazu Plustek OpticBook und OpticFilm, HP ScanJet, Medion, Xerox, Syscan, Pentax, Visioneer | Zwei Anwender melden: **kein Tastendruck kommt an.** |
-| **epson2** | Epson-Geräte | Keine Rückmeldung. Der Treiber kennt immerhin »auf Tastendruck warten«. |
-| alle anderen | | Unbekannt. |
+| **pixma** | rund 280 Canon-Modelle der Reihen PIXMA MP, MG, MX, TR, TS, E und G — bei den Flachbettscannern **nur CanoScan LiDE 300 und 400** | Alle Tasten einzeln, am USB-Interrupt. An der LiDE 400 belegt. |
+| **genesys** | CanoScan LiDE 35, 40, 50, 60, 80, 90, 100, 110, 120, 200, 210, 220, 500F, 700F; dazu Plustek OpticBook und OpticFilm, HP ScanJet, Medion, Xerox, Syscan, Pentax, Visioneer | Alle Tasten einzeln, über den Treiber. **An der LiDE 35 belegt** — 25 Tastendrücke, vier Tasten getrennt. |
+| **plustek** | Plustek, Canon N1240U und LiDE 30, Mustek, UMAX | Tasten über den Treiber. Noch keine Rückmeldung. |
+| **epson2** | Epson-Geräte | Nur »auf Tastendruck warten« — eine Funktion für alle Tasten, nicht einzeln. Noch keine Rückmeldung. |
+| alle anderen | | Unbekannt. `scansuite --geraete` misst es für Ihr Gerät. |
+
+Die Treiber unterscheiden sich nicht nur darin, **ob** sie die Tasten
+hergeben, sondern auch **wie genau**: Bei `epson2` erfährt SCANSuite
+nur, dass gedrückt wurde, nicht welche Taste es war. Dort bleibt eine
+Funktion übrig statt vier.
+
+Wie diese Tabelle entstanden ist, steht in
+[forschung/treiberwege.md](forschung/treiberwege.md) — mit den
+Befehlen, damit sie nachprüfbar ist.
 
 **So sehen Sie nach, woran Sie sind:**
 

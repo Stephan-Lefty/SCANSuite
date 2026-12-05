@@ -241,8 +241,20 @@ class TestWasDasModulDokumentiert(unittest.TestCase):
         nicht daran. Wer das nicht weiß, sucht den Fehler woanders."""
         self.assertIn("offen", modul.__doc__)
 
-    def test_dass_es_unerprobt_ist_steht_da(self):
-        self.assertIn("erprobt", modul.__doc__)
+    def test_die_messung_steht_da(self):
+        """**Dieser Test stand vorher auf dem Kopf** und verlangte das
+        Wort »unerprobt«. Seit dem 05.12.2026 ist der Weg an einer
+        CanoScan LiDE 35 belegt — 25 Tastendrücke, vier Tasten
+        einzeln. Wer die Datei öffnet, soll das sehen und nicht eine
+        Warnung, die nicht mehr stimmt."""
+        self.assertIn("25 Tastendrücke", modul.__doc__)
+        self.assertIn("LiDE 35", modul.__doc__)
+
+    def test_und_wer_gemessen_hat(self):
+        """**Nicht ich.** Hier steht ein `pixma`-Gerät, das die Fahne
+        nicht trägt; gemessen hat ein Fremder mit anderer Hardware.
+        Das gehört dazu, weil es die Reichweite der Aussage bestimmt."""
+        self.assertIn("Fremder", modul.__doc__)
 
 
 if __name__ == "__main__":
