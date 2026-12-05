@@ -222,6 +222,25 @@ den Namen, der entstünde. Die Vorlage wird dabei nicht angefasst.
 
 ## Welche Scanner
 
+> **Bitte zuerst lesen — Stand 04.12.2026.** SCANSuite liest die
+> Tasten am **USB-Interrupt-Endpunkt**. Das funktioniert belegt an
+> Canon-Scannern mit dem `pixma`-Treiber. Vier Anwender haben
+> inzwischen andere Geräte ausprobiert, und bei dreien registriert
+> das Anlernen keinen einzigen Tastendruck — betroffen waren zwei
+> CanoScan über den `genesys`-Treiber und ein älterer Epson.
+>
+> Der Grund liegt im Programm: Diese Entscheidung ist an genau einem
+> Gerät gemessen. Scanner, die ihre Tasten nicht von selbst über
+> einen Interrupt melden, erreicht SCANSuite derzeit nicht.
+>
+> **Welchen Treiber Ihr Gerät benutzt**, zeigt `scansuite --geraete`
+> in der Zeile »Was SANE kennt«: Steht dort `pixma:`, stehen die
+> Chancen gut. Steht dort `genesys:` oder etwas anderes, wird das
+> Anlernen voraussichtlich nichts finden.
+>
+> Daran wird gearbeitet. Eine Rückmeldung mit der Ausgabe von
+> `scansuite --geraete` hilft dabei.
+
 **Geprüft an echter Hardware:**
 
 | Hersteller | Modell | Tasten |

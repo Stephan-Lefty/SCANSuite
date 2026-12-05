@@ -220,6 +220,25 @@ the name that would result. The original is left untouched.
 
 ## Which scanners
 
+> **Please read this first — as of 2026-12-04.** SCANSuite reads the
+> buttons from the **USB interrupt endpoint**. That is proven to work
+> on Canon scanners using the `pixma` driver. Four users have tried
+> other devices by now, and for three of them the learning step
+> registers no button press at all — two CanoScan models on the
+> `genesys` driver and an older Epson.
+>
+> The cause is in the program: that decision was measured on exactly
+> one device. Scanners that do not report their buttons over an
+> interrupt endpoint are currently out of reach.
+>
+> **To see which driver your device uses**, run `scansuite --geraete`
+> and look at the line "Was SANE kennt": if it says `pixma:`, your
+> chances are good. Anything else, and the learning step will
+> probably find nothing.
+>
+> This is being worked on. A report including the output of
+> `scansuite --geraete` helps.
+
 **Verified on real hardware:**
 
 | Make | Model | Buttons |
