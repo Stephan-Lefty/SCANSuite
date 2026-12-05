@@ -256,8 +256,45 @@ which byte carries the button code. The same method yields, for the
 LiDE 400, exactly the byte documented in the driver source — which is
 the proof that it works.
 
-The scanner has to report its buttons through a USB interrupt endpoint.
-Most do; which endpoint it is, SCANSuite determines on its own.
+The scanner has to report its buttons through a USB interrupt
+endpoint — and **far from all of them do**.
+
+### Which driver runs your device
+
+Everything depends on this, and here is the uncomfortable part first:
+**button detection is only proven to work with Canon devices.** The
+SANE driver `pixma` is named after Canon's product line and serves
+Canon exclusively; every other make runs on a different driver, and
+for none of those is there a successful case on record.
+
+The dividing line even cuts through Canon's own CanoScan range:
+
+| Driver | Devices | Outlook |
+|---|---|---|
+| **pixma** | about 280 Canon models from the PIXMA MP, MG, MX, TR, TS, E and G lines — among flatbeds **only CanoScan LiDE 300 and 400** | Every button separately. Proven on the LiDE 400. |
+| **genesys** | CanoScan LiDE 35, 40, 50, 60, 80, 90, 100, 110, 120, 200, 210, 220, 500F, 700F; plus Plustek OpticBook and OpticFilm, HP ScanJet, Medion, Xerox, Syscan, Pentax, Visioneer | Two users report: **no button press arrives.** |
+| **epson2** | Epson devices | No report yet. The driver does know "wait for button". |
+| anything else | | Unknown. |
+
+**How to find out where you stand:**
+
+```
+scansuite --geraete
+```
+
+Under "Kommen die Tasten an?" you will see your device's driver and
+what to expect from it.
+
+> **Outlook is not a promise.** Those 280 PIXMA models run on the same
+> driver as the tested LiDE 400 — whether each of them reports its
+> buttons the same way, nobody has measured. The table rests on *one*
+> tested device and three user reports. Every further one is welcome.
+
+**What works without a matching driver:** scanning. SCANSuite uses
+SANE for that like any other scan program — resolution, colour mode,
+PDF, text recognition, cloud upload and naming from the document all
+work regardless of whether the buttons arrive. Only the one part that
+gives the program its name stays unused.
 
 ### Scanners on the network
 

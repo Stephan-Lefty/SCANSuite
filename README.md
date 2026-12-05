@@ -259,8 +259,46 @@ Verfahren liefert bei der LiDE 400 genau das Byte, das auch im
 Treiberquelltext steht — das ist der Prüfstein dafür, dass es trägt.
 
 Voraussetzung ist, dass der Scanner seine Tasten über einen
-USB-Interrupt-Endpunkt meldet. Die meisten tun das; welcher Endpunkt es
-ist, ermittelt SCANSuite selbst.
+USB-Interrupt-Endpunkt meldet — und **das tun längst nicht alle**.
+
+### Welcher Treiber Ihr Gerät bedient
+
+Daran hängt alles — und die unangenehme Wahrheit vorweg: **Belegt
+funktioniert die Tastenerkennung bisher nur mit Canon-Geräten.** Der
+SANE-Treiber `pixma` ist nach Canons Produktreihe benannt und bedient
+ausschließlich Canon; alle anderen Hersteller laufen über andere
+Treiber, und für die liegt kein geglückter Fall vor.
+
+Die Trennlinie verläuft sogar mitten durch Canons eigene
+CanoScan-Reihe:
+
+| Treiber | Geräte | Aussicht |
+|---|---|---|
+| **pixma** | rund 280 Canon-Modelle der Reihen PIXMA MP, MG, MX, TR, TS, E und G — bei den Flachbettscannern **nur CanoScan LiDE 300 und 400** | Alle Tasten einzeln. An der LiDE 400 belegt. |
+| **genesys** | CanoScan LiDE 35, 40, 50, 60, 80, 90, 100, 110, 120, 200, 210, 220, 500F, 700F; dazu Plustek OpticBook und OpticFilm, HP ScanJet, Medion, Xerox, Syscan, Pentax, Visioneer | Zwei Anwender melden: **kein Tastendruck kommt an.** |
+| **epson2** | Epson-Geräte | Keine Rückmeldung. Der Treiber kennt immerhin »auf Tastendruck warten«. |
+| alle anderen | | Unbekannt. |
+
+**So sehen Sie nach, woran Sie sind:**
+
+```
+scansuite --geraete
+```
+
+Unter »Kommen die Tasten an?« steht der Treiber Ihres Geräts und was
+davon zu erwarten ist.
+
+> **Aussicht ist kein Versprechen.** Die 280 PIXMA-Modelle laufen über
+> denselben Treiber wie die geprüfte LiDE 400 — ob jedes von ihnen
+> seine Tasten genauso meldet, hat niemand nachgemessen. Die Angaben
+> in der Tabelle beruhen auf *einem* geprüften Gerät und drei
+> Rückmeldungen. Jede weitere ist willkommen.
+
+**Was auch ohne passenden Treiber geht:** Scannen. SCANSuite nutzt
+dafür SANE wie jedes andere Scanprogramm — Auflösung, Farbmodus, PDF,
+Texterkennung, Cloud und die Benennung aus dem Dokument arbeiten
+unabhängig davon, ob die Tasten ankommen. Nur der eine Teil, der dem
+Programm den Namen gibt, bleibt dann ungenutzt.
 
 ### Scanner im Netzwerk
 
