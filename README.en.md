@@ -76,11 +76,18 @@ The leading `apt install -y wget` is deliberate: on a lean system
 `wget` is missing, and the command would fail on its first step. If
 it is already there, `apt` says so and carries on.
 
-> **The package needs Debian 13 (trixie) or newer.** That is where
-> PySide6 lives; Debian 12 (bookworm) and Ubuntu before 24.04 have no
-> `python3-pyside6`, and `apt` then reports "is not installable". On
-> those systems use [Everything else](#everything-else) below — the
-> install script fetches PySide6 itself if needed.
+> **The package needs Debian 13 (trixie) or Ubuntu 26.04 — not
+> Ubuntu 24.04.** It depends on `python3-pyside6`, which Debian ships
+> from Trixie onwards and **Ubuntu only from 26.04**. On anything
+> older `apt` reports "is not installable".
+>
+> That includes the Ubuntu derivatives: **Zorin OS 18, Linux Mint 22
+> and Pop!_OS 24.04** are built on Ubuntu 24.04.
+>
+> There, use [Everything else](#everything-else) below — the install
+> script fetches PySide6 itself if needed and works on those systems.
+> (This said "Ubuntu before 24.04" until 2026-12-05; that was wrong
+> and cost one user a failed installation.)
 
 Prefer to download it yourself? The package is attached to the
 [releases](https://github.com/Stephan-Lefty/SCANSuite/releases); install

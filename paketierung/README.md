@@ -51,7 +51,8 @@ dpkg-buildpackage -us -uc -b
 
 Gebaut wird in der CI in einem `debian:trixie`-Container, **nicht** auf
 Ubuntu. Der Grund ist nicht Pedanterie: Die Paketnamen unterscheiden
-sich, Ubuntu 24.04 kennt PySide6 gar nicht als Paket. Auf dem falschen
+sich, und Ubuntu kennt `python3-pyside6` erst ab 26.04 —
+24.04 und alle Ableger davon (Zorin OS 18, Mint 22) gehen leer aus. Auf dem falschen
 System zu prüfen wäre schlimmer als gar nicht zu prüfen — der Lauf
 würde grün, und das Paket hätte beim Anwender trotzdem kein Fenster.
 

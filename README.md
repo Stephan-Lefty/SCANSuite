@@ -71,12 +71,19 @@ Zeile. Ist es schon da, sagt `apt` das und macht weiter.
 
 Danach steht SCANSuite im Startmenü unter *Grafik*.
 
-> **Das Paket braucht Debian 13 (trixie) oder neuer.** Darin steckt
-> PySide6; in Debian 12 (bookworm) und in Ubuntu vor 24.04 gibt es
-> `python3-pyside6` nicht, und `apt` meldet dann »ist aber nicht
-> installierbar«. Auf solchen Systemen führt der Weg über
-> [»Alle anderen«](#alle-anderen) weiter unten: Das
-> Installationsskript holt PySide6 bei Bedarf selbst.
+> **Das Paket braucht Debian 13 (trixie) oder Ubuntu 26.04 — und
+> nicht Ubuntu 24.04.** Es hängt von `python3-pyside6` ab, und das
+> gibt es in Debian erst ab Trixie und in **Ubuntu erst ab 26.04**.
+> Auf allen älteren meldet `apt` »ist aber nicht installierbar«.
+>
+> Betroffen sind damit auch die Ubuntu-Ableger: **Zorin OS 18,
+> Linux Mint 22 und Pop!_OS 24.04** bauen auf Ubuntu 24.04 auf.
+>
+> Dort führt der Weg über [»Alle anderen«](#alle-anderen) weiter
+> unten — das Installationsskript holt PySide6 bei Bedarf selbst und
+> funktioniert auf diesen Systemen. (Hier stand bis zum 05.12.2026
+> »Ubuntu vor 24.04«; das war falsch und hat einen Anwender eine
+> Fehlinstallation gekostet.)
 
 
 Wer lieber selbst herunterlädt: Das Paket liegt bei den
