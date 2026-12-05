@@ -116,9 +116,14 @@ Leistensymbol und versuchen Sie es noch einmal.</p>
 <dd>Schreibt die gesammelten Seiten als ein PDF. Ohne gesammelte
 Seiten passiert nichts.</dd>
 <dt><b>Kopie an den Drucker</b></dt>
-<dd>Scannt und schickt es an den Drucker.</dd>
-<dt><b>Als Anhang an Thunderbird</b></dt>
-<dd>Scannt, macht ein PDF daraus und öffnet eine neue Nachricht.</dd>
+<dd>Scannt und schickt es an CUPS, die Druckerverwaltung Ihres
+Systems. <b>Ohne Dialog</b> — eine Taste am Gerät soll ohne Rückfrage
+auslösen. Welcher Drucker gemeint ist, stellen Sie im Reiter
+<i>Scannen</i> ein; die Vorgabe ist Ihr Standarddrucker.</dd>
+<dt><b>Als Anhang verschicken</b></dt>
+<dd>Scannt, macht ein PDF daraus und öffnet eine neue Nachricht —
+<b>in dem Mailprogramm, das Sie als Standard eingestellt haben</b>.
+Das kann Thunderbird sein, Evolution, KMail oder Geary.</dd>
 <dt><b>In die Cloud hochladen</b></dt>
 <dd>Scannt, legt das PDF im Zielordner ab und lädt es zusätzlich
 hoch. Dafür muss die Cloud eingerichtet sein — siehe das Kapitel
@@ -245,7 +250,7 @@ unsichtbare Ebene in das PDF. <b>Das Bild bleibt unverändert</b> — das
 Dokument wird nur durchsuchbar.</p>
 
 <p><b>Sie wirkt nur bei PDF</b> — also bei <i>PDF abschließen</i>,
-<i>Als Anhang an Thunderbird</i>, <i>In die Cloud hochladen</i> und
+<i>Als Anhang verschicken</i>, <i>In die Cloud hochladen</i> und
 <i>Verschicken — nachfragen, wohin</i>. <i>Scannen und ablegen</i>
 erzeugt eine Bilddatei, und ein Bild kann keinen Text tragen.</p>
 
@@ -357,8 +362,8 @@ zuerst gescannt und dann gefragt. <b>Erst scannen, dann fragen</b> ist
 Absicht: Wer die Taste am Gerät drückt, erwartet, dass der Scanner
 losfährt.</p>
 
-<p>Was nicht geht, wird nicht angeboten — fehlt Thunderbird oder ist
-keine Cloud eingerichtet, ist der Knopf grau, und darunter steht
+<p>Was nicht geht, wird nicht angeboten — fehlt ein Mailprogramm oder
+ist keine Cloud eingerichtet, ist der Knopf grau, und darunter steht
 warum. <b>Bleibt die Frage zwei Minuten unbeantwortet</b>, legt
 SCANSuite die Datei einfach ab. Das muss so sein: Solange die Frage
 offen steht, hört SCANSuite auf keine Taste.</p>

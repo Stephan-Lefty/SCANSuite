@@ -431,11 +431,65 @@ class Werkstatt:
 # ------------------------------------------------------- Fremdprogramme
 
 
+def drucker_liste():
+    """Welche Drucker CUPS kennt, in der Reihenfolge von `lpstat -a`.
+
+    Leer, wenn keiner eingerichtet ist oder CUPS fehlt — **das ist
+    kein Fehler**, sondern die Lage auf einem Rechner ohne Drucker.
+    Die Oberfläche füllt damit ihr Auswahlfeld und kann sagen, dass
+    nichts da ist, statt es den Anwender beim Tastendruck
+    herausfinden zu lassen.
+    """
+    programm = finde("lpstat")
+    if programm is None:
+        return []
+    try:
+        fertig = subprocess.run([programm, "-a"], capture_output=True,
+                                timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        logger.info("lpstat ließ sich nicht aufrufen", exc_info=True)
+        return []
+    if fertig.returncode != 0:
+        return []
+
+    gefunden = []
+    for zeile in fertig.stdout.decode(errors="replace").splitlines():
+        # »HL-L2350DW_series akzeptiert Anfragen seit …« — der Name
+        # steht vorn, der Rest ist übersetzt und damit nicht
+        # verlässlich auswertbar.
+        name = zeile.split(None, 1)[0] if zeile.strip() else ""
+        if name:
+            gefunden.append(name)
+    return gefunden
+
+
 def _an_drucker(pfad, drucker=""):
     programm = finde("lp")
     if programm is None:
         raise AktionGescheitert(
-            "Das Programm »lp« ist nicht installiert. Es gehört zu CUPS.")
+            "Das Programm »lp« ist nicht installiert. Es gehört zu "
+            "CUPS — unter Debian in cups-client, unter Arch in cups.")
+
+    # **Vor dem Druck nachsehen, nicht danach deuten.** Ohne
+    # eingerichteten Drucker meldete lp etwas, das ein Anwender nicht
+    # einordnen kann; am 05.12.2026 gemeldet: »Copy sendet irgendwas
+    # an /usr/bin/lp«. Die Erklärung gehört hierher, wo bekannt ist,
+    # was fehlt.
+    vorhanden = drucker_liste()
+    if not vorhanden:
+        raise AktionGescheitert(
+            "Es ist kein Drucker eingerichtet. SCANSuite schickt den "
+            "Scan an CUPS, die Druckerverwaltung Ihres Systems — dort "
+            "muss ein Drucker angelegt sein. Das geht in den "
+            "Systemeinstellungen unter »Drucker« oder im Browser "
+            "unter localhost:631.\n\n"
+            "Der Scan selbst ist nicht verloren: Belegen Sie die "
+            "Taste mit »Scannen und ablegen«, dann landet er als "
+            "Datei im Zielordner.")
+    if drucker and drucker not in vorhanden:
+        raise AktionGescheitert(
+            "Der eingestellte Drucker »%s« ist CUPS nicht bekannt. "
+            "Vorhanden sind: %s." % (drucker, ", ".join(vorhanden)))
     befehl = [programm]
     if drucker:
         befehl += ["-d", drucker]

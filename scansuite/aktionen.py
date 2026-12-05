@@ -72,11 +72,21 @@ KOPIE_DRUCKEN = Aktion(
 )
 
 AN_THUNDERBIRD = Aktion(
+    # **Die Kennung bleibt »an_thunderbird«, der Name nicht.** Sie
+    # steht in jeder Einstellungsdatei; sie zu ändern hieße, allen
+    # Anwendern ihre Tastenbelegung wegzunehmen. Der Name dagegen war
+    # falsch, seit die Aktion das eingestellte Mailprogramm öffnet
+    # und nicht mehr nur Thunderbird — gemeldet am 05.12.2026 von
+    # einem Anwender mit Evolution.
     kennung="an_thunderbird",
-    name="Als Anhang an Thunderbird",
+    name="Als Anhang verschicken",
     erklaerung="Scannt eine Seite und öffnet eine neue Nachricht mit "
-               "dem PDF im Anhang.",
-    braucht=("thunderbird",),
+               "dem PDF im Anhang — in dem Mailprogramm, das Sie als "
+               "Standard eingestellt haben.",
+    # **Keine harte Voraussetzung mehr.** Welches Programm zuständig
+    # ist, weiß die Arbeitsumgebung; nach »thunderbird« zu suchen
+    # hätte die Aktion bei allen anderen grau gelassen.
+    braucht=(),
 )
 
 IN_CLOUD = Aktion(

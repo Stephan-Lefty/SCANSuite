@@ -355,7 +355,8 @@ if __name__ == "__main__":
 
 @unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
 class TestDerTestscanFriertNichtEin(unittest.TestCase):
-    """**»Absturz beim Start eines Testausdrucks«** — joka63, 05.12.2026.
+    """**»Absturz beim Start eines Testausdrucks«** — gemeldet am
+    05.12.2026.
 
     Es war keiner. Vor dem Testscan gibt SCANSuite den Scanner frei
     und wartete dabei bis zu 30 Sekunden auf das Ende des

@@ -32,7 +32,7 @@ and what it was not.
 | Append page to PDF | Collects pages, writes nothing yet |
 | Finish PDF | Writes the collected pages as one PDF |
 | Copy to printer | Scans and sends it to CUPS |
-| Attach to Thunderbird | Opens a new message with the PDF attached |
+| Attach to an e-mail | Opens a new message with the PDF attached — in your mail program |
 | Upload to the cloud | Files the PDF **and** uploads it |
 | Send — ask where to | Scans, then asks: mail or cloud? |
 | Do nothing | The button stays unassigned |

@@ -236,11 +236,31 @@ class TestThunderbird(WerkstattTest):
         self.assertTrue(ergebnis.datei.exists())
         self.assertEqual(self.gemailt[0], ergebnis.datei.name)
 
-    def test_fehlendes_thunderbird_wird_gemeldet(self):
+    def test_die_aktion_haengt_nicht_mehr_an_thunderbird(self):
+        """**Dieser Test stand vorher auf dem Kopf** und verlangte,
+        dass ohne Thunderbird abgebrochen wird.
+
+        Genau das war der Mangel: Ein Anwender mit Evolution meldete
+        am 05.12.2026, dass SCANSuite Thunderbird aufrufen will. Die
+        Aktion prüft jetzt keinen Programmnamen mehr vorab — welches
+        Mailprogramm zuständig ist, weiß die Arbeitsumgebung.
+        """
+        from scansuite import aktionen
+        self.assertEqual(aktionen.AN_THUNDERBIRD.braucht, ())
         with mock.patch("scansuite.ausfuehrung.finde", return_value=None):
             w = self.werkstatt()
-            with self.assertRaises(AktionGescheitert):
-                w.fuehre_aus("an_thunderbird")
+            ergebnis = w.fuehre_aus("an_thunderbird")
+        self.assertEqual(len(self.gemailt), 1)
+        self.assertTrue(ergebnis.datei.exists())
+
+    def test_die_kennung_bleibt_erhalten(self):
+        """**Sonst verlieren alle Anwender ihre Tastenbelegung.** Die
+        Kennung steht in jeder Einstellungsdatei; nur der Anzeigename
+        hat sich geändert."""
+        from scansuite import aktionen
+        self.assertEqual(aktionen.AN_THUNDERBIRD.kennung,
+                         "an_thunderbird")
+        self.assertNotIn("Thunderbird", aktionen.AN_THUNDERBIRD.name)
 
 
 class TestZuordnung(WerkstattTest):
@@ -557,3 +577,78 @@ class TestSendenFragen(WerkstattTest):
         bei jemandem, der die Cloud wählen wollte."""
         from scansuite import aktionen
         self.assertEqual(aktionen.SENDEN_FRAGEN.braucht, ())
+
+
+class TestWelcherDrucker(unittest.TestCase):
+    """**»Copy sendet irgendwas an /usr/bin/lp.«** — gemeldet am
+    05.12.2026.
+
+    Zwei Dinge fehlten. Welcher Drucker gemeint ist, stand nur in der
+    Einstellungsdatei und nirgends in der Oberfläche. Und wer keinen
+    Drucker hat, erfuhr das erst beim Tastendruck — aus einer Meldung
+    von `lp`, die keine Erklärung enthält.
+    """
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def test_die_druckerliste_kommt_aus_lpstat(self):
+        """Der Name steht vorn in der Zeile; der Rest ist übersetzt
+        und damit nicht verlässlich auswertbar."""
+        class Fertig:
+            returncode = 0
+            stdout = ("HL-L2350DW_series akzeptiert Anfragen seit …\n"
+                      "PDF akzeptiert Anfragen seit …\n").encode()
+
+        with mock.patch.object(modul, "finde", lambda n: "/usr/bin/lpstat"), \
+             mock.patch.object(modul.subprocess, "run",
+                               return_value=Fertig()):
+            self.assertEqual(modul.drucker_liste(),
+                             ["HL-L2350DW_series", "PDF"])
+
+    def test_ohne_lpstat_eine_leere_liste(self):
+        """**Kein Fehler, sondern die Lage auf einem Rechner ohne
+        CUPS.** Die Oberfläche kann damit umgehen."""
+        with mock.patch.object(modul, "finde", lambda n: None):
+            self.assertEqual(modul.drucker_liste(), [])
+
+    def test_ein_scheiterndes_lpstat_wirft_nicht(self):
+        with mock.patch.object(modul, "finde", lambda n: "/usr/bin/lpstat"), \
+             mock.patch.object(modul.subprocess, "run",
+                               side_effect=OSError("weg")):
+            self.assertEqual(modul.drucker_liste(), [])
+
+    def test_ohne_drucker_wird_erklaert_was_zu_tun_ist(self):
+        """**Und wo der Scan geblieben ist.** Ein Anwender, dessen
+        Taste nichts tut, soll nicht raten müssen, ob das Blatt
+        umsonst durchgelaufen ist."""
+        with mock.patch.object(modul, "drucker_liste", lambda: []), \
+             mock.patch.object(modul, "finde", lambda n: "/usr/bin/lp"):
+            with self.assertRaises(AktionGescheitert) as fehler:
+                modul._an_drucker("/tmp/scan.pdf")
+        text = str(fehler.exception)
+        self.assertIn("kein Drucker eingerichtet", text)
+        self.assertIn("localhost:631", text)
+        self.assertIn("Scannen und ablegen", text)
+
+    def test_ein_falscher_druckername_nennt_die_vorhandenen(self):
+        """Ein Tippfehler in der Einstellungsdatei soll sich selbst
+        erklären."""
+        with mock.patch.object(modul, "drucker_liste",
+                               lambda: ["Brother", "PDF"]), \
+             mock.patch.object(modul, "finde", lambda n: "/usr/bin/lp"):
+            with self.assertRaises(AktionGescheitert) as fehler:
+                modul._an_drucker("/tmp/scan.pdf", "Tippfehler")
+        text = str(fehler.exception)
+        self.assertIn("Tippfehler", text)
+        self.assertIn("Brother, PDF", text)
+
+    def test_ohne_lp_wird_das_paket_genannt(self):
+        """Drei Distributionen, zwei Paketnamen."""
+        with mock.patch.object(modul, "finde", lambda n: None):
+            with self.assertRaises(AktionGescheitert) as fehler:
+                modul._an_drucker("/tmp/scan.pdf")
+        self.assertIn("cups-client", str(fehler.exception))

@@ -25,7 +25,7 @@ und worauf nicht.
 | Seite an PDF anhängen | Sammelt Seiten, schreibt noch nichts |
 | PDF abschließen | Schreibt die gesammelten Seiten als ein PDF |
 | Kopie an den Drucker | Scannt und schickt es an CUPS |
-| Als Anhang an Thunderbird | Öffnet eine neue Nachricht mit dem PDF |
+| Als Anhang verschicken | Öffnet eine neue Nachricht mit dem PDF — in Ihrem Mailprogramm |
 | In die Cloud hochladen | Legt das PDF ab **und** lädt es hoch |
 | Verschicken — nachfragen, wohin | Scannt und fragt: Mail oder Cloud? |
 | Nichts tun | Die Taste bleibt unbelegt |

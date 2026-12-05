@@ -197,6 +197,15 @@ class Scanseite(QWidget):
         self.modus.setCurrentIndex(stelle if stelle >= 0 else 0)
         formular.addRow("Farbe", self.modus)
 
+        # **Der Drucker war nur in der Einstellungsdatei erreichbar.**
+        # Am 05.12.2026 gemeldet: »Copy sendet irgendwas an
+        # /usr/bin/lp.« Welcher Drucker das ist, stand nirgends in der
+        # Oberfläche — und wer keinen hat, erfuhr es erst beim
+        # Tastendruck.
+        self.drucker = auswahlfeld()
+        self._drucker_fuellen(einstellungen.drucker)
+        formular.addRow("Drucker", self.drucker)
+
         aufbau.addWidget(kasten)
 
         ablage = QGroupBox("Wohin die Dateien kommen")
@@ -339,9 +348,42 @@ class Scanseite(QWidget):
             self.texthinweis.setStyleSheet("")
         self.texthinweis.show()
 
+    def _drucker_fuellen(self, eingestellt):
+        """Das Auswahlfeld mit den Druckern aus CUPS füllen.
+
+        **Der erste Eintrag ist der Standarddrucker**, nicht ein
+        leeres Feld: Wer sich nie damit befasst hat, soll das auch
+        nicht müssen — CUPS weiß, welcher gemeint ist.
+
+        Ist keiner eingerichtet, steht das im Feld und nicht als
+        Fehler beim Tastendruck. Die Aktion »Kopie an den Drucker«
+        erklärt dann, was zu tun ist.
+        """
+        from ..ausfuehrung import drucker_liste
+
+        self.drucker.addItem("Standarddrucker von CUPS", "")
+        gefunden = drucker_liste()
+        for name in gefunden:
+            self.drucker.addItem(name, name)
+
+        if not gefunden:
+            self.drucker.clear()
+            self.drucker.addItem("Kein Drucker eingerichtet", "")
+            self.drucker.setEnabled(False)
+            self.drucker.setToolTip(
+                "SCANSuite schickt Scans an CUPS, die "
+                "Druckerverwaltung Ihres Systems. Dort ist kein "
+                "Drucker angelegt — das geht in den "
+                "Systemeinstellungen oder unter localhost:631.")
+            return
+
+        stelle = self.drucker.findData(eingestellt)
+        self.drucker.setCurrentIndex(stelle if stelle >= 0 else 0)
+
     def uebernehmen(self):
         self.einstellungen.scan.aufloesung = self.aufloesung.currentData()
         self.einstellungen.scan.modus = self.modus.currentData()
+        self.einstellungen.drucker = self.drucker.currentData() or ""
         self.einstellungen.zielordner = self.ordner.text().strip()
         self.einstellungen.namensschema = self.schema.currentData()
         self.einstellungen.eigener_name = namen.saeubere(
