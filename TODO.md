@@ -6,7 +6,8 @@ SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung,
 optionaler Texterkennung und Scans in die Cloud.
 
-Stand: 04.12.2026, nach Fassung 0.1.6
+Stand: 05.12.2026 — **Veröffentlichung angehalten, Umbau auf
+Betriebsarten läuft.** Siehe den ersten Abschnitt.
 
 ---
 
@@ -59,6 +60,70 @@ Stand: 04.12.2026, nach Fassung 0.1.6
 - [x] Ordnerauswahl **vom Server**, mit Durchsteigen und Anlegen
 - [x] Achter Schritt in der geführten Einrichtung (überspringbar)
 - [x] Hilfekapitel *Scans in die Cloud*
+
+## Der Umbau auf Betriebsarten (05.12.2026) — die Baustelle
+
+**Veröffentlichung angehalten.** Stephan hat heute in der Community
+gebeten, mit der Installation zu warten; der Hinweis steht in beiden
+READMEs oben. Bis der Umbau trägt, geht keine neue Fassung raus.
+
+Der Grund: SCANSuite las Tasten auf **genau eine Art** — am
+USB-Interrupt-Endpunkt, gemessen an einem einzigen Gerät und als
+allgemein ausgegeben. Drei von vier Rückmeldungen beschrieben
+daraufhin ein Programm, das auf Tastendrücke wartet, die nie ankommen.
+Die Annahme war nicht falsch, sondern **zu schmal**.
+
+Die Messung aller installierten Treiber steht in
+[forschung/treiberwege.md](forschung/treiberwege.md) — mit den
+Befehlen, damit sie wiederholbar ist.
+
+- [x] `betriebsart.moeglich()` fragt je Gerät, was es hergibt, statt
+      einen Weg zu unterstellen. `OHNE_TASTEN` ist dort eine
+      Betriebsart und keine Fehlermeldung: Scannen, Texterkennung,
+      Cloud und die Benennung aus dem Dokument arbeiten unabhängig
+      von den Tasten.
+- [x] Weg C gebaut (`button-controlled` / `wait-for-button`) und am
+      eigenen Gerät belegt — der Scan blieb 90 s stehen, die
+      PDF-Taste löste ihn aus.
+- [ ] **Weg D: Sensoroptionen über `CAP_HARD_SELECT`.** Für `genesys`
+      und `plustek` der einzige Weg — Weg C gibt es dort nicht.
+      Generisch über die Fähigkeitsfahne bauen, nicht über eine
+      Namensliste. Die Fahne ist in `scannen/sane.py` definiert, aber
+      nie ausgewertet.
+- [ ] Dienst, Assistent und Oberfläche auf die Betriebsarten umbauen.
+      **Erst nach Weg D** — sonst wird die Oberfläche zweimal gebaut,
+      weil noch nicht feststeht, wie viele Wege es am Ende gibt.
+- [ ] Betriebsart je Gerät in den Einstellungen behalten. Der
+      Vorschlag ist die beste verfügbare, aber nicht erzwungen: Wer
+      den Scanner mit einem anderen Programm teilt, will vielleicht
+      nicht, dass SCANSuite ihn beim Warten festhält.
+- [ ] `--geraete` soll die Betriebsart mit ausgeben.
+
+### Worauf dieser Umbau wartet (05.12.2026)
+
+Drei Anwender sind um eine Messung gebeten worden, die **ohne
+Installation** läuft:
+
+```
+scanimage -L
+scanimage -A -d GERÄTENAME > scanner-optionen.txt 2>&1
+```
+
+- [ ] **Harry** (CanoScan LiDE 110, `genesys`): Liefern die
+      Sensoroptionen am echten Gerät Werte? Dass die Namen im Treiber
+      stehen, ist kein Beweis — bei `pixma` stehen ähnliche drin und
+      melden konstant Null.
+- [ ] **El Pollo Diablo** (CanoScan LiDE 35, `genesys`, Fedora 44):
+      dieselbe Frage. Läuft **nicht** über `plustek`, obwohl das
+      naheliegt.
+- [ ] **Nightworker** (Epson Perfection 1240U, `epson2`): Beherrscht
+      das Gerät `wait-for-button`? Der Treiber fragt den Scanner, und
+      `epson2` kennt auch den Fall »push button status unsupported«.
+      Bei 26 Jahren Gerätealter offen.
+- [ ] Bei Harry ist außerdem **nie nachgemessen**, ob sein Gerät am
+      Interrupt doch meldet. Sein Fehler (20× »Input/Output Error an
+      Endpunkt 0x89«) kam vom Endpunkt aus dem Profil statt vom
+      Gerät — behoben in 0.1.6, bei ihm nicht geprüft.
 
 ## Als Nächstes
 
@@ -157,7 +222,7 @@ angefasst.
       reichen. Nach den Behebungen: **4 von 5**.
 
       Der fünfte fällt zu Recht durch: Die Texterkennung hat den
-      Briefkopf zerstört (»Volksbank eG« wurde zu einem unlesbaren Fragment). Da ist
+      Briefkopf zerstört (der Name der Bank wurde zu einem unlesbaren Fragment). Da ist
       nichts zu retten, und ein geratener Name wäre schlechter als
       keiner.
 
@@ -254,14 +319,16 @@ hat das Doppelte.
 - [x] **Hypothese geprüft und widerlegt (05.12.2026).** Derselbe
       Brief mit 600 dpi gescannt. Dieselbe Zeile:
 
-          300 dpi:   Berliner Voba UK e.V,. Berlin 2
-          600 dpi:  IBerliner Voba UK e.V.  Berlin 2
+          300 dpi:   Musterstadt Bank XY e.V,. Musterstadt 2
+          600 dpi:  IMusterstadt Bank XY e.V.  Musterstadt 2
+
+      (Name und Ort ersetzt — es war echte Post.)
 
       Die doppelte Auflösung verbesserte **ein** Zeichen (»e.V,.« zu
-      »e.V.«) und **erfand ein neues** — das »I« vor »Berliner«,
+      »e.V.«) und **erfand ein neues** — das »I« vor dem Ortsnamen,
       vermutlich ein Teil des Logos, das erst bei 600 dpi als
-      Buchstabe durchgeht. Entscheidend: »Volksbank eG« bleibt »Voba
-      UK«.
+      Buchstabe durchgeht. Entscheidend: Der ausgeschriebene Name der
+      Bank bleibt auch bei 600 dpi ein Kürzel.
 
       **Mehr Auflösung macht aus einem Logo keinen Text.** Die
       Erklärung »zerstörter Briefkopf« in CHANGELOG, README und
@@ -269,7 +336,8 @@ hat das Doppelte.
       Hilfe, dass höhere Auflösung hilft — er wäre falsch gewesen.
 
 - [ ] **Neuer Befund daraus: ein einzelner Großbuchstabe, der an ein
-      Wort klebt.** »IBerliner« ist ein typischer Lesefehler an
+      Wort klebt.** »IMusterstadt« (Ortsname ersetzt) ist ein
+      typischer Lesefehler an
       Logos. Ein Wort, das mit zwei Großbuchstaben beginnt und dann
       klein weitergeht, trägt vorn vermutlich Müll. Vorsichtig
       prüfen — »IBM« und »DVag« dürfen nicht darunter leiden.

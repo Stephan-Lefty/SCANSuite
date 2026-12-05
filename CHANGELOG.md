@@ -162,8 +162,8 @@ Wer 0.1.5 oder älter hat, sollte wechseln.
 nachgestellten Briefe hatte sie getroffen — das ist der Beleg dafür,
 dass erdachte Testfälle hier nicht reichen. Nach den folgenden
 Behebungen sind es vier von fünf; der fünfte fällt zu Recht durch, weil
-die Texterkennung den Briefkopf zerstört hat (aus »Volksbank eG« wurde ein
-unlesbares Fragment).
+die Texterkennung den Briefkopf zerstört hat (aus dem Namen der Bank
+wurde ein unlesbares Fragment).
 
 - **Die Absenderzeile braucht kein Trennzeichen.** Gesucht wurde nach
   »·«, die Briefe trugen »Musterkammer Bayern 81920 Musterstadt« und
@@ -249,7 +249,7 @@ Gelesen werden die Koordinaten aus dem fertigen PDF (`pdftotext
 Seite, nicht in Punkten: Ein Scan in 200 dpi und einer in 600 dpi
 ergeben dasselbe Verhältnis.
 
-Beim Brief der Volksbank, dessen Briefkopf die Texterkennung zerstört
+Beim Brief der Bank, dessen Briefkopf die Texterkennung zerstört
 hatte, **findet SCANSuite jetzt wenigstens das Datum** — es steht bei
 71 % von links, 8 % von oben.
 

@@ -177,10 +177,14 @@ def _auf_gleicher_hoehe(zeilen, seitenverhaeltnis=1.0):
     **`pdftotext` zerlegt eine Zeile, wenn die Abstände groß sind.**
     Am 03.12.2026 an einem Kontoauszug gesehen: Die Absenderzeile
 
-        Berliner Volksbank eG · Bundesallee 206 · 10717 Berlin
+        Musterstadt Bank XY eG · Musterweg 206 · 12345 Musterstadt
 
-    kam als sechs Stücke an — »Berliner«, »Voba«, »UK«, »e.V,.«,
-    »Berlin«, »2«, alle auf 6 bis 7 Prozent Höhe nebeneinander. Die
+    (Name und Adresse ersetzt — es war echte Post.)
+
+    kam als sechs Stücke an, alle auf 6 bis 7 Prozent Höhe
+    nebeneinander: Der Trennpunkt »·« zerlegte sie, und die
+    Texterkennung hatte den Namen aus dem Logo zusätzlich zu einem
+    Kürzel verkürzt. Die
     Erkennung sah sechs Zeilen mit je drei Punkten statt einer mit
     vierzehn und gab auf.
 
