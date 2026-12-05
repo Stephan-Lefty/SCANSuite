@@ -56,8 +56,23 @@ fi
 # Tastenerkennung nicht, ohne libsane das Scannen - aber die
 # Einstellungen lassen sich trotzdem öffnen, und die Meldung im
 # Programm ist deutlicher als ein abgebrochenes Installationsskript.
+# **Gefragt wird Python, nicht ldconfig.** Am 04.12.2026 unter
+# Fedora 44 gemeldet: Die Warnung kam, obwohl libusb1 und
+# sane-backends-libs installiert waren — und SCANSuite fand den
+# Scanner anschließend problemlos. `ldconfig` liegt dort in
+# /usr/sbin und ist für einen normalen Benutzer nicht im Suchpfad;
+# der Aufruf scheiterte still, und `grep` fand nichts.
+#
+# Jetzt wird genau das geprüft, worauf es ankommt: ob *Python* die
+# Bibliothek laden kann. Das ist derselbe Weg, den SCANSuite selbst
+# geht — eine Prüfung, die etwas anderes misst als das Programm,
+# meldet Fehler, die keine sind.
 for lib in libusb-1.0.so.0 libsane.so.1; do
-    if ! ldconfig -p 2>/dev/null | grep -q "$lib"; then
+    if ! python3 -c "import ctypes, sys
+try:
+    ctypes.CDLL('$lib')
+except OSError:
+    sys.exit(1)" 2>/dev/null; then
         warne "$lib wurde nicht gefunden."
         case "$lib" in
             libusb*) warne "  Ohne sie werden die Scannertasten nicht erkannt." ;;
