@@ -378,3 +378,49 @@ class TestWasDerDienstDokumentiert(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestWieDieTasteImProtokollSteht(unittest.TestCase):
+    """**`0x05`, nicht `5`.**
+
+    Am 05.12.2026 beim Durchstich am echten Gerät gesehen: Nach dem
+    Umbau auf zwei Tastenarten stand im Protokoll »Taste PDF (5)«. Der
+    Platzhalter war von `%02x` auf `%s` geändert worden, damit auch
+    Namen durchgehen — und verlor dabei die Schreibweise, in der
+    dieselben Codes in den Treiberquellen und in `scanimage -A`
+    stehen.
+
+    Ein kleiner Verlust, aber einer, der beim Vergleichen kostet: Wer
+    einen Tastencode im Protokoll gegen den Treiberquelltext hält,
+    müsste umrechnen.
+    """
+
+    def test_ein_usb_code_steht_hexadezimal(self):
+        from scansuite.tasten.dekoder import Tastenereignis
+        e = Tastenereignis(code=5, name="PDF", knopf=1, bekannt=True)
+        self.assertEqual(e.codetext, "0x05")
+
+    def test_eine_sensortaste_steht_als_name(self):
+        from scansuite.sensorlauscher import Sensorereignis
+        self.assertEqual(
+            Sensorereignis("copy", "Copy button").codetext, "copy")
+
+    def test_beide_ereignisarten_haben_die_eigenschaft(self):
+        """**Damit der Dienst nicht unterscheiden muss.** Täte er es,
+        wäre die Fallunterscheidung an genau der Stelle, an der ein
+        TypeError den Tastendruck verschluckt."""
+        from scansuite.sensorlauscher import Sensorereignis
+        from scansuite.tasten.dekoder import Tastenereignis
+        for ereignis in (Tastenereignis(code=2, name="A", knopf=1,
+                                        bekannt=True),
+                         Sensorereignis("scan", "B")):
+            with self.subTest(ereignis=ereignis):
+                self.assertTrue(hasattr(ereignis, "codetext"))
+                self.assertIsInstance(ereignis.codetext, str)
+
+    def test_auch_eine_taste_im_profil_kann_beides(self):
+        from scansuite.tasten.profile import Taste
+        self.assertEqual(Taste(code=0x05, name="PDF").codetext, "0x05")
+        self.assertEqual(Taste(code="copy", name="Copy").codetext, "copy")
+        self.assertFalse(Taste(code=0x05, name="PDF").ueber_sane)
+        self.assertTrue(Taste(code="copy", name="Copy").ueber_sane)

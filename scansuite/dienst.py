@@ -274,11 +274,13 @@ class Dienst:
         """
         kennung = self.einstellungen.aktion_fuer(ereignis.code)
         aktion = aktionen_modul.aktion_fuer(kennung)
-        # **Nicht »0x%02x«.** Bei Sensortasten ist der Code ein Name,
-        # und ein TypeError im Protokoll hätte den Tastendruck
-        # verschluckt.
+        # **`codetext`, nicht `code`.** Bei Sensortasten ist der Code
+        # ein Name — ein »0x%02x« wäre ein TypeError mitten im
+        # Protokoll und hätte den Tastendruck verschluckt. Ein
+        # schlichtes »%s« verlor dafür die Hex-Schreibweise, in der
+        # dieselben Codes in Treiberquellen stehen.
         logger.info("Taste %s (%s) -> %s",
-                    ereignis.name, ereignis.code, aktion.name)
+                    ereignis.name, ereignis.codetext, aktion.name)
 
         if kennung == "nichts":
             self.melde("%s: keine Aktion zugeordnet." % ereignis.name)

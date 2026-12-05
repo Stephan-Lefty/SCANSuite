@@ -61,6 +61,23 @@ class Tastenereignis:
     roh: bytes = b""
     """Das vollständige Paket, für die Fehlersuche."""
 
+    @property
+    def codetext(self):
+        """Der Code, wie er ins Protokoll und auf den Bildschirm gehört.
+
+        **`0x05` und nicht `5`.** Am 05.12.2026 beim Durchstich am
+        echten Gerät gesehen: Nachdem der Dienst für Sensortasten
+        umgebaut war, stand im Protokoll »Taste PDF (5)« statt
+        »(0x05)«. Der Platzhalter war von `%02x` auf `%s` geändert
+        worden, damit auch Namen durchgehen — und verlor dabei die
+        Schreibweise, in der dieselben Codes in den Treiberquellen und
+        in `scanimage -A` stehen. Wer vergleichen will, müsste
+        umrechnen.
+        """
+        if isinstance(self.code, str):
+            return self.code
+        return "0x%02x" % self.code
+
 
 class PaketZuKurz(ValueError):
     """Das Paket enthält die Stelle nicht, an der der Tastencode stünde."""

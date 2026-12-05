@@ -72,6 +72,16 @@ class Sensorereignis:
         self.name = name
         self.wert = wert
 
+    @property
+    def codetext(self):
+        """Wie der Dienst diese Taste ins Protokoll schreibt.
+
+        Hier ist der Code schon ein Name; die Eigenschaft gibt es
+        trotzdem, damit der Dienst nicht zwischen den beiden
+        Ereignisarten unterscheiden muss.
+        """
+        return self.code
+
     def __repr__(self):
         return "<Sensorereignis %s (%s)>" % (self.code, self.name)
 
