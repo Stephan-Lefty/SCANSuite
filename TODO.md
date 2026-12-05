@@ -6,8 +6,8 @@ SCANSuite für Linux: fragt die Tasten angeschlossener Scanner ab und belegt
 sie mit frei wählbaren Funktionen. Mit Oberfläche, geführter Einrichtung,
 optionaler Texterkennung und Scans in die Cloud.
 
-Stand: 05.12.2026 — **Veröffentlichung angehalten, Umbau auf
-Betriebsarten läuft.** Siehe den ersten Abschnitt.
+Stand: 05.12.2026, nach Fassung 0.2.0 — **der Umbau auf Betriebsarten
+ist durch.** Die Veröffentlichung läuft wieder.
 
 ---
 
@@ -61,11 +61,12 @@ Betriebsarten läuft.** Siehe den ersten Abschnitt.
 - [x] Achter Schritt in der geführten Einrichtung (überspringbar)
 - [x] Hilfekapitel *Scans in die Cloud*
 
-## Der Umbau auf Betriebsarten (05.12.2026) — die Baustelle
+## Der Umbau auf Betriebsarten (05.12.2026) — **durch**
 
-**Veröffentlichung angehalten.** Stephan hat heute in der Community
-gebeten, mit der Installation zu warten; der Hinweis steht in beiden
-READMEs oben. Bis der Umbau trägt, geht keine neue Fassung raus.
+Stephan hatte in der Community gebeten, mit der Installation zu
+warten. Der Hinweis ist mit 0.2.0 wieder entfernt: Der Umbau trägt,
+und der Durchstich am Gerät ist gelaufen — Messung, Betriebsartwahl,
+Tastendruck, Aktion.
 
 Der Grund: SCANSuite las Tasten auf **genau eine Art** — am
 USB-Interrupt-Endpunkt, gemessen an einem einzigen Gerät und als
@@ -85,19 +86,20 @@ Befehlen, damit sie wiederholbar ist.
 - [x] Weg C gebaut (`button-controlled` / `wait-for-button`) und am
       eigenen Gerät belegt — der Scan blieb 90 s stehen, die
       PDF-Taste löste ihn aus.
-- [ ] **Weg D: Sensoroptionen über `CAP_HARD_SELECT`.** Für `genesys`
-      und `plustek` der einzige Weg — Weg C gibt es dort nicht.
-      Generisch über die Fähigkeitsfahne bauen, nicht über eine
-      Namensliste. Die Fahne ist in `scannen/sane.py` definiert, aber
-      nie ausgewertet.
-- [ ] Dienst, Assistent und Oberfläche auf die Betriebsarten umbauen.
-      **Erst nach Weg D** — sonst wird die Oberfläche zweimal gebaut,
-      weil noch nicht feststeht, wie viele Wege es am Ende gibt.
+- [x] **Weg D: Sensoroptionen über `CAP_HARD_SELECT`.** Generisch
+      über die Fähigkeitsfahne, nicht über eine Namensliste. **An
+      einer CanoScan LiDE 35 belegt** (05.12.2026, gemessen von einem
+      Forum-Anwender): vier Tasten, 25 Tastendrücke in 60 Sekunden,
+      alle einzeln erkannt.
+- [x] Dienst und Assistent auf die Betriebsarten umgebaut. Dabei
+      kam heraus, dass **beide von keinem der 758 Tests angefasst
+      wurden** — jetzt liegen 46 darauf.
 - [ ] Betriebsart je Gerät in den Einstellungen behalten. Der
       Vorschlag ist die beste verfügbare, aber nicht erzwungen: Wer
       den Scanner mit einem anderen Programm teilt, will vielleicht
       nicht, dass SCANSuite ihn beim Warten festhält.
-- [ ] `--geraete` soll die Betriebsart mit ausgeben.
+- [x] `--geraete` misst die Betriebsart am Gerät, statt sie aus einer
+      Treibertabelle zu schätzen.
 
 ### Worauf dieser Umbau wartet (05.12.2026)
 
@@ -109,13 +111,17 @@ scanimage -L
 scanimage -A -d GERÄTENAME > scanner-optionen.txt 2>&1
 ```
 
-- [ ] **Harry** (CanoScan LiDE 110, `genesys`): Liefern die
-      Sensoroptionen am echten Gerät Werte? Dass die Namen im Treiber
-      stehen, ist kein Beweis — bei `pixma` stehen ähnliche drin und
-      melden konstant Null.
-- [ ] **El Pollo Diablo** (CanoScan LiDE 35, `genesys`, Fedora 44):
-      dieselbe Frage. Läuft **nicht** über `plustek`, obwohl das
-      naheliegt.
+- [x] **El Pollo Diablo** (CanoScan LiDE 35, `genesys`): **Weg D
+      funktioniert.** 25 Tastendrücke, vier Tasten einzeln, kein
+      Dauerfeuer. Nebenbei belegt: `genesys` setzt den Tastenstand
+      beim Auslesen zurück, und der Takt von 0,3 s reicht.
+- [ ] Offen geblieben: Wie oft er gedrückt hat. 25 wurden erkannt —
+      ob dabei welche durchfielen, sagt das Protokoll nicht.
+- [ ] **Harry** (CanoScan LiDE 110, `genesys`): will seinen Scanner
+      nicht weiter bemühen, und das ist in Ordnung. `genesys` führt je
+      Modell eigene Tastenlisten; bei der LiDE 110 stehen in manchen
+      Fassungen »PDF function button 1–4« statt scan/file/email/copy.
+      Bleibt voraussichtlich ungemessen.
 - [ ] **Nightworker** (Epson Perfection 1240U, `epson2`): Beherrscht
       das Gerät `wait-for-button`? Der Treiber fragt den Scanner, und
       `epson2` kennt auch den Fall »push button status unsupported«.

@@ -70,6 +70,42 @@ an. Dort lässt sich auch <b>ein geprüftes Profil übernehmen</b>, falls
 Ihr Modell in der Liste steht — die Geräte darin hat jemand an echter
 Hardware nachgemessen.</p>
 
+<h3>Auf welchem Weg Ihre Tasten ankommen</h3>
+<p>Scanner melden ihre Tasten nicht alle gleich. <b>SCANSuite fragt
+Ihr Gerät beim Start, was es hergibt</b>, und wählt danach — Sie
+müssen dazu nichts einstellen. Was gewählt wurde, steht in der
+Einrichtung auf der Tastenseite und im Terminal unter
+<tt>scansuite --geraete</tt>.</p>
+
+<dl>
+<dt><b>Jede Taste einzeln (über USB)</b></dt>
+<dd>Ihr Gerät meldet jeden Tastendruck von selbst. Der günstigste
+Fall: Jede Taste lässt sich belegen, und andere Scanprogramme kommen
+zwischendurch an den Scanner. So arbeiten Canon-Geräte mit dem
+Treiber <tt>pixma</tt>.</dd>
+
+<dt><b>Jede Taste einzeln (über den Treiber)</b></dt>
+<dd>Ihr Gerät meldet nichts von selbst, aber der Treiber führt jede
+Taste als eigene Einstellung — SCANSuite fragt sie dreimal pro
+Sekunde ab. Jede Taste lässt sich belegen, <b>aber der Scanner bleibt
+dabei belegt</b>: Wollen Sie mit einem anderen Programm scannen,
+halten Sie SCANSuite über das Leistensymbol kurz an. So arbeiten die
+älteren CanoScan-Modelle und viele Plustek-Geräte.</dd>
+
+<dt><b>Ohne Tasten</b></dt>
+<dd>Ihr Gerät gibt seine Tasten nicht her — weder von selbst noch
+über den Treiber. <b>Das liegt nicht an Ihnen und nicht an Ihrer
+Installation.</b> Scannen können Sie trotzdem, mit allem drum herum:
+Auflösung, mehrseitige PDF, Texterkennung, Cloud und die Benennung
+nach Absender und Datum. Ausgelöst wird es dann über das Fenster
+statt über eine Taste.</dd>
+</dl>
+
+<p>Steht dort <i>SCANSuite konnte Ihren Scanner nicht fragen</i>,
+hält meist ein anderes Programm das Gerät — oft SCANSuite selbst,
+wenn es schon im Hintergrund läuft. Beenden Sie es über das
+Leistensymbol und versuchen Sie es noch einmal.</p>
+
 <h3>Was eine Taste auslösen kann</h3>
 <dl>
 <dt><b>Scannen und ablegen</b></dt>

@@ -1,3 +1,23 @@
+scansuite (0.2.0) unstable; urgency=medium
+
+  * Neu: SCANSuite fragt beim Start, was der Scanner hergibt, und
+    waehlt danach den Weg zu den Tasten. Bisher las es sie auf genau
+    eine Art - am USB-Interrupt-Endpunkt, gemessen an einem einzigen
+    Geraet.
+  * Neu: Tasten ueber den Treiber lesen. Damit funktionieren die
+    aelteren CanoScan-Modelle sowie Plustek, HP ScanJet, Medion,
+    Xerox, Syscan, Pentax und Visioneer. An einer CanoScan LiDE 35
+    belegt: vier Tasten, 25 Tastendruecke, alle einzeln erkannt.
+  * Neu: werkzeuge/tastenprobe.py prueft ohne Installation, auf
+    welchem Weg ein Geraet seine Tasten hergibt.
+  * Behoben: Der Dienst lauschte an Endpunkten, die nie etwas melden.
+  * Behoben: Die Einrichtung blieb bei tastenlosen Geraeten stehen -
+    niemand kam zu Ablage, Cloud, Aufloesung und Testscan.
+  * Behoben: Liess sich ein Geraet nicht befragen, behauptete
+    SCANSuite, es gebe seine Tasten nicht her.
+
+ -- Stephan Roesner <noreply@github.com>  Sat, 05 Dec 2026 17:00:00 +0100
+
 scansuite (0.1.6) unstable; urgency=medium
 
   * Behoben: Die Tasten wurden an einem geratenen USB-Endpunkt

@@ -6,6 +6,86 @@ Alle bemerkenswerten Änderungen an SCANSuite.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.2.0] – 2026-12-05
+
+**SCANSuite fragt jetzt erst, was Ihr Scanner hergibt, und wählt
+danach den Weg zu den Tasten.** Für Besitzer älterer CanoScan-Modelle
+ist das der Unterschied zwischen »tut nichts« und »funktioniert«.
+
+### Der Grund für diese Fassung
+
+Bis 0.1.6 las SCANSuite die Tasten auf **genau eine Art**: am
+USB-Interrupt-Endpunkt. Das war an einer CanoScan LiDE 400 gemessen
+und als allgemein ausgegeben. Vier Anwender aus der
+Linux-Guides-Community haben andere Geräte ausprobiert, und bei drei
+von ihnen kam nie ein Tastendruck an — sie saßen vor einem Programm,
+das auf etwas wartete, was es nicht geben konnte, und jeder hielt
+zuerst sich oder seine Installation für die Ursache.
+
+Die Annahme war nicht falsch, sondern **zu schmal**. Die Messung aller
+installierten SANE-Treiber (`forschung/treiberwege.md`) ergab vier
+verschiedene Wege — und keinen Treiber, der alle anbietet.
+
+### Neu
+
+- **Tasten über den Treiber lesen.** Viele Scanner melden ihre Tasten
+  nicht von selbst, führen sie aber als eigene Treibereinstellung.
+  SCANSuite fragt sie dann dreimal pro Sekunde ab. Jede Taste lässt
+  sich einzeln belegen — mit dem Unterschied, dass der Scanner
+  währenddessen belegt bleibt.
+
+  **An einer CanoScan LiDE 35 belegt** (05.12.2026, gemessen von einem
+  Anwender): vier Tasten, 25 Tastendrücke in 60 Sekunden, alle einzeln
+  erkannt. Das betrifft die älteren CanoScan-Modelle (LiDE 35 bis 220,
+  500F, 700F) sowie Plustek, HP ScanJet, Medion, Xerox, Syscan, Pentax
+  und Visioneer.
+
+- **»Ohne Tasten« ist eine Betriebsart, keine Fehlermeldung.** Gibt
+  ein Gerät seine Tasten nicht her, sagt SCANSuite das — und dass
+  Scannen, Texterkennung, Cloud und die Benennung aus dem Dokument
+  unabhängig davon arbeiten. Die Einrichtung läuft weiter und
+  überspringt nur den Schritt, in dem es nichts zuzuordnen gibt.
+
+- **`scansuite --geraete` misst statt zu schätzen.** Die Auskunft
+  öffnet das Gerät und fragt es; wo das nicht geht, steht
+  »(geschätzt)« dabei.
+
+- **`werkzeuge/tastenprobe.py`** — ein eigenständiges Prüfskript, das
+  nur Python und libsane braucht. Es hält eine Verbindung offen und
+  fragt zyklisch ab; `scanimage -A` kann diese Frage grundsätzlich
+  nicht beantworten, weil es das Gerät je Aufruf öffnet und schließt.
+
+### Behoben
+
+- **Der Dienst lauschte an Endpunkten, die nie etwas melden.** Jetzt
+  prüft er vorher und sagt es, statt ins Leere zu warten.
+
+- **Die Einrichtung blieb bei tastenlosen Geräten stehen.** Der
+  »Weiter«-Knopf hing an den gefundenen Tasten; ohne sie kam niemand
+  zu Ablage, Cloud, Auflösung und Testscan — also nicht an die Teile,
+  die bei ihm funktionieren.
+
+- **Eine Behauptung über fremde Hardware.** Ließ sich ein Gerät nicht
+  befragen, stand dort »Ihr Scanner gibt seine Tasten nicht her«.
+  Jetzt steht da, dass SCANSuite nicht nachsehen konnte, mit dem
+  häufigsten Grund: Es läuft schon und hält das Gerät selbst.
+
+- **Eine falsche Aussage in der Dokumentation.** Hier stand, die
+  SANE-Spezifikation kenne für Tasten keinen Standard. Sie kennt die
+  Fähigkeitsfahne `SANE_CAP_HARD_SELECT`; nur die Namen sind nicht
+  vorgeschrieben. Diese Behauptung hat eine Woche lang einen
+  Alleingang begründet.
+
+### Für Entwickler
+
+- `Taste.code` darf eine Zahl oder ein Name sein; `codetext` macht
+  daraus die Anzeige. Sensortasten heißen in der Einstellungsdatei
+  `copy` statt `0x05` — künstliche Nummern hingen an der Reihenfolge,
+  in der der Treiber seine Optionen aufzählt.
+- Der Dienst und die geführte Einrichtung waren von **keinem** der 758
+  Tests angefasst. Jetzt liegen 46 Tests darauf.
+- 824 Tests, weiter ohne Scanner lauffähig.
+
 ## [0.1.6] – 2026-12-04
 
 **Behebt den Grund, warum SCANSuite an fremden Scannern scheiterte.**

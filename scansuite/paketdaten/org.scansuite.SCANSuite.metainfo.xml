@@ -89,6 +89,32 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.0" date="2026-12-05">
+      <description>
+        <p>
+          SCANSuite fragt jetzt erst, was ein Scanner hergibt, und
+          waehlt danach den Weg zu den Tasten. Bisher las es sie auf
+          genau eine Art — am USB-Interrupt-Endpunkt, gemessen an
+          einem einzigen Geraet. Drei von vier Anwendern sassen
+          daraufhin vor einem Programm, das auf Tastendruecke wartete,
+          die nie ankommen.
+        </p>
+        <p>
+          Neu ist der Weg ueber den Treiber: Viele Scanner melden ihre
+          Tasten nicht von selbst, fuehren sie aber als eigene
+          Treibereinstellung. Damit funktionieren die aelteren
+          CanoScan-Modelle sowie Geraete von Plustek, HP, Medion,
+          Xerox, Syscan, Pentax und Visioneer — an einer CanoScan
+          LiDE 35 belegt.
+        </p>
+        <p>
+          Gibt ein Geraet seine Tasten nicht her, sagt SCANSuite das
+          jetzt, statt ins Leere zu warten. Scannen, Texterkennung,
+          Cloud und die Benennung aus dem Dokument arbeiten unabhaengig
+          davon weiter.
+        </p>
+      </description>
+    </release>
     <release version="0.1.6" date="2026-12-04">
       <description>
         <p>

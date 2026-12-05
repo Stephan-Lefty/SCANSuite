@@ -6,7 +6,7 @@ Stellen liefen auseinander, und dann zeigt das Programm eine andere
 Nummer an, als das Paket trägt.
 """
 
-__version__ = "0.1.6"
+__version__ = "0.2.0"
 
 #: Wo der Quelltext liegt. Steht in der Hilfe und in der
 #: AppStream-Datei.
