@@ -159,6 +159,52 @@ def _sane_zeigen(usb_geraete):
               "Scannen lässt sich damit trotzdem — mit scanimage, Simple\n"
               "Scan oder gscan2pdf." % netz)
 
+    # **Zum Schluss**, weil sich die Auskunft auf die Liste darüber
+    # bezieht: Welcher Treiber bedient welches Gerät, und was heißt
+    # das für die Tasten.
+    _tastenaussicht_zeigen(usb_geraete, geraete)
+
+
+def _tastenaussicht_zeigen(usb_geraete, sane_geraete):
+    """Sagen, ob die Tasten dieses Geräts überhaupt ankommen können.
+
+    **Die Auskunft, die bisher fehlte.** SCANSuite bot das Anlernen
+    jedem Gerät an; kam nichts, stand der Anwender vor einem Fenster,
+    das auf einen Tastendruck wartete, der nie ankommt. Drei von vier
+    Anwendern ist das am 04.12.2026 passiert.
+    """
+    from . import tastenaussicht
+
+    if not sane_geraete:
+        return
+
+    zeilen = []
+    for geraet in usb_geraete:
+        if geraet.lauschstelle is None:
+            continue
+        treiber = tastenaussicht.treiber_fuer_geraet(geraet, sane_geraete)
+        if treiber is None:
+            continue
+        urteil, grund = tastenaussicht.aussicht(treiber)
+        zeilen.append((geraet.modell or "%04x:%04x" % (
+            geraet.hersteller_id, geraet.produkt_id), treiber, urteil,
+            grund))
+
+    if not zeilen:
+        return
+
+    print("\nKommen die Tasten an?")
+    for name, treiber, urteil, grund in zeilen:
+        print("  %-24s Treiber %-10s %s" % (name[:24], treiber, urteil))
+        print("    %s" % grund)
+
+    if any(u == tastenaussicht.VORAUSSICHTLICH_NICHT
+           for _, _, u, _ in zeilen):
+        print("\n**Das liegt nicht an Ihrem Scanner.** SCANSuite liest "
+              "die Tasten an einem\nUSB-Interrupt-Endpunkt, und nicht "
+              "jeder Treiber meldet sie dort. Das\nScannen selbst ist "
+              "davon nicht berührt.")
+
 
 def brief_lesen(pfade, eigene_anschrift=()):
     """Zeigen, was SCANSuite aus einem Dokument herausliest.
