@@ -2,6 +2,25 @@
 
 # SCANSuite für Linux
 
+> ### ⚠️ Bitte warten Sie mit der Installation (Stand 05.12.2026)
+>
+> **Das Konzept wird überarbeitet.** Was an der CanoScan LiDE 400
+> funktioniert, funktioniert an vielen anderen Geräten derzeit nicht:
+> SCANSuite lauscht bisher auf genau eine Art auf die Tasten — am
+> USB-Interrupt-Endpunkt. Das ist an einem einzigen Gerät gemessen und
+> war als allgemein ausgegeben. Drei von vier Rückmeldungen aus der
+> Community berichteten daraufhin von einem Programm, das auf
+> Tastendrücke wartet, die nie ankommen.
+>
+> Gerade wird umgebaut: SCANSuite soll **erst fragen, was Ihr Gerät
+> hergibt**, und dann den passenden Weg wählen — oder ehrlich sagen,
+> dass es für Ihr Gerät keinen gibt. Das Scannen selbst ist davon nicht
+> betroffen.
+>
+> Wer SCANSuite schon installiert hat, kann es behalten; Schaden
+> richtet es nicht an. Entfernen geht jederzeit rückstandslos mit
+> `./deinstall.sh`.
+
 **Die Tasten Ihres Scanners tun endlich etwas — unter Linux.**
 
 Viele Flachbettscanner haben Tasten am Gerät — für PDF, Kopie oder

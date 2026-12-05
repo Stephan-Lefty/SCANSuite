@@ -2,6 +2,22 @@
 
 # SCANSuite for Linux
 
+> ### ⚠️ Please hold off on installing (as of 2026-12-05)
+>
+> **The approach is being reworked.** What works on the CanoScan
+> LiDE 400 currently does not work on many other devices: so far
+> SCANSuite listens for buttons in exactly one way — on the USB
+> interrupt endpoint. That was measured on a single device and then
+> presented as universal. Three out of four reports from the community
+> described a program waiting for button presses that never arrive.
+>
+> The rebuild under way: SCANSuite should **first ask what your device
+> offers** and then pick a path that fits — or say honestly that there
+> is none for your device. Scanning itself is unaffected.
+>
+> If you have already installed SCANSuite, feel free to keep it; it
+> does no harm. Removing it leaves no traces: `./deinstall.sh`.
+
 **Your scanner's buttons finally do something — on Linux.**
 
 Many flatbed scanners have buttons on the device — for PDF, copy or
