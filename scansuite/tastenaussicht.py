@@ -10,9 +10,15 @@ Der Grund liegt tiefer als ein Fehler: SCANSuite liest die Tasten am
 genau einem Gerät gemessen wurde. Die pixma-Dokumentation sagt
 selbst, dass dieses Backend die Tasten so liest — »disabled on MAC
 OS X due to darwin libusb not handling timeouts in usb interrupt
-reads«. Für andere Treiber gilt das nicht, und die
-SANE-Spezifikation kennt für Tasten **überhaupt keinen Standard**:
-Jedes Backend macht es anders oder gar nicht.
+reads«. Für andere Treiber gilt das nicht.
+
+**Korrektur vom 05.12.2026:** Hier stand, die SANE-Spezifikation
+kenne für Tasten überhaupt keinen Standard. Das ist falsch. Es gibt
+die Fähigkeitsfahne `SANE_CAP_HARD_SELECT` für Optionen, die der
+Anwender am Gerät auslöst; `genesys` kennzeichnet damit vier Tasten,
+in `scanimage` sichtbar als `[hardware]`. Was fehlt, ist nur eine
+Vorschrift für die **Namen**. Die falsche Behauptung hat eine Woche
+lang einen Alleingang begründet — siehe `tastensensor.py`.
 
 Dieses Modul sagt vorher, was zu erwarten ist. **Es rät nicht, es
 unterscheidet drei Fälle** — belegt, voraussichtlich nicht, und
@@ -41,21 +47,32 @@ MELDET_TASTEN = {
 #: liefert nur nichts.
 MELDET_NICHTS = {
     "genesys": ("Zwei Anwender mit CanoScan-Geräten (LiDE 110, "
-                "LiDE 35) haben gemeldet, dass kein Tastendruck "
-                "ankommt."),
+                "LiDE 35) haben gemeldet, dass am Interrupt-Endpunkt "
+                "kein Tastendruck ankommt. Dieser Treiber führt die "
+                "Tasten aber als eigene Optionen — darüber geht es."),
     "epson": ("Ein Anwender mit einem Epson 1240U hat gemeldet, dass "
               "keine Taste gefunden wird."),
 }
 
 #: Treiber, die SANE-Optionen für Tasten anbieten.
 #:
-#: **Noch nicht benutzt** — der zweite Weg ist nicht gebaut. Die
-#: Angabe steht hier, weil sie die Auskunft genauer macht: Wer weiß,
-#: dass sein Treiber die Tasten grundsätzlich kennt, wartet lieber
-#: auf eine neue Fassung, als sein Gerät für kaputt zu halten.
+#: Die Angabe macht die Auskunft genauer: Wer weiß, dass sein Treiber
+#: die Tasten grundsätzlich kennt, hält sein Gerät nicht für kaputt.
+#:
+#: **Nur als Vorschau gedacht.** Was wirklich geht, wird am offenen
+#: Gerät gemessen (`betriebsart.moeglich`) — diese Tabelle ist der
+#: Rückfall für den Fall, dass sich das Gerät nicht öffnen lässt.
+#: Eine Tabelle weiß nichts über das Gerät, das gerade angesteckt
+#: ist.
 UEBER_SANE = {
-    "pixma": "button-1 und button-2 als Leseoptionen",
-    "epson2": "nur »auf Tastendruck warten«, ohne zu unterscheiden",
+    "pixma": ("»auf Tastendruck warten« (button-controlled); die "
+              "Leseoptionen button-1 und button-2 sind im Backend "
+              "defekt"),
+    "epson2": "»auf Tastendruck warten«, ohne die Tasten zu unterscheiden",
+    "genesys": ("vier Tasten als eigene Optionen — scan, file, email "
+                "und copy"),
+    "plustek": "die Tasten als eigene Optionen",
+    "hp5590": "»auf Tastendruck warten«, ohne die Tasten zu unterscheiden",
 }
 
 #: Wie die Antwort ausfällt.
@@ -155,12 +172,12 @@ def _sane_zusatz(treiber):
     if treiber not in UEBER_SANE:
         return ""
     return ("\n\nImmerhin: SANE selbst kennt bei diesem Treiber "
-            "Tasten (%s). Ein zweiter Weg darüber ist in Arbeit."
-            % UEBER_SANE[treiber])
+            "Tasten — %s. SCANSuite kann diesen Weg inzwischen "
+            "gehen." % UEBER_SANE[treiber])
 
 
-def treiber_fuer_geraet(geraet, sane_geraete):
-    """Welcher SANE-Treiber bedient dieses USB-Gerät?
+def sane_name_fuer_geraet(geraet, sane_geraete):
+    """Unter welchem Namen SANE dieses USB-Gerät kennt.
 
     Zwei Wege, weil die Treiber ihre Namen verschieden bilden:
 
@@ -171,7 +188,15 @@ def treiber_fuer_geraet(geraet, sane_geraete):
     Stelle am Bus. Weniger schön, weil sie sich beim Umstecken
     ändert, aber für den Augenblick der Abfrage ist sie richtig.
 
-    Gibt den Treibernamen zurück oder None.
+    **Der ganze Name wird gebraucht, nicht nur der Treiber**, um das
+    Gerät zu öffnen und zu messen, was es hergibt.
+
+    Am 05.12.2026 nebenbei gesehen, dass auch die Kennung wechselt:
+    Aus `pixma:04A91912_ABCDEF` wurde nach einem Neustart
+    `pixma:04A91912`. **Gespeichert werden darf dieser Name also
+    nicht** — er gilt für den Augenblick der Abfrage.
+
+    Gibt den Namen zurück oder None.
     """
     from .scannen.sane import usb_kennung_aus_sane_name
 
@@ -182,7 +207,17 @@ def treiber_fuer_geraet(geraet, sane_geraete):
         name = eintrag.get("name", "") if isinstance(eintrag, dict) \
             else str(eintrag)
         if usb_kennung_aus_sane_name(name) == kennung:
-            return treiber_aus_sane_name(name)
+            return name
         if bus_und_adresse(name) == stelle:
-            return treiber_aus_sane_name(name)
+            return name
     return None
+
+
+def treiber_fuer_geraet(geraet, sane_geraete):
+    """Welcher SANE-Treiber bedient dieses USB-Gerät?
+
+    Gibt den Treibernamen zurück oder None; die Zuordnung macht
+    `sane_name_fuer_geraet`.
+    """
+    name = sane_name_fuer_geraet(geraet, sane_geraete)
+    return treiber_aus_sane_name(name) if name else None

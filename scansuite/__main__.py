@@ -23,6 +23,8 @@ from .melden import Benachrichtiger
 from .tasten.geraete import finde_scanner
 from .tasten.usb import UsbFehler
 
+logger = logging.getLogger(__name__)
+
 
 def _scanner_oder_meldung():
     try:
@@ -165,45 +167,110 @@ def _sane_zeigen(usb_geraete):
     _tastenaussicht_zeigen(usb_geraete, geraete)
 
 
+def _betriebsart_messen(usb_geraet, sane_name):
+    """Das Gerät öffnen und fragen, was es hergibt.
+
+    Gibt `(wege, tasten, warteoption)` zurück, oder `None`, wenn es
+    sich nicht öffnen lässt — meistens, weil SCANSuite selbst läuft
+    und es hält. Dann bleibt nur die Treibertabelle, und das sagt die
+    Ausgabe auch so.
+
+    **Alles passiert im offenen Block.** Die Verbindung wieder
+    zuzumachen ist hier wichtiger als bequem: Solange sie steht,
+    kommt kein anderes Scanprogramm an das Gerät — und das wäre ein
+    hoher Preis dafür, dass eine Auskunft auf dem Bildschirm steht.
+    """
+    from . import betriebsart, tastensensor, tastenwarten
+    from .scannen import sane as sanemodul
+
+    try:
+        with sanemodul.SaneSitzung() as sitzung:
+            with sitzung.oeffne(sane_name) as offen:
+                return (betriebsart.moeglich(usb_geraet, offen),
+                        tastensensor.tasten(offen),
+                        tastenwarten.warteoption(offen))
+    except Exception:
+        logger.debug("Gerät %r nicht zu öffnen", sane_name, exc_info=True)
+        return None
+
+
 def _tastenaussicht_zeigen(usb_geraete, sane_geraete):
-    """Sagen, ob die Tasten dieses Geräts überhaupt ankommen können.
+    """Sagen, auf welchem Weg SCANSuite an die Tasten kommt.
 
     **Die Auskunft, die bisher fehlte.** SCANSuite bot das Anlernen
     jedem Gerät an; kam nichts, stand der Anwender vor einem Fenster,
     das auf einen Tastendruck wartete, der nie ankommt. Drei von vier
     Anwendern ist das am 04.12.2026 passiert.
+
+    **Seit 05.12.2026 wird gemessen statt geraten.** Die erste Fassung
+    schlug die Aussicht in einer Treibertabelle nach — und eine
+    Tabelle weiß nichts über das Gerät, das gerade angesteckt ist.
+    Jetzt wird das Gerät geöffnet und gefragt; die Tabelle ist nur
+    noch der Rückfall, wenn das nicht geht.
+
+    Und: **Geräte ohne Interrupt-Endpunkt wurden übersprungen.** Also
+    genau die, für die der Weg über den Treiber gebaut wurde.
     """
-    from . import tastenaussicht
+    from . import betriebsart, tastenaussicht
 
     if not sane_geraete:
         return
 
     zeilen = []
     for geraet in usb_geraete:
-        if geraet.lauschstelle is None:
-            continue
         treiber = tastenaussicht.treiber_fuer_geraet(geraet, sane_geraete)
-        if treiber is None:
+        sane_name = tastenaussicht.sane_name_fuer_geraet(
+            geraet, sane_geraete)
+        name = geraet.modell or "%04x:%04x" % (
+            geraet.hersteller_id, geraet.produkt_id)
+
+        gemessen = (_betriebsart_messen(geraet, sane_name)
+                    if sane_name else None)
+        if gemessen is None:
+            # Nur die Tabelle. Ohne Endpunkt und ohne Messung gibt es
+            # nichts zu sagen, was nicht geraten wäre.
+            if geraet.lauschstelle is None or treiber is None:
+                continue
+            urteil, grund = tastenaussicht.aussicht(treiber)
+            zeilen.append((name, treiber, urteil, grund, None, True))
             continue
-        urteil, grund = tastenaussicht.aussicht(treiber)
-        zeilen.append((geraet.modell or "%04x:%04x" % (
-            geraet.hersteller_id, geraet.produkt_id), treiber, urteil,
-            grund))
+
+        wege, tasten, warteoption = gemessen
+        zeilen.append((name, treiber or "?", betriebsart.name(wege[0]),
+                       betriebsart.erklaerung(wege[0]).split("\n")[0],
+                       (tasten, warteoption), False))
 
     if not zeilen:
         return
 
-    print("\nKommen die Tasten an?")
-    for name, treiber, urteil, grund in zeilen:
-        print("  %-24s Treiber %-10s %s" % (name[:24], treiber, urteil))
+    print("\nWie kommt SCANSuite an die Tasten?")
+    for name, treiber, urteil, grund, mess, geraten in zeilen:
+        print("  %-24s Treiber %-10s %s%s"
+              % (name[:24], treiber, urteil,
+                 "  (geschätzt)" if geraten else ""))
         print("    %s" % grund)
+        if mess:
+            tasten, warteoption = mess
+            if tasten:
+                print("    Tasten über den Treiber: %s"
+                      % ", ".join(sorted(tasten)))
+            if warteoption:
+                print("    Warteoption: %s" % warteoption)
 
-    if any(u == tastenaussicht.VORAUSSICHTLICH_NICHT
-           for _, _, u, _ in zeilen):
-        print("\n**Das liegt nicht an Ihrem Scanner.** SCANSuite liest "
-              "die Tasten an einem\nUSB-Interrupt-Endpunkt, und nicht "
-              "jeder Treiber meldet sie dort. Das\nScannen selbst ist "
-              "davon nicht berührt.")
+    if any(geraten for *_, geraten in zeilen):
+        print("\nWo »(geschätzt)« steht, ließ sich das Gerät nicht "
+              "öffnen — meistens, weil\nSCANSuite läuft und es hält. "
+              "Beenden Sie es und fragen Sie noch einmal, dann\nwird "
+              "gemessen statt geschätzt.")
+
+    if any(u == betriebsart.name(betriebsart.OHNE_TASTEN)
+           for _, _, u, *_ in zeilen):
+        print("\n**Das liegt nicht an Ihrem Scanner.** Nicht jeder "
+              "Treiber gibt die Tasten\nher — weder am "
+              "USB-Interrupt-Endpunkt noch als eigene Option. Das "
+              "Scannen\nselbst ist davon nicht berührt: Auflösung, "
+              "PDF, Texterkennung, Cloud und die\nBenennung aus dem "
+              "Dokument arbeiten unabhängig von den Tasten.")
 
 
 def brief_lesen(pfade, eigene_anschrift=()):

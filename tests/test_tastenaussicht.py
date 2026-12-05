@@ -28,7 +28,7 @@ class TestTreibernamen(unittest.TestCase):
     def test_aus_dem_sane_namen(self):
         for name, erwartet in (
                 ("pixma:04A91912", "pixma"),
-                ("pixma:04A91912_529ECF", "pixma"),
+                ("pixma:04A91912_ABCDEF", "pixma"),
                 ("genesys:libusb:001:003", "genesys"),
                 ("epson2:libusb:002:004", "epson2"),
                 ("v4l:/dev/video0", "v4l")):
@@ -94,7 +94,7 @@ class TestZuordnung(unittest.TestCase):
 
     def test_ueber_die_usb_kennung(self):
         """Der sichere Weg: Die Kennung ist eindeutig."""
-        sane = [{"name": "pixma:04A91912_529ECF"}]
+        sane = [{"name": "pixma:04A91912_ABCDEF"}]
         self.assertEqual(
             modul.treiber_fuer_geraet(_Geraet(), sane), "pixma")
 
@@ -115,6 +115,40 @@ class TestZuordnung(unittest.TestCase):
     def test_ohne_sane_geraete(self):
         self.assertIsNone(modul.treiber_fuer_geraet(_Geraet(), []))
         self.assertIsNone(modul.treiber_fuer_geraet(_Geraet(), None))
+
+    def test_der_ganze_name_ist_abfragbar(self):
+        """**Zum Öffnen reicht der Treibername nicht.** Um zu messen,
+        was ein Gerät hergibt, muss es geöffnet werden — und dafür
+        braucht SANE den vollständigen Namen."""
+        sane = [{"name": "pixma:04A91912_ABCDEF"}]
+        self.assertEqual(modul.sane_name_fuer_geraet(_Geraet(), sane),
+                         "pixma:04A91912_ABCDEF")
+
+    def test_der_ganze_name_auch_ueber_bus_und_adresse(self):
+        sane = [{"name": "genesys:libusb:001:003"}]
+        geraet = _Geraet(hersteller=0x04A9, produkt=0x1909, bus=1,
+                         adresse=3)
+        self.assertEqual(modul.sane_name_fuer_geraet(geraet, sane),
+                         "genesys:libusb:001:003")
+
+    def test_ohne_treffer_kein_name(self):
+        sane = [{"name": "genesys:libusb:005:009"}]
+        self.assertIsNone(modul.sane_name_fuer_geraet(_Geraet(), sane))
+        self.assertIsNone(modul.sane_name_fuer_geraet(_Geraet(), None))
+
+    def test_beide_funktionen_treffen_dasselbe_geraet(self):
+        """`treiber_fuer_geraet` baut auf `sane_name_fuer_geraet` auf.
+        Träfen sie verschiedene Geräte, würde SCANSuite die
+        Betriebsart des einen am anderen messen."""
+        sane = [{"name": "genesys:libusb:001:003"},
+                {"name": "pixma:04A91912_ABCDEF"}]
+        anderes = _Geraet(hersteller=0x04A9, produkt=0x1909, bus=1,
+                          adresse=3)
+        for g in (_Geraet(), anderes):
+            with self.subTest(geraet=g):
+                name = modul.sane_name_fuer_geraet(g, sane)
+                treiber = modul.treiber_fuer_geraet(g, sane)
+                self.assertTrue(name.startswith(treiber + ":"))
 
 
 class TestSatzFuerDieOberflaeche(unittest.TestCase):
