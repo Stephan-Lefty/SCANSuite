@@ -56,9 +56,10 @@ SENSORTASTEN = "sensortasten"
 #: es war, erfährt man nicht; und solange gewartet wird, hält
 #: SCANSuite den Scanner fest.
 #:
-#: Für Geräte, die keinen brauchbaren Interrupt-Endpunkt haben, ist
-#: das der einzige Weg — und eine Taste, die etwas auslöst, ist mehr
-#: als vier, die nichts tun.
+#: **Gebaut (`tastenwarten.py`), aber im Dienst nicht eingebaut** —
+#: siehe `IM_DIENST`. Für Geräte, die keinen brauchbaren
+#: Interrupt-Endpunkt haben, wäre das der einzige Weg, und eine
+#: Taste, die etwas auslöst, ist mehr als vier, die nichts tun.
 EINE_TASTE = "eine_taste"
 
 #: **Keine Tasten** — aber scannen geht.
@@ -67,6 +68,25 @@ EINE_TASTE = "eine_taste"
 #: Dokument arbeiten unabhängig davon. Nur der Teil, der dem Programm
 #: den Namen gibt, bleibt ungenutzt.
 OHNE_TASTEN = "ohne_tasten"
+
+#: Welche Betriebsarten der Dienst wirklich bedienen kann.
+#:
+#: **`EINE_TASTE` fehlt hier, und das ist Absicht.** Am 05.12.2026
+#: beim Formulieren einer Nachricht an einen Anwender aufgefallen: Der
+#: Weg ist gebaut und am Gerät belegt (`tastenwarten.py`), aber der
+#: Dienst kann ihn nicht ausführen. Er fiel in dessen `else`-Zweig und
+#: hätte am USB-Interrupt gelauscht — also genau der Fehler, den diese
+#: Fassung behebt, nur für eine andere Geräteklasse.
+#:
+#: Ihn einzubauen ist mehr als eine Verzweigung: Beim Wartescan ist
+#: das **Warten Teil des Scans**. Das Bild ist fertig, wenn der
+#: Tastendruck kommt, und passt nicht in die Abfolge »warte auf
+#: Ereignis, dann scanne«. Dazu fehlt hier ein Gerät zum Erproben.
+#:
+#: Bis dahin gilt: **lieber »geht nicht« sagen als falsch lauschen.**
+#: Ein Gerät, das nur diesen Weg hätte, bekommt `OHNE_TASTEN` und
+#: damit die ehrliche Auskunft.
+IM_DIENST = frozenset({"einzelne_tasten", "sensortasten", "ohne_tasten"})
 
 #: Was in der Oberfläche steht.
 NAMEN = {
@@ -131,6 +151,24 @@ def moeglich(geraet, sane_geraet=None):
 
     wege.append(OHNE_TASTEN)
     return wege
+
+
+def moeglich_im_dienst(geraet, sane_geraet=None):
+    """Nur die Wege, die der Dienst auch gehen kann.
+
+    **Der Unterschied zu `moeglich` ist eine Frage der Ehrlichkeit.**
+    `moeglich` sagt, was ein Gerät hergibt — das gehört in die
+    Diagnose, denn es ist für den Anwender eine Auskunft über seine
+    Hardware. Der Dienst dagegen darf nur wählen, was er ausführen
+    kann; ein Weg, den er nur zur Hälfte kennt, lauscht ins Leere.
+
+    `OHNE_TASTEN` bleibt immer übrig, auch wenn ein Gerät mehr könnte
+    als SCANSuite. Dann ist der Anwender nicht schlechter dran als
+    vorher, erfährt aber den Grund.
+    """
+    gefiltert = [w for w in moeglich(geraet, sane_geraet)
+                 if w in IM_DIENST]
+    return gefiltert or [OHNE_TASTEN]
 
 
 def vorschlag(geraet, sane_geraet=None):

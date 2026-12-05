@@ -200,12 +200,14 @@ class Dienst:
 
         try:
             with sitzung.oeffne(name) as geraet:
-                wege = betriebsart.moeglich(self.scanner.geraet, geraet)
+                wege = betriebsart.moeglich_im_dienst(
+                    self.scanner.geraet, geraet)
         except sane_modul.SaneFehler as fehler:
             # Das Gerät gab keine Auskunft. Dann bleibt der Weg, den
             # SCANSuite ohne SANE gehen kann.
             logger.info("Betriebsart nicht messbar: %s", fehler)
-            wege = betriebsart.moeglich(self.scanner.geraet, None)
+            wege = betriebsart.moeglich_im_dienst(
+                self.scanner.geraet, None)
 
         gewaehlt = wege[0]
         logger.info("Betriebsart %s (möglich: %s)",

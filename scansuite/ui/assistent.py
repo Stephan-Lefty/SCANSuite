@@ -474,14 +474,16 @@ class TastenSeite(Seite):
                 if not name:
                     raise RuntimeError("SANE kennt dieses Gerät nicht")
                 with sitzung.oeffne(name) as offen:
-                    wege = betriebsart.moeglich(scanner.geraet, offen)
+                    wege = betriebsart.moeglich_im_dienst(
+                        scanner.geraet, offen)
                     tasten = (tastensensor.als_tasten(offen)
                               if wege[0] == betriebsart.SENSORTASTEN
                               else ())
                     return wege[0], tasten, True
         except Exception:
             logger.info("Betriebsart nicht messbar", exc_info=True)
-            wege = betriebsart.moeglich(scanner.geraet, None)
+            wege = betriebsart.moeglich_im_dienst(
+                scanner.geraet, None)
             return wege[0], (), False
 
     def _zeige_sensortasten(self, scanner, tasten):

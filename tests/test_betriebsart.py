@@ -193,6 +193,74 @@ class TestWasDerAnwenderLiest(unittest.TestCase):
         self.assertIn("button-1", modul.__doc__)
         self.assertIn("update_button_state", modul.__doc__)
 
+class TestWasDerDienstKann(unittest.TestCase):
+    """**Der Unterschied zwischen »kann das Gerät« und »kann SCANSuite«.**
+
+    Am 05.12.2026 beim Formulieren einer Anwendernachricht aufgefallen:
+    `EINE_TASTE` ist gebaut und am Gerät belegt, aber der Dienst kann
+    ihn nicht ausführen — er fiel in dessen `else`-Zweig und hätte am
+    USB-Interrupt gelauscht. Also genau der Fehler, den diese Fassung
+    behebt, nur für eine andere Geräteklasse.
+
+    Gefunden hat ihn keine Testzeile, sondern der Versuch, einem
+    Anwender zu erklären, was seine Fassung für ihn tut.
+    """
+
+    def test_der_dienst_waehlt_nur_was_er_ausfuehren_kann(self):
+        wege = modul.moeglich_im_dienst(
+            _Geraet(mit_lauschstelle=False),
+            _SaneGeraet({"wait-for-button": _Option()}))
+        self.assertNotIn(modul.EINE_TASTE, wege)
+        self.assertEqual(wege, [modul.OHNE_TASTEN])
+
+    def test_lieber_ehrlich_als_falsch_lauschend(self):
+        """Ein Gerät, dessen einziger Weg noch nicht gebaut ist,
+        bekommt die ehrliche Auskunft — nicht ein Programm, das auf
+        Tastendrücke wartet, die nicht ankommen können."""
+        wege = modul.moeglich_im_dienst(
+            _Geraet(mit_lauschstelle=False),
+            _SaneGeraet({"button-controlled": _Option()}))
+        self.assertEqual(wege[0], modul.OHNE_TASTEN)
+
+    def test_die_gebauten_wege_bleiben(self):
+        for sane, erwartet in (
+                (_SaneGeraet(LIDE_35), modul.SENSORTASTEN),
+                (_SaneGeraet({}), modul.OHNE_TASTEN)):
+            with self.subTest(erwartet=erwartet):
+                wege = modul.moeglich_im_dienst(
+                    _Geraet(mit_lauschstelle=False), sane)
+                self.assertEqual(wege[0], erwartet)
+
+    def test_der_usb_weg_bleibt(self):
+        wege = modul.moeglich_im_dienst(_Geraet(), _SaneGeraet({}))
+        self.assertEqual(wege[0], modul.EINZELNE_TASTEN)
+
+    def test_ohne_tasten_bleibt_immer_uebrig(self):
+        """Auch wenn ein Gerät mehr könnte als SCANSuite: Der Anwender
+        ist dann nicht schlechter dran als vorher, erfährt aber den
+        Grund."""
+        for geraet in (_Geraet(), _Geraet(mit_lauschstelle=False), None):
+            with self.subTest(geraet=geraet):
+                self.assertIn(modul.OHNE_TASTEN,
+                              modul.moeglich_im_dienst(geraet, None))
+
+    def test_die_diagnose_zeigt_weiter_alles(self):
+        """**`--geraete` darf nicht filtern.** Dort ist die Auskunft
+        eine Aussage über die Hardware des Anwenders, nicht über den
+        Stand von SCANSuite. Wer liest, dass sein Treiber die Tasten
+        grundsätzlich kennt, hält sein Gerät nicht für kaputt."""
+        wege = modul.moeglich(_Geraet(mit_lauschstelle=False),
+                              _SaneGeraet({"wait-for-button": _Option()}))
+        self.assertIn(modul.EINE_TASTE, wege)
+
+    def test_was_im_dienst_eingebaut_ist_steht_fest(self):
+        """Damit das Hinzufügen eines Weges bewusst passiert und nicht
+        aus Versehen."""
+        self.assertEqual(
+            modul.IM_DIENST,
+            {modul.EINZELNE_TASTEN, modul.SENSORTASTEN,
+             modul.OHNE_TASTEN})
+
 
 if __name__ == "__main__":
     unittest.main()

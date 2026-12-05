@@ -70,6 +70,15 @@ verschiedene Wege — und keinen Treiber, der alle anbietet.
   Jetzt steht da, dass SCANSuite nicht nachsehen konnte, mit dem
   häufigsten Grund: Es läuft schon und hält das Gerät selbst.
 
+- **Ein Weg, den der Dienst nur halb kannte.** »Auf Tastendruck
+  warten« ist gebaut und am Gerät belegt, aber der Dienst kann ihn
+  nicht ausführen — er hätte stattdessen am USB-Interrupt gelauscht,
+  also genau der Fehler, den diese Fassung behebt. Solche Geräte
+  bekommen jetzt »ohne Tasten« und damit die ehrliche Auskunft, bis
+  der Weg vollständig ist. Gefunden hat ihn keine Testzeile, sondern
+  der Versuch, einem Anwender zu erklären, was seine Fassung für ihn
+  tut.
+
 - **Eine falsche Aussage in der Dokumentation.** Hier stand, die
   SANE-Spezifikation kenne für Tasten keinen Standard. Sie kennt die
   Fähigkeitsfahne `SANE_CAP_HARD_SELECT`; nur die Namen sind nicht
