@@ -38,6 +38,10 @@ class _UsbGeraet:
         self.hersteller_id = 0x04A9
         self.produkt_id = 0x1912
         self.seriennummer = None
+        # Bus und Adresse braucht die Zuordnung zum SANE-Namen.
+        self.bus = 1
+        self.adresse = 3
+        self.modell = ""
         self.lauschstelle = _Lauschstelle() if mit_lauschstelle else None
 
 
@@ -53,6 +57,18 @@ class _Scanner:
     def __init__(self, mit_lauschstelle=True):
         self.geraet = _UsbGeraet(mit_lauschstelle)
         self.profil = _Profil()
+
+    sane_modell = ""
+
+    def mit_sane_modell(self, modell):
+        """Wie beim echten `Scanner`: eine Kopie mit dem SANE-Namen.
+
+        Die Attrappe ändert sich an Ort und Stelle statt zu kopieren —
+        für den Test genügt das, und es hält ihn kurz.
+        """
+        if modell:
+            self.sane_modell = modell.strip()
+        return self
 
 
 def _sensortaste(name):

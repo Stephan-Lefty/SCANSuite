@@ -41,6 +41,18 @@ class _Scanner:
                                       paketgroesse=32),
             klassen=frozenset({7, 255}))
 
+    sane_modell = ""
+
+    def mit_sane_modell(self, modell):
+        """Wie beim echten `Scanner`: eine Kopie mit dem SANE-Namen.
+
+        Die Attrappe ändert sich an Ort und Stelle statt zu kopieren —
+        für den Test genügt das, und es hält ihn kurz.
+        """
+        if modell:
+            self.sane_modell = modell.strip()
+        return self
+
 
 @unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
 class TestAusschau(unittest.TestCase):

@@ -473,6 +473,13 @@ class TastenSeite(Seite):
                                              sitzung.geraete())
                 if not name:
                     raise RuntimeError("SANE kennt dieses Gerät nicht")
+
+                # Den Namen nachtragen, den SANE kennt — siehe
+                # `Scanner.name`.
+                from ..tastenaussicht import sane_modell_fuer
+                self.assistent.scanner = scanner.mit_sane_modell(
+                    sane_modell_fuer(scanner.geraet, sitzung.geraete()))
+                scanner = self.assistent.scanner
                 with sitzung.oeffne(name) as offen:
                     wege = betriebsart.moeglich_im_dienst(
                         scanner.geraet, offen)

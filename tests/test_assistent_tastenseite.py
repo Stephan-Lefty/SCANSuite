@@ -58,6 +58,18 @@ class _Scanner:
                              art="einfach", tasten=tuple(tasten),
                              bestaetigt=bestaetigt)
 
+    sane_modell = ""
+
+    def mit_sane_modell(self, modell):
+        """Wie beim echten `Scanner`: eine Kopie mit dem SANE-Namen.
+
+        Die Attrappe ändert sich an Ort und Stelle statt zu kopieren —
+        für den Test genügt das, und es hält ihn kurz.
+        """
+        if modell:
+            self.sane_modell = modell.strip()
+        return self
+
 
 def _sensoroption(name):
     """Eine Taste mit den Fahnen einer CanoScan LiDE 35."""

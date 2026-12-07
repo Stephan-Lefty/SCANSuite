@@ -309,3 +309,24 @@ def treiber_fuer_geraet(geraet, sane_geraete):
     """
     name = sane_name_fuer_geraet(geraet, sane_geraete)
     return treiber_aus_sane_name(name) if name else None
+
+
+def sane_modell_fuer(geraet, sane_geraete):
+    """Wie SANE dieses USB-Gerät nennt — »Canon LiDE 35/40/50«.
+
+    **Für Geräte, die über USB keinen Modellnamen hergeben.** Dann
+    stand in der Oberfläche die Bezeichnung des generischen Profils,
+    also etwa »Canon PIXMA, allgemein« bei einer CanoScan LiDE 35.
+    SANE kennt den richtigen Namen längst; es fragte nur niemand.
+
+    Leer, wenn sich nichts zuordnen lässt.
+    """
+    for eintrag in sane_geraete or ():
+        if not isinstance(eintrag, dict):
+            continue
+        name = eintrag.get("name", "")
+        if name != sane_name_fuer_geraet(geraet, [eintrag]):
+            continue
+        teile = [eintrag.get("hersteller", ""), eintrag.get("modell", "")]
+        return " ".join(t for t in teile if t).strip()
+    return ""

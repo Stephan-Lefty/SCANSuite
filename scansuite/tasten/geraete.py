@@ -21,6 +21,7 @@ zu viel zur Auswahl stellen als den Scanner des Anwenders
 verschweigen.
 """
 
+import dataclasses
 from dataclasses import dataclass
 
 from . import profile as profile_modul
@@ -77,9 +78,39 @@ class Scanner:
     geraet: GefundenesGeraet
     profil: profile_modul.Profil
 
+    sane_modell: str = ""
+    """Wie SANE dieses Gerät nennt, falls bekannt.
+
+    **Wird nachgetragen, nicht beim Finden gesetzt.** Die
+    Geräteerkennung läuft über USB und kennt SANE nicht; erst wer das
+    Gerät öffnet — der Dienst oder der Assistent bei der
+    Betriebsartmessung — erfährt den Namen und reicht ihn über
+    `mit_sane_modell()` nach.
+    """
+
+    def mit_sane_modell(self, modell):
+        """Eine Kopie mit dem Namen, den SANE kennt."""
+        if not modell or modell == self.sane_modell:
+            return self
+        return dataclasses.replace(self, sane_modell=modell.strip())
+
     @property
     def name(self):
-        """Was in der Oberfläche stehen soll."""
+        """Was in der Oberfläche stehen soll.
+
+        **Der Name von SANE zuerst.** Ein Anwender mit einer CanoScan
+        LiDE 35 las am 06.12.2026 »Canon PIXMA, allgemein« — sein
+        Gerät gibt über USB keinen Modellnamen her, also griff die
+        Bezeichnung des generischen Profils. Dass SANE es längst als
+        »Canon LiDE 35/40/50« kannte, half nichts: Hier fragte
+        niemand danach.
+
+        Die Profilbezeichnung bleibt der letzte Ausweg. Sie benennt
+        eine Geräteklasse, kein Gerät — und als Gerätename gezeigt
+        behauptet sie ein Modell, das der Anwender nicht hat.
+        """
+        if self.sane_modell:
+            return self.sane_modell
         if self.geraet.modell:
             return self.geraet.modell
         return self.profil.bezeichnung

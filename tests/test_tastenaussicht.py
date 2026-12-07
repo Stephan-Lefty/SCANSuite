@@ -248,3 +248,67 @@ class TestSatzFuerDieOberflaeche(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestWieDasGeraetHeisst(unittest.TestCase):
+    """**»Canon PIXMA, allgemein« bei einer CanoScan LiDE 35.**
+
+    Ein Anwender las das am 06.12.2026 in der Oberfläche. Sein Gerät
+    gibt über USB keinen Modellnamen her, also griff die Bezeichnung
+    des generischen Profils — und die benennt eine Geräteklasse, kein
+    Gerät.
+
+    SANE kannte den richtigen Namen längst: »Canon LiDE 35/40/50«
+    stand in seiner Geräteliste. Es fragte nur niemand danach.
+    """
+
+    def test_der_name_kommt_aus_der_geraeteliste(self):
+        liste = [{"name": "genesys:libusb:001:003",
+                  "hersteller": "Canon", "modell": "LiDE 35/40/50"}]
+        geraet = _Geraet(bus=1, adresse=3)
+        self.assertEqual(modul.sane_modell_fuer(geraet, liste),
+                         "Canon LiDE 35/40/50")
+
+    def test_ohne_hersteller_nur_das_modell(self):
+        liste = [{"name": "pixma:04A91912", "hersteller": "",
+                  "modell": "CanoScan LiDE 400"}]
+        self.assertEqual(modul.sane_modell_fuer(_Geraet(), liste),
+                         "CanoScan LiDE 400")
+
+    def test_ein_fremdes_geraet_gibt_nichts(self):
+        """**Lieber kein Name als der eines anderen Scanners.** Wer
+        zwei Geräte angesteckt hat, bekäme sonst den falschen."""
+        liste = [{"name": "genesys:libusb:009:009",
+                  "hersteller": "Canon", "modell": "LiDE 35/40/50"}]
+        self.assertEqual(modul.sane_modell_fuer(_Geraet(), liste), "")
+
+    def test_ohne_liste_nichts(self):
+        self.assertEqual(modul.sane_modell_fuer(_Geraet(), []), "")
+        self.assertEqual(modul.sane_modell_fuer(_Geraet(), None), "")
+
+    def test_der_scanner_nimmt_den_namen_an(self):
+        from scansuite.tasten.geraete import Scanner
+        from scansuite.tasten.profile import Profil
+
+        class Ohne:
+            modell = ""
+
+        s = Scanner(geraet=Ohne(),
+                    profil=Profil(kennung="x", art="a",
+                                  bezeichnung="Canon PIXMA, allgemein"))
+        self.assertEqual(s.name, "Canon PIXMA, allgemein")
+        self.assertEqual(s.mit_sane_modell("Canon LiDE 35/40/50").name,
+                         "Canon LiDE 35/40/50")
+
+    def test_ein_leerer_name_laesst_alles_wie_es_war(self):
+        """Wo SANE nichts weiß, bleibt der bisherige Name."""
+        from scansuite.tasten.geraete import Scanner
+        from scansuite.tasten.profile import Profil
+
+        class Mit:
+            modell = "Vom USB gemeldet"
+
+        s = Scanner(geraet=Mit(), profil=Profil(kennung="x", art="a",
+                                                bezeichnung="egal"))
+        self.assertIs(s.mit_sane_modell(""), s)
+        self.assertEqual(s.name, "Vom USB gemeldet")

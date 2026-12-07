@@ -109,7 +109,12 @@ Leistensymbol und versuchen Sie es noch einmal.</p>
 <h3>Was eine Taste auslösen kann</h3>
 <dl>
 <dt><b>Scannen und ablegen</b></dt>
-<dd>Eine Seite als Bilddatei im Zielordner.</dd>
+<dd>Eine Seite als Bilddatei (PNG) im Zielordner. <b>Diese Dateien
+sind deutlich größer als PDF</b> — bei A4 und 300 dpi rund 8 MB statt
+knapp 1. PNG speichert verlustfrei, Punkt für Punkt; das PDF
+komprimiert. Für Fotos und Vorlagen, die weiterverarbeitet werden,
+ist das richtig. Wer Papier archiviert, ist mit den PDF-Tasten besser
+bedient.</dd>
 <dt><b>Seite an PDF anhängen</b></dt>
 <dd>Scannt und sammelt die Seite. Es wird noch nichts geschrieben.</dd>
 <dt><b>PDF abschließen</b></dt>
