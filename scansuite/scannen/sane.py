@@ -20,7 +20,9 @@ Zwei Fallstricke, beide am 30.11.2026 gemessen:
 
 import ctypes
 import ctypes.util
+import functools
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -203,19 +205,105 @@ def lade_libsane():
     return _binde(lib), pfad
 
 
+#: Wie viele Sitzungen gerade offen sind, und die Sperre dazu.
+#:
+#: **SANE hat genau einen Zustand je Prozess.** `sane_init()` und
+#: `sane_exit()` wirken global; die Spezifikation verlangt, dass nach
+#: einem Init genau ein Exit kommt und dazwischen kein zweites Init.
+#:
+#: SCANSuite erzeugt `SaneSitzung` aber an sechs Stellen, und
+#: mindestens drei davon können gleichzeitig laufen: der Dienst in
+#: seinem Faden, der Scanfaden beim Testscan und die
+#: Betriebsartmessung im Assistenten. Verließ eine davon ihren Block,
+#: rief sie `sane_exit()` — und zog den anderen den Boden weg.
+#:
+#: Genau das haben zwei Anwender am 05./06.12.2026 als
+#: Segmentierungsfehler gemeldet. Im Protokoll des einen steht
+#: »Tasten über SANE gefunden« zweimal, unmittelbar vor dem Absturz:
+#: zwei Sitzungen, eine davon beim Aufräumen.
+#:
+#: Deshalb wird gezählt. `sane_init()` läuft beim ersten Eintritt,
+#: `sane_exit()` beim letzten Austritt.
+_sitzungen = 0
+_sitzungssperre = threading.Lock()
+
+#: Eine Sperre um **jeden** Aufruf in die Bibliothek.
+#:
+#: **SANE ist nicht threadsicher, und das ist kein Versehen des
+#: Backends.** Die Spezifikation verlangt von einem Backend keine
+#: Reentranz; wer aus zwei Fäden gleichzeitig hineinruft, bekommt
+#: undefiniertes Verhalten.
+#:
+#: Am 07.12.2026 auf dem Entwicklungsrechner reproduziert: vier Fäden,
+#: die gleichzeitig `sane_get_devices()` auf **derselben** Sitzung
+#: rufen, erzeugen einen Speicherauszug. Zuverlässig, bei jedem
+#: Versuch.
+#:
+#: SCANSuite ruft aus drei Fäden hinein — dem Dienstfaden, dem
+#: Scanfaden beim Testscan und dem Hauptfaden bei der
+#: Betriebsartmessung. Zwei Anwender haben dort
+#: Segmentierungsfehler gemeldet, und im Protokoll des einen steht
+#: »Tasten über SANE gefunden« zweimal unmittelbar davor.
+#:
+#: **Die Sperre deckt auch den Scan ab**, und das ist Absicht: Während
+#: gescannt wird, darf niemand sonst in die Bibliothek. Das Gerät ist
+#: ohnehin belegt; wer wartet, verliert nichts, was er sonst bekommen
+#: hätte.
+_biblioteksperre = threading.RLock()
+
+
+def _unter_sperre(f):
+    """Jeden Aufruf in die Bibliothek serialisieren.
+
+    Als Dekorator statt `with` in jeder Methode: So lässt sich an der
+    Zeile darüber sehen, dass eine Methode in die Bibliothek ruft —
+    und es ist schwerer, beim Hinzufügen einer neuen die Sperre zu
+    vergessen.
+
+    `RLock` und nicht `Lock`, weil Methoden sich gegenseitig rufen:
+    `oeffne()` braucht `geraete()`, `setze()` braucht `optionen()`.
+    Mit einer einfachen Sperre liefe das in eine Verklemmung.
+    """
+    @functools.wraps(f)
+    def innen(*args, **kw):
+        with _biblioteksperre:
+            return f(*args, **kw)
+    return innen
+
+
 class SaneSitzung:
-    """Eine SANE-Sitzung. Als Kontextverwalter zu benutzen."""
+    """Eine SANE-Sitzung. Als Kontextverwalter zu benutzen.
+
+    **Mehrere gleichzeitig sind erlaubt** — sie teilen sich den einen
+    SANE-Zustand des Prozesses. Siehe `_sitzungen`.
+    """
 
     def __init__(self):
+        global _sitzungen
+
         self.lib, self.pfad = lade_libsane()
-        version = ctypes.c_int(0)
-        status = self.lib.sane_init(ctypes.byref(version), None)
-        self._bereit = status == STATUS_GOOD
-        if not self._bereit:
-            raise self._fehler("sane_init", status)
-        v = version.value
-        self.version = ((v >> 24) & 0xFF, (v >> 16) & 0xFF, v & 0xFFFF)
+        with _sitzungssperre:
+            # **`<= 0`, nicht `== 0`.** Ein Zähler, der durch einen
+            # Fehler ins Negative gerutscht ist, hätte sonst die
+            # Initialisierung verhindert — und diese Sitzung liefe
+            # gegen ein nicht gestartetes SANE. Ein Test hat genau
+            # das am 07.12.2026 gefunden.
+            if _sitzungen <= 0:
+                _sitzungen = 0
+                version = ctypes.c_int(0)
+                status = self.lib.sane_init(ctypes.byref(version), None)
+                if status != STATUS_GOOD:
+                    raise self._fehler("sane_init", status)
+                v = version.value
+                SaneSitzung._version = (
+                    (v >> 24) & 0xFF, (v >> 16) & 0xFF, v & 0xFFFF)
+            _sitzungen += 1
+        self._bereit = True
+        self.version = SaneSitzung._version
         self._geraeteliste_geholt = False
+
+    #: Die Fassung der Bibliothek, einmal beim ersten Init gelesen.
+    _version = (0, 0, 0)
 
     def _text(self, status):
         rueck = self.lib.sane_strstatus(status)
@@ -239,10 +327,25 @@ class SaneSitzung:
         return False
 
     def beenden(self):
-        if self._bereit:
-            self.lib.sane_exit()
-            self._bereit = False
+        """Diese Sitzung schließen — `sane_exit()` nur bei der letzten.
 
+        **Zweimal zu beenden darf nichts tun.** `__exit__` ruft diese
+        Methode, und manche Stellen rufen sie zusätzlich von Hand;
+        ohne `self._bereit` sänke der Zähler doppelt, und die nächste
+        Sitzung liefe gegen ein beendetes SANE.
+        """
+        global _sitzungen
+
+        if not self._bereit:
+            return
+        self._bereit = False
+        with _sitzungssperre:
+            _sitzungen -= 1
+            if _sitzungen <= 0:
+                _sitzungen = 0
+                self.lib.sane_exit()
+
+    @_unter_sperre
     def geraete(self):
         """Geräteliste abfragen.
 
@@ -268,6 +371,7 @@ class SaneSitzung:
         self._geraeteliste_geholt = True
         return gefunden
 
+    @_unter_sperre
     def oeffne(self, name):
         """Ein Gerät öffnen. Holt bei Bedarf vorher die Geräteliste."""
         if not self._geraeteliste_geholt:
@@ -320,6 +424,7 @@ class ScanGeraet:
 
     # ---------------------------------------------------------- Optionen
 
+    @_unter_sperre
     def optionen(self):
         """Alle Optionen des Geräts, nach Namen."""
         if self._optionen is not None:
@@ -343,6 +448,7 @@ class ScanGeraet:
         self._optionen = gefunden
         return gefunden
 
+    @_unter_sperre
     def lies(self, name):
         """Den Wert einer Option lesen."""
         option = self.optionen().get(name)
@@ -368,6 +474,7 @@ class ScanGeraet:
             return bool(wort.value)
         return wort.value
 
+    @_unter_sperre
     def setze(self, name, wert):
         """Eine Option setzen. Kümmert sich selbst um den richtigen Typ."""
         option = self.optionen().get(name)
@@ -416,6 +523,7 @@ class ScanGeraet:
             raise self._s._fehler("Scanparameter lesen", status)
         return p
 
+    @_unter_sperre
     def scanne(self, blockgroesse=65536, abbruch=None):
         """Eine Seite einlesen.
 
@@ -454,6 +562,7 @@ class ScanGeraet:
         finally:
             self._s.lib.sane_cancel(self._handle)
 
+    @_unter_sperre
     def schliessen(self):
         if self._handle:
             self._s.lib.sane_close(self._handle)
