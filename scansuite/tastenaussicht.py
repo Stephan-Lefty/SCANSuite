@@ -21,10 +21,20 @@ Vorschrift für die **Namen**. Die falsche Behauptung hat eine Woche
 lang einen Alleingang begründet — siehe `tastensensor.py`.
 
 Dieses Modul sagt vorher, was zu erwarten ist. **Es rät nicht, es
-unterscheidet drei Fälle** — belegt, voraussichtlich nicht, und
-unbekannt. Der dritte ist der häufigste und muss auch so heißen:
-»unbekannt« ist eine ehrliche Auskunft, »geht nicht« wäre eine
-Behauptung über Geräte, die niemand geprüft hat.
+unterscheidet vier Fälle:**
+
+*belegt* — jemand hat es an echter Hardware gesehen, auf einem der
+beiden gebauten Wege.
+
+*noch nicht gebaut* — der Treiber kann es, SCANSuite nicht. Der
+ehrlichste Fall: Wer das liest, muss weder seine Installation prüfen
+noch sein Gerät für untauglich halten.
+
+*voraussichtlich nicht* — eine Rückmeldung ohne Erfolg liegt vor.
+
+*unbekannt* — der häufigste, und er muss auch so heißen. »Unbekannt«
+ist eine ehrliche Auskunft, »geht nicht« wäre eine Behauptung über
+Geräte, die niemand geprüft hat.
 """
 
 import re
@@ -52,18 +62,42 @@ MELDET_UEBER_SANE = {
 #: Treiber, bei denen nach Rückmeldungen **nichts** ankommt.
 #:
 #: Hier steht nur, was Anwender gemeldet haben — nicht, was ich
-#: vermute. `genesys`: zwei CanoScan (LiDE 110 und LiDE 35), bei
-#: beiden registrierte das Anlernen keinen einzigen Tastendruck. Der
-#: Interrupt-Endpunkt ist im Gerät vorhanden und wird gefunden; er
-#: liefert nur nichts.
-#: **`genesys` steht hier nicht mehr.** Am Interrupt-Endpunkt meldet
+#: vermute. **Derzeit ist die Liste leer**, und das ist eine gute
+#: Nachricht: Für jeden Treiber, von dem eine Rückmeldung vorliegt,
+#: gibt es einen Weg oder zumindest einen gemessenen Befund.
+#:
+#: **`genesys` stand hier und steht es nicht mehr.** Am Interrupt-Endpunkt meldet
 #: es tatsächlich nichts — aber über SANE-Optionen schon, und das ist
 #: seit 05.12.2026 belegt. Es in dieser Liste zu führen hieße, zwei
 #: Anwendern zu sagen, ihr Gerät könne nichts, während es gerade
 #: funktioniert. Siehe `MELDET_UEBER_SANE`.
-MELDET_NICHTS = {
-    "epson": ("Ein Anwender mit einem Epson 1240U hat gemeldet, dass "
-              "keine Taste gefunden wird."),
+#:
+#: **`epson` stand hier falsch.** Der Eintrag berief sich auf einen
+#: Anwender mit einem Epson Perfection 1240U — dessen Gerät läuft
+#: aber über `epson2`, nicht über das alte `epson`. Für `epson`
+#: selbst liegt damit keine Rückmeldung vor, und eine Behauptung
+#: darüber wäre erfunden. Siehe `KANN_SCANSUITE_NOCH_NICHT`.
+MELDET_NICHTS = {}
+
+#: Treiber, deren Weg zu den Tasten **gemessen, aber nicht gebaut** ist.
+#:
+#: Der ehrlichste Fall von allen: Das Gerät kann es, SCANSuite nicht.
+#: Wer das liest, weiß, dass er auf eine neue Fassung warten kann statt
+#: sein Gerät für untauglich zu halten.
+#:
+#: `epson2` am 06.12.2026 belegt: Ein Anwender mit einem Epson
+#: Perfection 1240U hat die Optionsliste geschickt. `wait-for-button`
+#: ist vorhanden und setzbar (nicht `[inactive]`), eine Sensoroption
+#: mit `[hardware]` gibt es dagegen nicht. Für dieses Gerät wäre das
+#: Warten also der einzige Weg — und genau der ist im Dienst nicht
+#: eingebaut, weil dort das Warten Teil des Scans ist. Siehe
+#: `betriebsart.IM_DIENST`.
+KANN_SCANSUITE_NOCH_NICHT = {
+    "epson2": ("Dieser Treiber kann »warten, bis am Gerät gedrückt "
+               "wird« — an einem Epson Perfection 1240U gemessen. "
+               "SCANSuite beherrscht diesen Weg noch nicht; er "
+               "unterscheidet keine einzelnen Tasten und verlangt "
+               "einen anderen Ablauf als die beiden gebauten Wege."),
 }
 
 #: Treiber, die SANE-Optionen für Tasten anbieten.
@@ -91,6 +125,14 @@ UEBER_SANE = {
 BELEGT = "belegt"
 VORAUSSICHTLICH_NICHT = "voraussichtlich nicht"
 UNBEKANNT = "unbekannt"
+
+#: **Das Gerät kann es, SCANSuite nicht.**
+#:
+#: Ein eigenes Urteil, weil es weder »belegt« noch »geht nicht« ist.
+#: Für den Anwender ist der Unterschied der wichtigste von allen: Er
+#: muss weder seine Installation prüfen noch sein Gerät für untauglich
+#: halten — es fehlt eine Fassung von SCANSuite.
+NOCH_NICHT_GEBAUT = "noch nicht gebaut"
 
 
 def treiber_aus_sane_name(name):
@@ -144,6 +186,8 @@ def aussicht(treiber):
         # **Belegt, nur auf dem anderen Weg.** Für den Anwender ist
         # das dasselbe Ergebnis: Seine Tasten funktionieren.
         return BELEGT, MELDET_UEBER_SANE[treiber]
+    if treiber in KANN_SCANSUITE_NOCH_NICHT:
+        return NOCH_NICHT_GEBAUT, KANN_SCANSUITE_NOCH_NICHT[treiber]
     if treiber in MELDET_NICHTS:
         return VORAUSSICHTLICH_NICHT, MELDET_NICHTS[treiber]
     return UNBEKANNT, ("Für diesen Treiber liegt keine Rückmeldung "
@@ -159,6 +203,22 @@ def satz_fuer(treiber):
     if urteil == BELEGT:
         return ("Ihr Gerät läuft über den Treiber »%s«. Dort ist das "
                 "Lesen der Tasten belegt: %s" % (name, grund))
+
+    if urteil == NOCH_NICHT_GEBAUT:
+        # **Kein »liegt nicht an Ihnen«.** Dieser Satz gehört dorthin,
+        # wo das Gerät schuld sein könnte. Hier ist klar, wer es ist:
+        # SCANSuite. Das auszusprechen ist mehr wert als jede
+        # Beruhigung.
+        return ("**Ihr Gerät könnte seine Tasten melden — SCANSuite "
+                "kann diesen Weg noch nicht gehen.** %s\n\n"
+                "Es liegt also nicht an Ihrem Scanner und nicht an "
+                "Ihrer Installation, sondern an SCANSuite. Eine "
+                "Rückmeldung mit Ihrem Modell hilft bei der "
+                "Entscheidung, ob sich der Einbau lohnt.\n\n"
+                "Scannen können Sie in der Zwischenzeit vollständig: "
+                "Auflösung, mehrseitige PDF, Texterkennung, Cloud und "
+                "die Benennung nach Absender und Datum arbeiten "
+                "unabhängig von den Tasten." % grund)
 
     if urteil == VORAUSSICHTLICH_NICHT:
         text = ("**Ihr Gerät läuft über den Treiber »%s«, und dort "

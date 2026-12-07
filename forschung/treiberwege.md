@@ -43,7 +43,7 @@ eigenen USB-Weg zu bauen.
 | Treiber | Gefunden | Weg |
 |---|---|---|
 | `pixma` | `button-controlled`, `button-update`, `button-1`, `button-2` | C belegt, B defekt |
-| `epson2` | `wait-for-button` | C |
+| `epson2` | `wait-for-button`, **kein** `[hardware]` | **C gemessen**, im Dienst nicht gebaut |
 | `epson` | `wait-for-button` | C |
 | `hp5590` | `wait-for-button` | C |
 | `genesys` | Gruppe »Scanner sensors and buttons«: Scan, Copy, Email, File, OCR, Extra, Power, »PDF function button 1–4«; dazu `page-loaded` | **D, belegt** |
@@ -105,7 +105,7 @@ done
 | CanoScan LiDE 400 | `pixma` | A (im Betrieb), C |
 | CanoScan LiDE 110 | `genesys` | D, kein C |
 | CanoScan LiDE 35 | `genesys` | **D belegt** (25 Drücke, 4 Tasten), kein C |
-| Epson Perfection 1240U | `epson2` | C |
+| Epson Perfection 1240U | `epson2` | **C gemessen** (06.12.2026), kein D |
 
 Die LiDE 35 läuft **nicht** über `plustek`, obwohl das naheliegt — die
 Treffer dort gehören zur CanoScan N1240U/LiDE30. Ebenso ist der
@@ -161,10 +161,35 @@ manchen Fassungen »PDF function button 1–4« statt scan/file/email/copy).
 Harry hat gesagt, dass er den Scanner nicht braucht — das wird
 voraussichtlich offen bleiben, und das ist in Ordnung.
 
-*Ob der Epson Perfection 1240U `wait-for-button` beherrscht.* Der
-Treiber fragt das Gerät; `epson2` enthält auch den Fall »push button
-status unsupported«. Bei 26 Jahren Gerätealter ist das nicht
-auszuschließen.
+## Weg C ist am Epson gemessen (06.12.2026)
+
+Der Anwender mit dem **Epson Perfection 1240U** (26 Jahre alt, Treiber
+`epson2`) hat seine Optionsliste geschickt. Zwei Befunde:
+
+```
+    --wait-for-button[=(yes|no)] [no] [advanced]
+        After sending the scan command, wait until the button on the
+        scanner is pressed to actually start the scan process.
+```
+
+*Die Warteoption ist da und setzbar* — nicht `[inactive]`. Der Zweifel
+war berechtigt, denn `epson2` kennt auch den Fall »push button status
+unsupported«; dieses Gerät beherrscht es.
+
+*Eine Sensoroption gibt es nicht.* In der ganzen Liste steht kein
+einziges `[hardware]`. Weg D fällt für `epson2` damit aus — die
+Warteoption ist der einzige Weg.
+
+**Damit ist Weg C für ein echtes Gerät belegt und bleibt trotzdem
+ungebaut.** Der Grund steht in `betriebsart.IM_DIENST`: Beim
+Wartescan ist das Warten Teil des Scans, das Bild ist fertig, wenn
+gedrückt wird. Das passt nicht in die Abfolge »warte auf Ereignis,
+dann scanne«, die der Dienst für die beiden anderen Wege benutzt.
+
+Der Anwender selbst hat dazu gesagt, er scanne wenig und benutze sonst
+sein eigenes Werkzeug — es wartet also niemand darauf. Die Entscheidung
+über den Einbau hängt damit an künftigen Rückmeldungen von
+Epson-Besitzern und nicht an diesem einen Fall.
 
 *Ob die LiDE 110 am Interrupt doch meldet.* Die Rückmeldung mit 20×
 »Input/Output Error an Endpunkt 0x89« entstand, weil SCANSuite den

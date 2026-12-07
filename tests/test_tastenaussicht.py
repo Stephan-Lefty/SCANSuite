@@ -8,6 +8,7 @@ hielt zuerst sich oder seine Installation für die Ursache.
 """
 
 import unittest
+from unittest import mock
 
 from scansuite import tastenaussicht as modul
 
@@ -73,13 +74,33 @@ class TestUrteil(unittest.TestCase):
         self.assertEqual(urteil, modul.BELEGT)
         self.assertIn("LiDE 35", grund)
 
-    def test_epson_voraussichtlich_nicht(self):
-        """Der letzte Treiber, für den eine Rückmeldung ohne Erfolg
-        vorliegt: ein Epson 1240U, bei dem keine Taste gefunden
-        wurde."""
-        urteil, grund = modul.aussicht("epson")
-        self.assertEqual(urteil, modul.VORAUSSICHTLICH_NICHT)
+    def test_epson2_kann_scansuite_noch_nicht(self):
+        """**Dieser Test stand zweimal auf dem Kopf.**
+
+        Zuerst galt »epson« als voraussichtlich aussichtslos — berufen
+        auf einen Anwender mit einem Epson Perfection 1240U. Dessen
+        Gerät läuft aber über `epson2`, nicht über das alte `epson`;
+        die Zuordnung war falsch.
+
+        Am 06.12.2026 hat er die Optionsliste geschickt:
+        `wait-for-button` ist da und setzbar. Sein Gerät kann es also —
+        SCANSuite nicht. Das ist ein eigenes Urteil, weil es weder
+        »belegt« noch »geht nicht« ist.
+        """
+        urteil, grund = modul.aussicht("epson2")
+        self.assertEqual(urteil, modul.NOCH_NICHT_GEBAUT)
         self.assertIn("1240U", grund)
+
+    def test_fuer_epson_liegt_nichts_vor(self):
+        """**Das alte Backend ist ungeprüft**, und eine Behauptung
+        darüber wäre erfunden."""
+        self.assertEqual(modul.aussicht("epson")[0], modul.UNBEKANNT)
+
+    def test_die_liste_der_aussichtslosen_ist_leer(self):
+        """Eine gute Nachricht, und sie gehört festgehalten: Für
+        jeden Treiber, von dem eine Rückmeldung vorliegt, gibt es
+        einen Weg oder einen gemessenen Befund."""
+        self.assertEqual(modul.MELDET_NICHTS, {})
 
     def test_fremder_treiber_ist_unbekannt(self):
         """**»Unbekannt« ist eine ehrliche Auskunft.** »Geht nicht«
@@ -172,10 +193,17 @@ class TestSatzFuerDieOberflaeche(unittest.TestCase):
 
     def test_bei_voraussichtlich_nicht_steht_da_dass_es_nicht_am_nutzer_liegt(self):
         """**Der wichtigste Satz.** Drei Anwender hielten zuerst sich
-        oder ihre Installation für die Ursache."""
-        text = modul.satz_fuer("epson")
+        oder ihre Installation für die Ursache.
+
+        Geprüft mit einem eingesetzten Eintrag, weil `MELDET_NICHTS`
+        derzeit leer ist: Der Zweig soll trotzdem tragen, wenn wieder
+        eine Rückmeldung ohne Erfolg kommt.
+        """
+        with mock.patch.dict(modul.MELDET_NICHTS,
+                             {"pruefling": "Nichts kam an."}):
+            text = modul.satz_fuer("pruefling")
         self.assertIn("nicht an Ihnen", text)
-        self.assertIn("epson", text)
+        self.assertIn("pruefling", text)
 
     def test_bei_genesys_steht_keine_warnung_mehr(self):
         """**Sonst steht dort eine Entschuldigung für etwas, das
@@ -185,11 +213,27 @@ class TestSatzFuerDieOberflaeche(unittest.TestCase):
         self.assertNotIn("nicht an Ihnen", text)
         self.assertIn("belegt", text)
 
+    def test_bei_noch_nicht_gebaut_wird_scansuite_benannt(self):
+        """**Kein »liegt nicht an Ihnen«, sondern »liegt an uns«.**
+
+        Der beruhigende Satz gehört dorthin, wo das Gerät schuld sein
+        könnte. Hier ist klar, wer es ist — das auszusprechen ist mehr
+        wert als jede Beruhigung.
+        """
+        text = modul.satz_fuer("epson2")
+        self.assertIn("SCANSuite kann diesen Weg noch nicht", text)
+        self.assertIn("sondern an SCANSuite", text)
+
+    def test_und_was_in_der_zwischenzeit_geht(self):
+        """Wer wartet, soll wissen, was er trotzdem hat."""
+        text = modul.satz_fuer("epson2")
+        self.assertIn("Scannen können Sie", text)
+        self.assertIn("Texterkennung", text)
+
     def test_wo_sane_die_tasten_kennt_steht_das_dabei(self):
         """Wer weiß, dass sein Treiber die Tasten grundsätzlich kennt,
-        wartet lieber auf eine neue Fassung, als sein Gerät für kaputt
-        zu halten."""
-        text = modul.satz_fuer("epson2")
+        hält sein Gerät nicht für kaputt."""
+        text = modul.satz_fuer("plustek")
         self.assertIn("SANE", text)
 
     def test_bei_unbekannt_wird_um_rueckmeldung_gebeten(self):
