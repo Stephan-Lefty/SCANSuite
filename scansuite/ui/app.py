@@ -195,8 +195,29 @@ class Anwendung(QObject):
             return
         if self._aufgegeben(self.scanner.kennung):
             return
+        # **Der alte Faden wird nicht einfach überschrieben.**
+        #
+        # `self.faden = DienstFaden(...)` ließ die letzte
+        # Python-Referenz auf den vorigen fallen. Ist der noch nicht
+        # vollständig abgebaut — Qt stellt nach dem Ende von `run()`
+        # noch Signale zu —, wird ein lebendiges QThread-Objekt
+        # freigegeben. Das endet je nach Qt-Fassung mit einem
+        # Segmentierungsfehler.
+        #
+        # Zwei Anwender haben am 05./06.12.2026 genau solche gemeldet,
+        # jeweils rund um das Ende des Dienstfadens. Hier reproduzieren
+        # ließ sich keiner; das ist ein begründeter Verdacht und kein
+        # Beweis. `deleteLater()` ist aber in jedem Fall richtig: Es
+        # überlässt Qt den Zeitpunkt, statt ihn zu erzwingen.
+        if self.faden is not None:
+            self.faden.deleteLater()
+
+        # **Mit Eltern.** Dann hält Qt selbst eine Referenz, und die
+        # Lebensdauer hängt nicht mehr allein an dieser einen
+        # Zuweisung.
         self.faden = DienstFaden(self.scanner, self.einstellungen,
-                                 frage_senden=self.sendefrage.frage)
+                                 frage_senden=self.sendefrage.frage,
+                                 eltern=self.fenster)
         self.faden.gemeldet.connect(self._auf_meldung)
         self.faden.beendet.connect(self._auf_dienstende)
         self._gestartet_um = time.monotonic()
@@ -431,8 +452,46 @@ class Anwendung(QObject):
     # ------------------------------------------------------------ Beenden
 
     def _beenden(self):
+        """Auf Zuruf des Anwenders enden — und zwar endgültig.
+
+        **Der Showstopper vom 05.12.2026.** Läuft SCANSuite als
+        Nutzerdienst (`install.sh --nur-mit-scanner`), startet systemd
+        es nach jedem unsauberen Ende neu. Ein Anwender meldete:
+        »Beenden oder Anhalten über das Tray-Icon hilft auch nicht,
+        ScanSuite startet immer wieder neu« — und sein
+        GNOME-Dokumentenscanner kam nicht mehr an das Gerät.
+
+        Deshalb wird die Unit mit gestoppt, bevor der Prozess endet.
+        `systemctl --user stop` merkt sich den Wunsch; ohne das sieht
+        systemd nur einen beendeten Prozess und beginnt von vorn.
+
+        Scheitert der Aufruf — kein systemd, Dienst gar nicht
+        eingerichtet, `systemctl` nicht da —, wird trotzdem beendet.
+        Das Beenden darf an der Aufräumarbeit nicht hängen bleiben.
+        """
         self._dienst_anhalten()
+        self._unit_stoppen()
         self.anwendung.quit()
+
+    @staticmethod
+    def _unit_stoppen():
+        """Den Nutzerdienst anhalten, falls SCANSuite als solcher läuft."""
+        import shutil
+        import subprocess
+
+        programm = shutil.which("systemctl")
+        if programm is None:
+            return
+        try:
+            # `--no-block`: Wir warten nicht auf systemd, sonst hängt
+            # das Beenden an einem Dienst, der sich gerade selbst
+            # beendet — er wartet auf uns, wir auf ihn.
+            subprocess.run([programm, "--user", "stop", "--no-block",
+                            "scansuite.service"],
+                           capture_output=True, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError) as fehler:
+            logger.info("Der Nutzerdienst ließ sich nicht anhalten: %s",
+                        fehler)
 
 
 def _auf_abschuss_hoeren(anwendung):

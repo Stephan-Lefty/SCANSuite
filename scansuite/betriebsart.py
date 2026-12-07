@@ -135,17 +135,34 @@ def moeglich(geraet, sane_geraet=None):
     nicht nutzen kann, soll trotzdem scannen.
     """
     wege = []
+    sensortasten = False
+
+    if sane_geraet is not None:
+        from . import tastensensor
+        sensortasten = tastensensor.kann_sensoren(sane_geraet)
+
+    # **Sensortasten zuerst, und das war am 06.12.2026 ein Fehler
+    # weniger.** Bis dahin stand der USB-Endpunkt vorn, begründet
+    # damit, dass er das Gerät zwischendurch freigibt.
+    #
+    # Der Vergleich war schief. `CAP_HARD_SELECT` ist ein **Beleg**:
+    # Der Treiber sagt ausdrücklich, dass der Mensch diese Taste
+    # auslöst. Ein Interrupt-Endpunkt ist bloß **vorhanden** — und bei
+    # `genesys`-Geräten ist er das, ohne je etwas zu melden.
+    #
+    # Ein Anwender mit einer CanoScan LiDE 35 lief genau hinein: Vier
+    # Sensortasten gefunden, trotzdem `einzelne_tasten` gewählt. Der
+    # Assistent bot ihm das Anlernen an, das bei seinem Gerät nichts
+    # registrieren kann, und der Dienst lauschte ins Leere.
+    if sensortasten:
+        wege.append(SENSORTASTEN)
 
     if geraet is not None and geraet.lauschstelle is not None:
         wege.append(EINZELNE_TASTEN)
 
     if sane_geraet is not None:
-        from . import tastensensor, tastenwarten
-        # **Sensortasten vor der Warteoption.** Beide halten das Gerät
-        # fest, aber nur der eine Weg unterscheidet die Tasten. Wer
-        # vier Tasten hat, soll nicht auf eine Funktion verzichten.
-        if tastensensor.kann_sensoren(sane_geraet):
-            wege.append(SENSORTASTEN)
+        from . import tastenwarten
+        # Die Warteoption zuletzt: Sie unterscheidet die Tasten nicht.
         if tastenwarten.kann_warten(sane_geraet):
             wege.append(EINE_TASTE)
 

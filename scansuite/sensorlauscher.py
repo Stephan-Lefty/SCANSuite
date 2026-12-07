@@ -10,15 +10,21 @@ Daraus folgt der Takt. Zu langsam gefragt, und ein kurzer Tastendruck
 geht verloren; zu schnell, und das Gerät wird mit Abfragen beschäftigt,
 die niemandem nützen.
 
-**`TAKT_S` ist am 05.12.2026 an einer CanoScan LiDE 35 bestätigt
-worden**: 25 Tastendrücke in 60 Sekunden, alle erkannt — darunter zwei
-im Abstand von 0,6 Sekunden. Gemessen hat das ein Anwender aus dem
-Forum; hier steht kein `genesys`-Gerät.
+**Der Takt war zu langsam, und die erste Messung hat mich getäuscht.**
+Am 05.12.2026 meldete ein Anwender 25 erkannte Drücke und ich wertete
+das als Bestätigung — ohne zu wissen, wie oft er gedrückt hatte. Am
+06.12.2026 zählte er mit: **70 Versuche, 40 erkannt.** 43 Prozent
+gingen verloren, bei einem Druck etwa alle halbe Sekunde.
 
-Dabei zeigte sich auch, dass `genesys` den Tastenstand beim Auslesen
-zurücksetzt. Eine gehaltene Taste erzeugt deshalb kein Dauerfeuer —
-die Flankenerkennung in `tastensensor.gedrueckt()` deckt den anderen
-Fall ab, für Treiber, die das nicht tun.
+Der Grund liegt darin, dass `genesys` den Tastenstand **beim Auslesen
+zurücksetzt**. Ein Druck, der zwischen zwei Abfragen beginnt und endet,
+hinterlässt damit keine Spur. Bei 0,3 Sekunden Takt ist dieses Fenster
+so groß wie ein normaler Tastendruck.
+
+Dasselbe Zurücksetzen sorgt dafür, dass eine gehaltene Taste kein
+Dauerfeuer erzeugt. Die Flankenerkennung in
+`tastensensor.gedrueckt()` deckt trotzdem auch den anderen Fall ab —
+es gibt keinen Grund anzunehmen, dass alle Treiber es so machen.
 
 **Warum trotzdem ein eigenes Modul.** Man könnte dies in den
 bestehenden `Tastenlauscher` hineinbauen. Dagegen spricht, dass der
@@ -36,15 +42,22 @@ logger = logging.getLogger(__name__)
 
 #: Wie oft nachgefragt wird, in Sekunden.
 #:
-#: **An einer CanoScan LiDE 35 bestätigt** (05.12.2026): 25 Drücke in
-#: 60 Sekunden, alle erkannt, der engste Abstand 0,6 Sekunden. Drei
-#: Zehntel ist kurz genug, dass ein normaler Tastendruck nicht
-#: durchfällt, und lang genug, dass die Abfrage nicht zur Dauerlast
-#: wird.
+#: **Von 0,3 auf 0,1 gesenkt** (06.12.2026). An einer CanoScan LiDE 35
+#: gemessen: Mit 0,3 Sekunden gingen bei einem Druck alle halbe
+#: Sekunde **43 Prozent verloren** — 70 Versuche, 40 erkannt.
+#:
+#: Der Treiber setzt den Tastenstand beim Auslesen zurück. Ein Druck
+#: muss also in dem Augenblick anliegen, in dem gefragt wird; wer
+#: zwischen zwei Abfragen drückt und loslässt, hinterlässt keine Spur.
+#: Das Fenster darf deshalb nicht so groß sein wie ein Tastendruck.
+#:
+#: Zehn Abfragen je Sekunde sind für SANE keine nennenswerte Last —
+#: gelesen wird eine Handvoll Fahnen, kein Bild. Dass der Scanner
+#: dabei belegt bleibt, ändert sich nicht: Das tut er bei jedem Takt.
 #:
 #: Wer dennoch Tastendrücke verliert, soll den Wert finden können —
 #: deshalb steht er hier oben und nicht im Code versteckt.
-TAKT_S = 0.3
+TAKT_S = 0.1
 
 #: Wie lange höchstens gelauscht wird, bevor neu begonnen wird.
 #:

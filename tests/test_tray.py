@@ -112,3 +112,74 @@ class TestWegZuDenTasten(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
+class TestBeendenBleibtBeendet(unittest.TestCase):
+    """**Der Showstopper vom 05.12.2026.**
+
+    Ein Anwender meldete: »Beenden oder Anhalten über das Tray-Icon
+    hilft auch nicht, ScanSuite startet immer wieder neu.« Sein
+    GNOME-Dokumentenscanner kam dauerhaft nicht mehr an den Scanner.
+
+    Läuft SCANSuite als Nutzerdienst, startet systemd es nach jedem
+    unsauberen Ende neu — und belegt damit wieder das Gerät. Beendet
+    der Anwender es selbst, muss die Unit mit gestoppt werden; sonst
+    sieht systemd nur einen beendeten Prozess und beginnt von vorn.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(["test"])
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _gerufen(self, systemctl_da=True, scheitert=False):
+        from unittest import mock
+
+        from scansuite.ui import app as modul
+
+        rufe = []
+
+        def lauf(befehl, **_):
+            if scheitert:
+                raise OSError("geht nicht")
+            rufe.append(befehl)
+
+            class Fertig:
+                returncode = 0
+            return Fertig()
+
+        with mock.patch("shutil.which",
+                        lambda n: "/usr/bin/systemctl"
+                        if systemctl_da else None), \
+             mock.patch("subprocess.run", lauf):
+            modul.Anwendung._unit_stoppen()
+        return rufe
+
+    def test_die_unit_wird_gestoppt(self):
+        rufe = self._gerufen()
+        self.assertEqual(len(rufe), 1)
+        befehl = rufe[0]
+        self.assertIn("--user", befehl)
+        self.assertIn("stop", befehl)
+        self.assertIn("scansuite.service", befehl)
+
+    def test_ohne_warten(self):
+        """**Sonst hängt das Beenden an sich selbst.** systemd wartet
+        auf den Dienst, der Dienst wartet auf systemd."""
+        self.assertIn("--no-block", self._gerufen()[0])
+
+    def test_ohne_systemctl_passiert_nichts(self):
+        """Nicht jedes System hat systemd, und nicht jeder richtet den
+        Dienst ein."""
+        self.assertEqual(self._gerufen(systemctl_da=False), [])
+
+    def test_ein_scheiternder_aufruf_haelt_das_beenden_nicht_auf(self):
+        """**Beenden darf an der Aufräumarbeit nicht hängen bleiben.**
+        Wer auf »Beenden« klickt, will, dass das Programm endet."""
+        self._gerufen(scheitert=True)

@@ -204,17 +204,26 @@ class TestSensorereignis(unittest.TestCase):
 
 class TestWasDasModulDokumentiert(unittest.TestCase):
 
-    def test_dass_der_takt_gemessen_ist_und_von_wem(self):
-        """**Dieser Test stand vorher auf dem Kopf** und verlangte das
-        Wort »geraten«. Am 05.12.2026 hat ein Anwender den Takt an
-        seiner CanoScan LiDE 35 bestätigt: 25 Drücke in 60 Sekunden,
-        alle erkannt.
+    def test_dass_der_takt_zu_langsam_war_steht_da(self):
+        """**Dieser Test stand zweimal auf dem Kopf.**
 
-        Dass es ein Fremder war, steht mit dabei — hier gibt es kein
-        `genesys`-Gerät, und das bestimmt die Reichweite der Aussage.
+        Zuerst verlangte er das Wort »geraten«. Dann hielt er eine
+        Bestätigung fest, die keine war: 25 erkannte Drücke, ohne dass
+        jemand die Zahl der Versuche kannte. Am 06.12.2026 zählte der
+        Anwender mit — 70 Versuche, 40 erkannt, 43 Prozent verloren.
+
+        Was hier steht, muss den **Irrtum** festhalten und nicht nur
+        den korrigierten Wert: Sonst zieht der Nächste dieselbe
+        voreilige Schlussfolgerung aus der nächsten Teilmessung.
         """
-        self.assertIn("25 Tastendrücke", modul.__doc__)
-        self.assertIn("kein `genesys`-Gerät", modul.__doc__)
+        self.assertIn("70 Versuche, 40 erkannt", modul.__doc__)
+        self.assertIn("getäuscht", modul.__doc__)
+
+    def test_der_takt_ist_kleiner_als_ein_tastendruck(self):
+        """**Der Grund, warum 0,3 s nicht reichten.** `genesys` setzt
+        den Tastenstand beim Auslesen zurück; wer zwischen zwei
+        Abfragen drückt und loslässt, hinterlässt keine Spur."""
+        self.assertLessEqual(modul.TAKT_S, 0.15)
 
     def test_dass_zwischen_den_fragen_nichts_ankommt(self):
         self.assertIn("blind", modul.__doc__)

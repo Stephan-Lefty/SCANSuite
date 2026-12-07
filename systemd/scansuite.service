@@ -26,8 +26,19 @@ PartOf=graphical-session.target
 # **Diese beiden gehören in [Unit], nicht in [Service]** — dort
 # werden sie stillschweigend übergangen, und das Limit gälte nie.
 # `systemd-analyze verify` hat es gemeldet.
-StartLimitBurst=3
-StartLimitIntervalSec=120
+#
+# **Von 3 auf 2 gesenkt, Fenster verdoppelt (06.12.2026.)** Ein
+# Anwender meldete, dass sein Scanner dauerhaft blockiert blieb:
+# SCANSuite endete mit einem Absturz, systemd startete neu, das
+# nächste Programm kam nicht mehr an das Gerät. Mit 3 Versuchen in
+# 120 Sekunden dauerte diese Phase über eine Minute — lang genug,
+# dass es wie ein Dauerzustand aussieht.
+#
+# Zwei Versuche reichen für den Fall, für den der Neustart gedacht
+# ist: ein einmaliger Fehlschlag beim Anstecken. Wiederholt es sich,
+# hilft Weiterprobieren ohnehin nicht.
+StartLimitBurst=2
+StartLimitIntervalSec=240
 
 [Service]
 Type=simple
@@ -35,6 +46,15 @@ Type=simple
 ExecStart=%h/.local/bin/scansuite-fenster --versteckt
 Restart=on-failure
 RestartSec=10
+
+# **Ein vom Anwender gewolltes Ende ist kein Fehlschlag.** Beendet
+# jemand SCANSuite über das Leistensymbol, ruft es selbst
+# `systemctl --user stop` — sonst sähe systemd nur einen beendeten
+# Prozess und begänne von vorn. Siehe `ui.app.Anwendung._beenden`.
+#
+# Diese Liste deckt den zweiten Weg ab: einen Abbruch mit einem
+# Rückgabewert, den SCANSuite selbst wählt.
+RestartPreventExitStatus=0 2
 
 # Kein [Install]-Abschnitt und kein `systemctl enable`.
 #

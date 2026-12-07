@@ -99,7 +99,10 @@ FREMDPROGRAMME = {
 #: auf anderen gibt es es gar nicht und man arbeitet als Verwalter.
 #: SCANSuite sucht danach, um das Nachrüsten anzubieten — findet es
 #: nichts, sagt es das und nennt den Befehl zum Kopieren.
-OHNE_PAKET = {"sudo"}
+#: `systemctl` gehört zu systemd. Wer einen Nutzerdienst hat, hat es;
+#: wer keinen hat, braucht es nicht — SCANSuite ruft es nur, um beim
+#: Beenden die eigene Unit zu stoppen, und kommt ohne aus.
+OHNE_PAKET = {"sudo", "systemctl"}
 
 #: Wie ein Aufruf im Quelltext aussieht: `finde("…")` sucht in der
 #: eigenen Umgebung und im Suchpfad, `shutil.which("…")` nur dort.

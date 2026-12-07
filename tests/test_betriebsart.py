@@ -99,9 +99,29 @@ class TestWasMoeglichIst(unittest.TestCase):
         self.assertEqual(wege, [modul.SENSORTASTEN, modul.EINE_TASTE,
                                 modul.OHNE_TASTEN])
 
-    def test_der_usb_weg_bleibt_vorne(self):
-        """Er ist der einzige, der das Gerät zwischendurch freigibt."""
+    def test_sensortasten_schlagen_den_usb_endpunkt(self):
+        """**Dieser Test stand auf dem Kopf und hat den Fehler
+        festgehalten.**
+
+        Er verlangte, dass der USB-Weg vorn steht, begründet damit,
+        dass er das Gerät zwischendurch freigibt. Der Vergleich war
+        schief: `CAP_HARD_SELECT` ist ein **Beleg** — der Treiber
+        sagt, dass der Mensch diese Taste auslöst. Ein
+        Interrupt-Endpunkt ist bloß **vorhanden**, und bei
+        `genesys`-Geräten ist er das, ohne je etwas zu melden.
+
+        Ein Anwender mit einer CanoScan LiDE 35 lief am 06.12.2026
+        hinein: vier Sensortasten gefunden, trotzdem
+        `einzelne_tasten` gewählt. Der Assistent bot ihm das Anlernen
+        an, das bei seinem Gerät nichts registrieren kann.
+        """
         wege = modul.moeglich(_Geraet(), _SaneGeraet(LIDE_35))
+        self.assertEqual(wege[0], modul.SENSORTASTEN)
+
+    def test_ohne_sensortasten_bleibt_der_usb_weg_vorn(self):
+        """Der Fall der CanoScan LiDE 400: `pixma` führt keine
+        Sensoroptionen, also bleibt der Interrupt."""
+        wege = modul.moeglich(_Geraet(), _SaneGeraet({}))
         self.assertEqual(wege[0], modul.EINZELNE_TASTEN)
 
     def test_nur_warteoption(self):
