@@ -99,6 +99,12 @@ class Anwendung(QObject):
         self.scanner = scanner
         self.einstellungen = einstellungen
         self.faden = None
+        self._absichtlich_angehalten = False
+        """Ob der Dienst auf Zuruf endete statt durch ein Ereignis.
+
+        **Der Unterschied entscheidet, ob neu gestartet wird.** Ein
+        abgezogener Scanner soll die Ausschau wecken; ein Testscan,
+        für den gerade angehalten wurde, darf das nicht."""
 
         self._fehlstarts = {}
         """Kennung → wie oft der Dienst dort sofort geendet hat.
@@ -215,6 +221,7 @@ class Anwendung(QObject):
         # **Mit Eltern.** Dann hält Qt selbst eine Referenz, und die
         # Lebensdauer hängt nicht mehr allein an dieser einen
         # Zuweisung.
+        self._absichtlich_angehalten = False
         self.faden = DienstFaden(self.scanner, self.einstellungen,
                                  frage_senden=self.sendefrage.frage,
                                  eltern=self.fenster)
@@ -247,6 +254,18 @@ class Anwendung(QObject):
         Programmende muss das Gerät frei sein, bevor der Prozess
         endet. Dort gibt es kein Fenster mehr, das einfrieren könnte.
         """
+        # **Merken, dass das Anhalten gewollt war.** Sonst hält
+        # `_auf_dienstende` es für ein abgezogenes Gerät, setzt
+        # `self.scanner = None` und startet die Ausschau — die den
+        # Scanner sofort wiederfindet und den Dienst neu startet.
+        #
+        # Beim Testscan traf das zusammen: Der neue Dienst öffnete
+        # SANE, während der Scanfaden dasselbe tat. Zwei Fäden auf
+        # demselben Gerät, und das Ergebnis war ein
+        # Segmentierungsfehler. Ein Anwender hat das am 08.12.2026
+        # eingekreist — »überspringe ich den Testscan, ist alles OK«.
+        self._absichtlich_angehalten = True
+
         if self.faden is None or not self.faden.isRunning():
             if dann is not None:
                 dann()
@@ -396,6 +415,12 @@ class Anwendung(QObject):
 
     def _auf_dienstende(self):
         if self.tray is not None and self.tray.pause.isChecked():
+            return
+
+        if self._absichtlich_angehalten:
+            # Wer selbst angehalten hat, startet selbst wieder — über
+            # den Pause-Schalter oder nach dem Testscan.
+            self._setze_zustand("angehalten — Scanner ist frei")
             return
 
         # **Hat der Dienst überhaupt gearbeitet?** Einer, der lauscht,

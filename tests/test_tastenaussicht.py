@@ -263,28 +263,39 @@ class TestWieDasGeraetHeisst(unittest.TestCase):
     """
 
     def test_der_name_kommt_aus_der_geraeteliste(self):
+        """**Über den SANE-Namen, nicht über Bus und Adresse.**
+
+        Die erste Fassung ordnete über die Busadresse zu und griff bei
+        einem Anwender nicht — in seinem Protokoll stand weiter »Canon
+        PIXMA, allgemein«. Warum, ließ sich ohne sein Gerät nicht
+        klären. Wer diese Funktion ruft, hat den Namen aber ohnehin:
+        Er hat das Gerät damit gerade geöffnet. Eine zweite Zuordnung
+        ist dann eine Fehlerquelle ohne Gegenwert.
+        """
         liste = [{"name": "genesys:libusb:001:003",
                   "hersteller": "Canon", "modell": "LiDE 35/40/50"}]
-        geraet = _Geraet(bus=1, adresse=3)
-        self.assertEqual(modul.sane_modell_fuer(geraet, liste),
-                         "Canon LiDE 35/40/50")
+        self.assertEqual(
+            modul.sane_modell_fuer("genesys:libusb:001:003", liste),
+            "Canon LiDE 35/40/50")
 
     def test_ohne_hersteller_nur_das_modell(self):
         liste = [{"name": "pixma:04A91912", "hersteller": "",
                   "modell": "CanoScan LiDE 400"}]
-        self.assertEqual(modul.sane_modell_fuer(_Geraet(), liste),
-                         "CanoScan LiDE 400")
+        self.assertEqual(
+            modul.sane_modell_fuer("pixma:04A91912", liste),
+            "CanoScan LiDE 400")
 
     def test_ein_fremdes_geraet_gibt_nichts(self):
         """**Lieber kein Name als der eines anderen Scanners.** Wer
         zwei Geräte angesteckt hat, bekäme sonst den falschen."""
         liste = [{"name": "genesys:libusb:009:009",
                   "hersteller": "Canon", "modell": "LiDE 35/40/50"}]
-        self.assertEqual(modul.sane_modell_fuer(_Geraet(), liste), "")
+        self.assertEqual(
+            modul.sane_modell_fuer("pixma:04A91912", liste), "")
 
     def test_ohne_liste_nichts(self):
-        self.assertEqual(modul.sane_modell_fuer(_Geraet(), []), "")
-        self.assertEqual(modul.sane_modell_fuer(_Geraet(), None), "")
+        self.assertEqual(modul.sane_modell_fuer("pixma:x", []), "")
+        self.assertEqual(modul.sane_modell_fuer("pixma:x", None), "")
 
     def test_der_scanner_nimmt_den_namen_an(self):
         from scansuite.tasten.geraete import Scanner

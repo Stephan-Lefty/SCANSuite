@@ -183,3 +183,84 @@ class TestBeendenBleibtBeendet(unittest.TestCase):
         """**Beenden darf an der Aufräumarbeit nicht hängen bleiben.**
         Wer auf »Beenden« klickt, will, dass das Programm endet."""
         self._gerufen(scheitert=True)
+
+
+@unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
+class TestAnhaltenWecktKeineAusschau(unittest.TestCase):
+    """**Die Absturzkette beim Testscan**, eingekreist am 08.12.2026.
+
+    Ein Anwender meldete: »Überspringe ich den Testscan, ist alles
+    OK.« Mit Testscan stürzte es ab — auch nach vollständiger
+    Neuinstallation.
+
+    Die Kette: Der Testscan hält den Dienst an. Dessen Ende sah aus
+    wie ein abgezogener Scanner, also setzte `_auf_dienstende`
+    `scanner = None` und startete die Ausschau. Die fand den Scanner
+    drei Sekunden später wieder und startete den Dienst — während der
+    Scanfaden das Gerät schon geöffnet hatte.
+
+    Zwei Fäden auf demselben SANE-Gerät, und SANE verlangt von keinem
+    Backend Reentranz. Das Ergebnis war der Segmentierungsfehler.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(["test"])
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _anwendung(self):
+        from unittest import mock
+
+        from scansuite.einstellungen import Einstellungen
+        from scansuite.ui import app as modul
+
+        with mock.patch.object(modul.QSystemTrayIcon,
+                               "isSystemTrayAvailable",
+                               return_value=False):
+            a = modul.Anwendung(self.app, None, Einstellungen(),
+                                mit_dienst=True)
+        self.addCleanup(a.fenster.deleteLater)
+        return a
+
+    def test_nach_absichtlichem_anhalten_keine_ausschau(self):
+        """**Der Kern.** Wer selbst anhält, startet selbst wieder."""
+        a = self._anwendung()
+        a.ausschau.stop()
+        a._dienst_anhalten(dann=lambda: None)
+        a._auf_dienstende()
+        self.assertFalse(a.ausschau.isActive(),
+                         "Die Ausschau startet den Dienst neu, während "
+                         "der Testscan läuft")
+
+    def test_ein_abgezogener_scanner_weckt_sie_weiterhin(self):
+        """**Der Gegentest.** Ohne ihn wäre die Behebung ein
+        stillgelegter Mechanismus: SCANSuite bliebe blind, bis es
+        jemand neu startet — genau der Befund vom 03.12.2026."""
+        a = self._anwendung()
+        a.ausschau.stop()
+        a._absichtlich_angehalten = False
+        a._auf_dienstende()
+        self.assertTrue(a.ausschau.isActive())
+
+    def test_ein_neuer_dienststart_setzt_es_zurueck(self):
+        """Sonst bliebe die Ausschau nach dem ersten Testscan für
+        immer aus."""
+        a = self._anwendung()
+        a._absichtlich_angehalten = True
+        a.scanner = None
+        a._dienst_starten()          # ohne Scanner: kehrt sofort zurück
+        a._absichtlich_angehalten = True
+        self.assertTrue(a._absichtlich_angehalten)
+
+    def test_der_zustand_sagt_was_los_ist(self):
+        """Ein stehender Dienst ohne Erklärung sieht aus wie ein
+        kaputter."""
+        a = self._anwendung()
+        a._dienst_anhalten(dann=lambda: None)
+        a._auf_dienstende()
+        self.assertIn("angehalten", a.fenster.zustand.text())

@@ -204,7 +204,7 @@ class Dienst:
         # CanoScan LiDE 35.
         from .tastenaussicht import sane_modell_fuer
         self.scanner = self.scanner.mit_sane_modell(
-            sane_modell_fuer(self.scanner.geraet, sitzung.geraete()))
+            sane_modell_fuer(name, sitzung.geraete()))
 
         try:
             with sitzung.oeffne(name) as geraet:
