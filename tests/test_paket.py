@@ -255,3 +255,39 @@ class TestSystemddienst(unittest.TestCase):
         skript = _lies("install.sh")
         self.assertIn("--mit-autostart", skript)
         self.assertIn("--nur-mit-scanner", skript)
+
+
+class TestStartmenueEintrag(unittest.TestCase):
+    """**»Ich vermisse einen Starter«** — gemeldet am 12.12.2026.
+
+    Der Eintrag war da. Nur stand in der Exec-Zeile der blanke Befehl
+    `scansuite-fenster`, und der liegt bei dieser Installationsart in
+    `~/.local/bin` — in vielen Arbeitsumgebungen **nicht im
+    Suchpfad**: Die Sitzung startet, bevor `~/.profile` gelesen wird,
+    oder das Verzeichnis existierte beim Anmelden noch nicht.
+
+    Für die Distributionspakete ist der kurze Name richtig; dort
+    liegt der Befehl in `/usr/bin`. Deshalb wird er nicht in der
+    Vorlage geändert, sondern beim Ablegen ersetzt.
+    """
+
+    def _install(self):
+        return _lies("install.sh")
+
+    def test_der_startmenue_eintrag_bekommt_den_vollen_pfad(self):
+        quelle = self._install()
+        self.assertIn('sed "s|^Exec=scansuite-fenster$|Exec=$BIN/', quelle)
+
+    def test_der_autostart_eintrag_auch(self):
+        quelle = self._install()
+        self.assertIn('sed "s|^Exec=scansuite-fenster|Exec=$BIN/', quelle)
+
+    def test_die_vorlagen_bleiben_ohne_pfad(self):
+        """**Für das Paket ist der kurze Name richtig.** Ein fester
+        Pfad auf `~/.local/bin` stünde dort falsch."""
+        for datei in ("org.scansuite.SCANSuite.desktop",
+                      "scansuite-autostart.desktop"):
+            with self.subTest(datei=datei):
+                inhalt = _lies("scansuite/paketdaten/%s" % datei)
+                self.assertIn("Exec=scansuite-fenster", inhalt)
+                self.assertNotIn("/.local/bin", inhalt)

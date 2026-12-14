@@ -108,8 +108,22 @@ sage "Befehle liegen in $BIN"
 DATEN="$("$VENV/bin/python" -c 'import scansuite, pathlib; print(pathlib.Path(scansuite.__file__).parent)')"
 
 mkdir -p "$ANWENDUNGEN" "$METADATEN"
-install -m644 "$DATEN/paketdaten/org.scansuite.SCANSuite.desktop" \
-    "$ANWENDUNGEN/org.scansuite.SCANSuite.desktop"
+# **Mit vollem Pfad in der Exec-Zeile.**
+#
+# In der mitgelieferten Datei steht `Exec=scansuite-fenster` — das ist
+# für das Debian- und Arch-Paket richtig, dort liegt der Befehl in
+# /usr/bin. Bei dieser Installation liegt er in ~/.local/bin, und das
+# ist in vielen Arbeitsumgebungen **nicht im Suchpfad**: Die Sitzung
+# startet, bevor ~/.profile gelesen wird, oder das Verzeichnis
+# existierte beim Anmelden noch gar nicht.
+#
+# Ein Anwender meldete am 12.12.2026, er vermisse einen Starter und
+# müsse SCANSuite vom Terminal aus aufrufen. Der Eintrag war da — nur
+# fand die Arbeitsumgebung den Befehl nicht.
+sed "s|^Exec=scansuite-fenster$|Exec=$BIN/scansuite-fenster|" \
+    "$DATEN/paketdaten/org.scansuite.SCANSuite.desktop" \
+    > "$ANWENDUNGEN/org.scansuite.SCANSuite.desktop"
+chmod 644 "$ANWENDUNGEN/org.scansuite.SCANSuite.desktop"
 install -m644 "$DATEN/paketdaten/org.scansuite.SCANSuite.metainfo.xml" \
     "$METADATEN/org.scansuite.SCANSuite.metainfo.xml"
 
@@ -132,8 +146,11 @@ sage "Startmenü-Eintrag, Symbole und AppStream-Daten sind abgelegt."
 case "${1:-}" in
 --mit-autostart)
     mkdir -p "$AUTOSTART"
-    install -m644 "$DATEN/paketdaten/scansuite-autostart.desktop" \
-        "$AUTOSTART/scansuite.desktop"
+    # Auch hier der volle Pfad — siehe oben beim Startmenü-Eintrag.
+    sed "s|^Exec=scansuite-fenster|Exec=$BIN/scansuite-fenster|" \
+        "$DATEN/paketdaten/scansuite-autostart.desktop" \
+        > "$AUTOSTART/scansuite.desktop"
+    chmod 644 "$AUTOSTART/scansuite.desktop"
     sage "Autostart eingerichtet — SCANSuite startet mit der Anmeldung."
     ;;
 

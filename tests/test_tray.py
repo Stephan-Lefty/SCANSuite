@@ -264,3 +264,121 @@ class TestAnhaltenWecktKeineAusschau(unittest.TestCase):
         a._dienst_anhalten(dann=lambda: None)
         a._auf_dienstende()
         self.assertIn("angehalten", a.fenster.zustand.text())
+
+
+@unittest.skipUnless(QT_DA, "PySide6 ist nicht vorhanden")
+class TestPauseSchalter(unittest.TestCase):
+    """**»Anhalten funktioniert nicht: SCANSuite stürzt ab.«**
+
+    Gemeldet am 12.12.2026. Der Pause-Schalter rief
+    `_dienst_anhalten()` ohne Rückruf — und das wartet bis zu 30
+    Sekunden auf das Ende des Dienstfadens, im Thread, der das
+    Fenster zeichnet.
+
+    Beim Testscan war derselbe Fehler eine Woche zuvor behoben
+    worden; diese Stelle blieb stehen. **Eine Behebung, die nur den
+    gemeldeten Aufrufer erreicht, lässt die anderen stehen** — und
+    der nächste Anwender findet sie.
+
+    Die Folge wog schwerer als das Hängen: Wer SCANSuite als
+    Nutzerdienst laufen lässt, bekam nach dem Abschuss einen Neustart
+    durch systemd, und sein Scanner blieb belegt.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication(["test"])
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
+
+    def _anwendung(self):
+        from unittest import mock
+
+        from scansuite.einstellungen import Einstellungen
+        from scansuite.ui import app as modul
+
+        with mock.patch.object(modul.QSystemTrayIcon,
+                               "isSystemTrayAvailable",
+                               return_value=False):
+            a = modul.Anwendung(self.app, None, Einstellungen(),
+                                mit_dienst=True)
+        self.addCleanup(a.fenster.deleteLater)
+        return a
+
+    def test_anhalten_wartet_nicht_im_fenster_faden(self):
+        """**Der Kern.** Das Anhalten übergibt einen Rückruf, statt
+        die Oberfläche festzuhalten."""
+        a = self._anwendung()
+        rufe = []
+        a._dienst_anhalten = lambda dann=None: rufe.append(dann)
+        a._pause_umgelegt(True)
+        self.assertEqual(len(rufe), 1)
+        self.assertTrue(callable(rufe[0]),
+                        "Ohne Rückruf wartet es blockierend")
+
+    def test_der_zustand_kommt_erst_wenn_der_scanner_frei_ist(self):
+        """**Sonst steht dort eine Unwahrheit.** »Scanner ist frei«,
+        während der Dienst noch läuft, ist schlimmer als gar keine
+        Meldung — jemand startet daraufhin sein Scanprogramm."""
+        a = self._anwendung()
+        rufe = []
+        a._dienst_anhalten = lambda dann=None: rufe.append(dann)
+        a._pause_umgelegt(True)
+
+        self.assertIn("wird angehalten", a.fenster.zustand.text())
+        rufe[0]()                       # der Dienst ist jetzt zu Ende
+        self.assertIn("frei", a.fenster.zustand.text())
+
+    def test_fortsetzen_startet_wieder(self):
+        a = self._anwendung()
+        gestartet = []
+        a._dienst_starten = lambda: gestartet.append(True)
+        a._pause_umgelegt(False)
+        self.assertEqual(gestartet, [True])
+
+    def test_kein_blockierender_aufruf_ausser_beim_beenden(self):
+        """**Der Wächter gegen die nächste vergessene Stelle.**
+
+        `_dienst_anhalten()` ohne Argument blockiert. Das ist beim
+        Beenden richtig — dort gibt es kein Fenster mehr, das
+        einfrieren könnte — und sonst nirgends.
+        """
+        import ast
+        import inspect
+
+        from scansuite.ui import app as modul
+
+        erlaubt = {"_beenden", "main"}
+
+        # **Über den Syntaxbaum, nicht über den Text.** Ein erster
+        # Versuch durchsuchte den Quelltext zeilenweise und schlug an
+        # einem Docstring an, der den Aufruf zitiert. Ein Test, der
+        # eine Erklärung für einen Fehler hält, ist selbst einer.
+        class Sucher(ast.NodeVisitor):
+            def __init__(self):
+                self.funden = []
+                self._wo = ""
+
+            def visit_FunctionDef(self, knoten):
+                vorher, self._wo = self._wo, knoten.name
+                self.generic_visit(knoten)
+                self._wo = vorher
+
+            def visit_Call(self, knoten):
+                ziel = getattr(knoten.func, "attr", None)
+                if ziel == "_dienst_anhalten" and not knoten.args \
+                        and not knoten.keywords:
+                    self.funden.append(self._wo)
+                self.generic_visit(knoten)
+
+        sucher = Sucher()
+        sucher.visit(ast.parse(inspect.getsource(modul)))
+        for wo in sucher.funden:
+            self.assertIn(
+                wo, erlaubt,
+                "%s ruft _dienst_anhalten() ohne Rückruf — das "
+                "friert die Oberfläche bis zu 30 Sekunden ein" % wo)

@@ -286,13 +286,33 @@ class Anwendung(QObject):
                            "liegen gelassen")
 
     def _pause_umgelegt(self, angehalten):
+        """Den Pause-Schalter im Leistenmenü umlegen.
+
+        **Mit Rückruf, nicht blockierend.** Hier stand
+        `self._dienst_anhalten()` ohne Argument — und das wartet bis
+        zu 30 Sekunden auf das Ende des Dienstfadens, im Thread, der
+        das Fenster zeichnet.
+
+        Beim Testscan war derselbe Fehler am 05.12.2026 schon
+        behoben; diese Stelle blieb stehen. Ein Anwender meldete am
+        12.12.2026: »Anhalten ohne das Programm zu beenden
+        funktioniert nicht: SCANSuite stürzt in dem Fall ab (und ist
+        damit auch beendet).«
+
+        Das Schlimmste daran ist die Folge: Wer SCANSuite als
+        Nutzerdienst laufen lässt, bekommt nach dem Abschuss einen
+        Neustart durch systemd — und sein Scanner bleibt belegt.
+        """
         if angehalten:
             self._setze_zustand("wird angehalten …")
-            self._dienst_anhalten()
-            self._setze_zustand("angehalten — Scanner ist frei")
+            self._dienst_anhalten(dann=self._jetzt_angehalten)
         else:
             self._dienst_starten()
             self._setze_zustand("lauscht auf Tasten")
+
+    def _jetzt_angehalten(self):
+        """Der Dienst ist wirklich zu Ende — jetzt ist der Scanner frei."""
+        self._setze_zustand("angehalten — Scanner ist frei")
 
     # ----------------------------------------------------------- Meldungen
 
@@ -552,6 +572,40 @@ def _auf_abschuss_hoeren(anwendung):
     return wecker
 
 
+def _absturzspur_einschalten():
+    """Bei einem Absturz zeigen, **wo** im Programm er passiert ist.
+
+    **Weil Raten teuer geworden ist.** Zwei Anwender melden seit dem
+    05.12.2026 Segmentierungsfehler, die sich hier nicht
+    reproduzieren lassen — anderes System, andere Qt-Fassung, anderer
+    Scanner. Zweimal habe ich eine Ursache gefunden, behoben, für
+    erledigt erklärt — und beide Male lag ich daneben, weil meine
+    Reproduktion nur einen Teil abdeckte.
+
+    `faulthandler` schreibt beim Absturz die Aufrufkette **jedes**
+    Python-Fadens nach stderr. Das sagt nicht, was in der
+    C-Bibliothek schiefging, aber es sagt, welche Zeile SCANSuite
+    gerade ausführte — und das ist der Unterschied zwischen einer
+    Vermutung und einer Spur.
+
+    Es gehört zur Standardbibliothek, kostet nichts und ist für
+    Anwender unsichtbar, solange nichts abstürzt. Mit
+    `SCANSUITE_KEINE_ABSTURZSPUR=1` lässt es sich abschalten.
+    """
+    import faulthandler
+    import os
+
+    if os.environ.get("SCANSUITE_KEINE_ABSTURZSPUR", "").strip() \
+            not in ("", "0"):
+        return
+    try:
+        faulthandler.enable()
+    except Exception:          # pragma: no cover
+        # Eine Diagnosehilfe darf den Start nicht verhindern.
+        logger.debug("faulthandler ließ sich nicht einschalten",
+                     exc_info=True)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python3 -m scansuite.ui")
     p.add_argument("--nur-fenster", action="store_true",
@@ -568,6 +622,8 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO,
                         format="%(message)s" if args.versteckt
                         else "%(levelname)s %(name)s: %(message)s")
+
+    _absturzspur_einschalten()
 
     anwendung = QApplication([sys.argv[0]] + qt_argv)
     anwendung.setApplicationName("SCANSuite")
